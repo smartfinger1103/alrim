@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261201-5">
+<meta name="build" content="20261201-6">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2242,7 +2242,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         const lessonOnly = ents.filter(e => !e.task);
         groupBySubject(ents.filter(e => e.task)).forEach(g => {
           const gbox = el('div', 'egroup');
-          const hd = el('div', 'ehead'); hd.append(el('b', null, g.subject), el('span', null, g.items.length + '개')); gbox.append(hd);
+          const hd = el('div', 'ehead'); hd.append(el('b', null, g.subject)); if (g.subject !== '단어') hd.append(el('span', null, g.items.length + '개')); gbox.append(hd);
           g.items.forEach(e => gbox.append(entryRow(e, true))); det.append(gbox);
         });
         if (lessonOnly.length) { const gbox = el('div', 'egroup'); lessonOnly.forEach(e => gbox.append(entryRow(e))); det.append(gbox); }
