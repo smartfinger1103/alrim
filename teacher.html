@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-4">
+<meta name="build" content="20261130-5">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2969,8 +2969,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     }
     const exl = [];
     rows.forEach(r => { if ((r[2] || '').trim() === '시험' && (r[1] || '').trim()) { const p = (r[4] || '').split('|'); exl.push({ who: r[1].trim(), id: p[0] || '', sec: parseInt(r[3]) || 0, pick: p[1] || '', times: (p[2] || '').split(',').map(x => parseInt(x) || 0), title: p[3] || '', txt: exTxt(p[4]), date: (r[5] || '').trim() }); } });
+    /* 시험 풀이는 가장 최근 수업(선택한 날짜 이전) 이후 과제의 시험만 보여요 */
+    const exWd = $('lsDate').value || todayStr(), exCut = (w) => { const ds = D.entries.filter(e => forWho(e.who, w) && e.date <= exWd).map(e => e.date).sort(); return ds.length ? ds[ds.length - 1] : ''; };
     const exs = [], exSeen = new Set();
-    for (let i = exl.length - 1; i >= 0 && exs.length < 12; i--) { const k = exl[i].who + '|' + exl[i].id; if (!exSeen.has(k) && D.entries.some(en => en.id === exl[i].id)) { exSeen.add(k); exs.push(exl[i]); } }
+    for (let i = exl.length - 1; i >= 0 && exs.length < 12; i--) { const k = exl[i].who + '|' + exl[i].id; const en0 = D.entries.find(en => en.id === exl[i].id); if (!exSeen.has(k) && en0 && en0.date >= exCut(exl[i].who)) { exSeen.add(k); exs.push(exl[i]); } }
     if (exs.length) {
       const xb = el('div', 'row'); xb.style.cssText = 'flex-direction:column;align-items:stretch;gap:4px;border-bottom:1px solid var(--line);padding:6px 0 8px';
       xb.append(el('b', null, '📝 시험 풀이' + (exs.some(x => exKeyOf(D.entries.find(e => e.id === x.id))) ? ' · 자동 채점' : ' (제출만 · 채점 없음)')));
