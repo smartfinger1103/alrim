@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-26">
+<meta name="build" content="20261130-27">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2974,7 +2974,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     LSROWS = rows; renderHwCheck();
     const errs = []; const lim = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
     rows.forEach(r => { if ((r[2] || '').trim() === '오류' && (r[5] || '').trim() >= lim) errs.push(r); });
-    { let bn = $('errBanner'); if (!bn) { bn = el('button', 'err-banner'); bn.id = 'errBanner'; bn.type = 'button'; bn.onclick = () => { try { localStorage.setItem('alrim2:errSeen', bn.dataset.sig || ''); } catch (e) {} bn.hidden = true; document.getElementById('hLs').scrollIntoView({ behavior: 'smooth' }); }; document.body.append(bn); } const sig = errs.map(r => (r[0] || '') + (r[1] || '')).join('|'); let seen = ''; try { seen = localStorage.getItem('alrim2:errSeen') || ''; } catch (e) {} bn.dataset.sig = sig; bn.textContent = errs.length ? `⚠ 학생 화면 오류 ${errs.length}건 (최근 7일) · 눌러서 보기` : ''; bn.hidden = !errs.length || sig === seen; }
+    { let bn = $('errBanner'); if (!bn) { bn = el('button', 'err-banner'); bn.id = 'errBanner'; bn.type = 'button'; bn.onclick = () => { try { localStorage.setItem('alrim2:errSeen', bn.dataset.sig || ''); } catch (e) {} bn.hidden = true; if (window.simpleShow) window.simpleShow('result'); setTimeout(() => { const ob = document.querySelector('#lsBox .ls-old'); if (ob) ob.open = true; const eb = document.querySelector('#lsBox .err-box'); (eb || document.getElementById('hRes') || document.getElementById('hLs')).scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); }; document.body.append(bn); } const sig = errs.map(r => (r[0] || '') + (r[1] || '')).join('|'); let seen = ''; try { seen = localStorage.getItem('alrim2:errSeen') || ''; } catch (e) {} bn.dataset.sig = sig; bn.textContent = errs.length ? `⚠ 학생 화면 오류 ${errs.length}건 (최근 7일) · 눌러서 보기` : ''; bn.hidden = !errs.length || sig === seen; }
     const prs = {};
     rows.forEach(r => { { const ty = (r[2] || '').trim(); if ((ty === '발음' || ty === '문장') && (r[1] || '').trim()) prs[ty + '|' + r[1].trim() + '|' + (r[4] || '').trim() + '|' + (r[5] || '').trim()] = (r[3] || '').trim(); } });
     const wsum = {};
@@ -6189,6 +6189,12 @@ html.simple #simpleTabs button[aria-selected="true"] { border-bottom-color: var(
 #wSplit .wgut:hover::before { background: #9AA8A2; }
 html.simple #fbWords > p.hint, html.simple #fbWords .fbody + p.hint { display: none !important; }
 html.simple .wsbar-hide-btn > button { display: none !important; }
+html.simple #h2sec { gap: 6px !important; }
+html.simple #h2sec .row:has(#fAdd) { margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+html.simple #fMsg:empty { display: none !important; }
+html.simple #fMsg { margin: 0 !important; font-size: .85rem; }
+html.simple #hPast { margin: 8px 0 0 !important; }
+html.simple #hPast + p, html.simple #hPast + .hint { margin: 0 0 4px !important; }
 #simpleOld { position: fixed; right: 12px; bottom: 12px; z-index: 60; font-size: .8rem; padding: 6px 12px; border-radius: 999px; opacity: .85; }
 </style>
 <script>
@@ -6233,6 +6239,7 @@ html.simple .wsbar-hide-btn > button { display: none !important; }
     ids.forEach(function (h) { var s = sec(h); if (s) { s.classList.add('son'); s.classList.remove('sfolded'); } });
     tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.k === k ? 'true' : 'false'); });
   }
+  window.simpleShow = show;
   TABS.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = x[0]; b.textContent = x[1]; b.onclick = function () { show(x[0]); window.scrollTo(0, 0); }; tabs.appendChild(b); });
   show(cur);
   /* 과제 내기: 과목 버튼으로 한 칸씩 */
@@ -6261,7 +6268,7 @@ html.simple .wsbar-hide-btn > button { display: none !important; }
     var t1 = document.createElement('b'); t1.textContent = '📘 단어'; var t2 = document.createElement('b'); t2.textContent = '🎤 발음 단어';
     var c2 = $('fpCount'); L.appendChild(t1); L.appendChild(fw); Rr.appendChild(t2); if (c2) t2.appendChild(c2); Rr.appendChild(fp);
     function mk(txt, sel) { var b = document.createElement('button'); b.type = 'button'; b.className = 'primary wsv'; b.textContent = txt; b.onclick = function () { var x = document.querySelector(sel); if (x) x.click(); }; return b; }
-    L.appendChild(mk('💾 단어 저장', '#fbWords .fsave')); Rr.appendChild(mk('💾 발음 단어 저장', '#fbPron .fsave'));
+    L.appendChild(mk('💾 저장', '#fbWords .fsave')); Rr.appendChild(mk('💾 저장', '#fbPron .fsave'));
     sp.appendChild(L); sp.appendChild(G); sp.appendChild(Rr); var fbw = $('fbWords'); if (fbw) fbw.querySelectorAll('p.hint').forEach(function (h) { h.style.display = 'none'; });
     var pct = 50; try { pct = +localStorage.getItem('alrim2:wsplit') || 50; } catch (e) {}
     function set(v) { pct = Math.max(20, Math.min(80, v)); sp.style.gridTemplateColumns = pct + '% 12px 1fr'; }
@@ -6276,13 +6283,13 @@ html.simple .wsbar-hide-btn > button { display: none !important; }
   (function () { var fw = $('fbWords'); if (!fw) return; var wb = fw.querySelector('.wbook'), im = fw.querySelector('.inmodes'); if (!wb || !im) return;
     var row = document.createElement('div'); row.id = 'wRow'; wb.parentNode.insertBefore(row, wb); row.appendChild(wb); row.appendChild(im); })();
   /* 과목마다 '저장' 버튼: 지금 보이는 과제 칸만 저장해요 */
-  var sv = document.createElement('div'); sv.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0';
+  var sv = document.createElement('div'); sv.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 0';
   var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'primary'; sb.style.cssText = 'min-height:44px;padding:10px 22px;font-weight:700;border-radius:10px';
   var sdt = document.createElement('span'); sdt.style.cssText = 'font-size:.95rem;font-weight:700';
   sv.appendChild(sb); sv.appendChild(sdt);
   var fa = $('fAdd'); if (fa && fa.parentNode) fa.parentNode.insertBefore(sv, fa);
   function lbl() { var nm = ''; CH.forEach(function (c) { if (c[0] === curBox) nm = c[1]; }); var ed = !!document.querySelector('#form.editing');
-    s2 && s2.classList.toggle('editing-on', ed); sv.style.display = ed ? 'none' : 'flex'; sb.textContent = '💾 ' + nm + ' 저장'; sb.style.display = curBox === 'fbWords' ? 'none' : '';
+    s2 && s2.classList.toggle('editing-on', ed); sv.style.display = ed ? 'none' : 'flex'; sb.textContent = '💾 저장'; sb.style.display = curBox === 'fbWords' ? 'none' : '';
     var d = $('fDate') ? $('fDate').value : '', dd = d ? new Date(d + 'T00:00') : null, W = '일월화수목금토';
     sdt.textContent = d ? '→ ' + (dd.getMonth() + 1) + '/' + dd.getDate() + '(' + W[dd.getDay()] + ') 과제로 저장돼요' : '⚠ 수업 날짜를 골라 주세요';
     var today = new Date(); today.setHours(0, 0, 0, 0); sdt.style.color = dd && dd < today ? '#B4532A' : 'var(--accent)'; if (dd && dd < today) sdt.textContent += ' (지난 날짜예요)'; }
