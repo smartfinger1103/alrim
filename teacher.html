@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-23">
+<meta name="build" content="20261130-24">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6146,6 +6146,16 @@ html.simple #simpleBar .sbtn:not(.primary) { background: #FFFFFF !important; bor
 html.simple #simpleChips button { background: #FFFFFF !important; border: 1px solid #DAD8CF !important; color: #1D2A26 !important; box-shadow: none !important; font-family: inherit !important; }
 html.simple #simpleChips button.on { background: #2E6B57 !important; border-color: #2E6B57 !important; color: #FFFFFF !important; }
 html.simple #h2sec .fbox { border-color: #E4E2DB !important; box-shadow: none !important; }
+/* 학생마다 색: 규민 파랑 · 수아 장미 · 혜나 청록 (탭, 위 줄 테두리, 바탕 살짝) */
+html.simple body[data-stu="gyumin"] { --stc: #2F62B3; --stbg: #EEF3FB; }
+html.simple body[data-stu="sua"] { --stc: #B4476A; --stbg: #FBF0F3; }
+html.simple body[data-stu="hyena"] { --stc: #1F8576; --stbg: #EDF7F5; }
+html.simple body.tmode[data-stu] { background: var(--stbg, #F4F4F1) !important; }
+html.simple body[data-stu] #simpleBar { border-top: 5px solid var(--stc) !important; }
+html.simple #simpleBar .stab[data-stu="gyumin"] { --c: #2F62B3; } html.simple #simpleBar .stab[data-stu="sua"] { --c: #B4476A; } html.simple #simpleBar .stab[data-stu="hyena"] { --c: #1F8576; }
+html.simple #simpleBar .stab { color: var(--c) !important; border-color: color-mix(in srgb, var(--c) 45%, #fff) !important; }
+html.simple #simpleBar .stab[aria-selected="true"] { background: var(--c) !important; border-color: var(--c) !important; color: #fff !important; }
+html.simple #simpleTabs button[aria-selected="true"] { border-bottom-color: var(--stc, #2E6B57) !important; }
 #simpleOld { position: fixed; right: 12px; bottom: 12px; z-index: 60; font-size: .8rem; padding: 6px 12px; border-radius: 999px; opacity: .85; }
 </style>
 <script>
