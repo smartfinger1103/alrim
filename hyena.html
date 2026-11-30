@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-28"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261130-30"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
@@ -3164,7 +3164,8 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       fetch(cfg.form, { method: 'POST', mode: 'no-cors', body: fd, keepalive: true }).catch(() => {});
     } catch (e) {}
   };
-  window.addEventListener('error', (e) => { if (e.message) errReport('화면 오류: ' + e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '')); });
+  window.addEventListener('error', (e) => { if (!e.message || (/^Script error\.?$/i.test(e.message) && !e.filename)) return;   /* 내용 없는 오류는 보내지 않아요 */
+    const ctx = (document.querySelector('#quiz:not([hidden]) #qh') || document.querySelector('[role=dialog]:not([hidden]) h2') || {}).textContent || ''; errReport('화면 오류: ' + e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '') + (ctx ? ' · ' + ctx.slice(0, 30) : '')); });
   window.addEventListener('unhandledrejection', (e) => { errReport('처리 안 된 오류: ' + ((e.reason && (e.reason.message || e.reason)) || ''), ''); });
   /* 교사: 문장 분석 입력 미리보기 + 학생 화면으로 직접 해보기 */
   function saPreview() {

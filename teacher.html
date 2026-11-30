@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-28">
+<meta name="build" content="20261130-30">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -874,7 +874,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             <div class="fhead"><b>📘 외울 단어 (선택)</b><span class="hint fsum-c" id="fwCount"></span><span class="fsp"></span><button type="button" class="small primary fsave" data-kind="w">저장</button><button type="button" class="small ffold" aria-expanded="true">접기 ▲</button></div>
             <div class="wbook" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px;padding:10px;border:2px solid var(--accent);border-radius:10px;background:var(--soft)">
               <label class="lab">📚 단어 교재명<input type="text" id="fWBook" list="wbookList" autocomplete="off" placeholder="눌러서 고르거나 새로 적기" aria-label="단어 교재명"></label>
-              <label class="lab">📖 챕터 / 범위<input type="text" id="fWChap" list="wchapList" autocomplete="off" placeholder="눌러서 고르거나 새로 적기 (예: Unit 12)" aria-label="단어책 챕터"></label>
+              <label class="lab">📖 챕터 / 범위<input type="text" id="fWChap" autocomplete="off" placeholder="새로 적기 (예: Unit 12)" aria-label="단어책 챕터"></label>
               <datalist id="wbookList"></datalist><datalist id="wchapList"></datalist>
               <span class="hint" id="fWChapHint" style="grid-column:1/-1"></span>
             </div>
@@ -1674,8 +1674,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     D.entries.forEach(x => { if ((x.book || x.chap) && /^(외울 단어|암기해야 할 단어) · /.test(x.task || '')) x.task = x.task.replace(' · ', ' : '); }); const h = wordHit($('fDate').value, $('fWho').value);
     c.value = h && h.chap || '';
     let last = ''; try { last = localStorage.getItem('alrim.wbook') || ''; } catch (_) {}
-    $('fWBook').value = h ? (h.book || '') : '';   /* 새 단어는 교재명·범위를 비워 두고, 누르면 전에 넣은 것이 목록으로 떠요 */
-    const books = [...new Set(D.entries.map(x => x.book).filter(Boolean))]; $('wbookList').innerHTML = ''; books.forEach(b => { const o = document.createElement('option'); o.value = b; $('wbookList').append(o); }); const chs = [...new Set(D.entries.filter(x => x.chap).sort((a, b) => String(b.date).localeCompare(String(a.date))).map(x => x.chap))].slice(0, 40); $('wchapList').innerHTML = ''; chs.forEach(b => { const o = document.createElement('option'); o.value = b; $('wchapList').append(o); });
+    const who0 = $('fWho').value, mine = D.entries.filter(x => x.book && forWho(x.who, who0) && x.who).sort((a, b) => String(b.date).localeCompare(String(a.date)));   /* 교재명은 학생마다 따로 기억해요 (다른 학생 것은 절대 안 섞여요) */
+    $('fWBook').value = h ? (h.book || '') : (mine[0] ? mine[0].book : '');
+    const books = [...new Set(mine.map(x => x.book))]; $('wbookList').innerHTML = ''; books.forEach(b => { const o = document.createElement('option'); o.value = b; $('wbookList').append(o); });
     $('fWChapHint').textContent = h ? `저장된 단어 ${wordCount(h)}개에 적용돼요. 교재명·챕터만 고치고 저장해도 바뀌어요.` : ''; }
   setTimeout(() => { ['fDate', 'fWho'].forEach(id => $(id) && $(id).addEventListener('change', loadWChap)); loadWChap(); }, 0);
   /* 박스별 저장: 그 박스 내용만 따로 과제로 저장 */
@@ -2085,6 +2086,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const ta = $('fWords'); if (!ta || state.editing) return;
     const date = $('fDate').value, who = $('fWho').value, key = date + '|' + who;
     if (!force && ta.dataset.key === key) return;
+    try { loadWChap(); } catch (e) {}
     const prevLoaded = ta.dataset.loaded ? (D.entries.find(x => x.id === ta.dataset.loaded) || {}).words || '' : '';
     const sameWho = (ta.dataset.key || '').split('|')[1] === who;   /* 학생이 바뀌면 칸을 그 학생 것으로 꼭 바꿔요 */
     if (sameWho && ta.value.trim() && ta.value.trim() !== String(prevLoaded).trim() && ta.dataset.key) return;   /* 같은 학생에서 새로 적는 중이면 덮어쓰지 않아요 */
@@ -2973,7 +2975,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (state.tab) rows = rows.filter(r => (r[1] || '').trim() === state.tab);
     LSROWS = rows; renderHwCheck();
     const errs = []; const lim = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-    rows.forEach(r => { if ((r[2] || '').trim() === '오류' && (r[5] || '').trim() >= lim) errs.push(r); });
+    let errDone = []; try { errDone = JSON.parse(localStorage.getItem('alrim2:errDone') || '[]'); } catch (e) {}
+    const ekey = r => ((r[0] || '') + '~' + (r[1] || '') + '~' + (r[3] || '')).replace(/\|/g, '/');
+    rows.forEach(r => { if ((r[2] || '').trim() === '오류' && (r[5] || '').trim() >= lim && !errDone.includes(ekey(r))) errs.push(r); });
     { let bn = $('errBanner'); if (!bn) { bn = el('button', 'err-banner'); bn.id = 'errBanner'; bn.type = 'button'; bn.onclick = () => { try { localStorage.setItem('alrim2:errSeen2', JSON.stringify([...new Set(JSON.parse(localStorage.getItem('alrim2:errSeen2') || '[]').concat((bn.dataset.sig || '').split('|').filter(Boolean)))].slice(-500))); } catch (e) {} bn.hidden = true; if (window.simpleShow) window.simpleShow('result'); setTimeout(() => { const ob = document.querySelector('#lsBox .ls-old'); if (ob) ob.open = true; const eb = document.querySelector('#lsBox .err-box'); (eb || document.getElementById('hRes') || document.getElementById('hLs')).scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); }; document.body.append(bn); } const ek = r => ((r[0] || '') + '~' + (r[1] || '') + '~' + (r[3] || '')).replace(/\|/g, '/'); let seen = []; try { seen = JSON.parse(localStorage.getItem('alrim2:errSeen2') || '[]'); } catch (e) {} const fresh = errs.filter(r => !seen.includes(ek(r)));   /* 한 번 본 오류는 다시 알리지 않아요: 새 오류만 */
     bn.dataset.sig = errs.map(ek).join('|'); bn.textContent = fresh.length ? `⚠ 새 학생 화면 오류 ${fresh.length}건 · 눌러서 보기` : ''; bn.hidden = !fresh.length; }
     const prs = {};
@@ -3012,7 +3016,18 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     }
     if (errs.length) {
       const eb = el('div', 'err-box'); eb.append(el('b', null, `⚠ 학생 화면에서 오류가 났어요 (${errs.length}건)`));
-      errs.slice(-10).reverse().forEach(r => eb.append(el('div', null, `${(r[5] || '').slice(5)} · ${r[1]} · ${r[3]} ${r[4] ? '(' + r[4] + ')' : ''}`)));
+      /* 무슨 오류인지 · 어떻게 하면 되는지 쉬운 말로 */
+      const explain = (msg, where) => { let m;
+        if (/Script error/i.test(msg)) return ['알 수 없는 화면 오류 (휴대폰 브라우저가 자세한 내용을 숨겼어요)', '그 뒤로 앱을 고쳤으면 대부분 다시 안 나요. 또 나면 학생에게 그때 화면을 캡처해 달라고 해 주세요.'];
+        if ((m = msg.match(/문제 그림이 아직 없음 \((\d+)책 (\d+)회/))) return [`듣기 문제 그림이 없어요 (${m[1]}차 교재 ${m[2]}회)`, '학생에게 맞는 교재인지 확인하세요. 교재가 맞으면 그 교재 PDF를 올려 주면 그림을 만들어 넣어요. 그림 없이도 번호로는 풀 수 있어요.'];
+        if (/음원|audio|mp3/i.test(msg)) return ['듣기 음원을 못 불러왔어요', '학생 인터넷이 끊겼거나 음원 주소 문제예요. 검증하기에서 그 회차 음원을 확인해 보세요.'];
+        if (/fetch|network|Failed to load|인터넷/i.test(msg)) return ['인터넷 연결 문제', '학생 쪽 인터넷 문제일 가능성이 커요. 다시 열면 대개 해결돼요.'];
+        return [msg.replace(/^화면 오류:\s*/, '앱 오류: '), '앱 코드 문제예요. 이 줄을 캡처해서 Claude에게 보내 주면 고쳐요.']; };
+      errs.slice(-10).reverse().forEach(r => { const [what, how] = explain(String(r[3] || ''), String(r[4] || '')); const it = el('div'); it.style.cssText = 'padding:6px 0;border-top:1px dashed currentColor;display:flex;gap:10px;align-items:flex-start;justify-content:space-between';
+        const tx = el('div'); tx.append(el('b', null, `${(r[5] || '').slice(5).replace('-', '/')} · ${r[1]} · ${what}`)); const hw = el('div', null, '→ ' + how); hw.style.cssText = 'color:var(--ink);font-size:.88rem;margin-top:2px'; tx.append(hw);
+        const raw = el('small', null, '원문: ' + (r[3] || '') + (r[4] ? ' (' + r[4] + ')' : '')); raw.style.cssText = 'display:block;color:var(--muted);font-size:.75rem'; tx.append(raw);
+        const ok = el('button', 'small', '확인했어요'); ok.type = 'button'; ok.onclick = () => { try { const a = JSON.parse(localStorage.getItem('alrim2:errDone') || '[]'); a.push(ekey(r)); localStorage.setItem('alrim2:errDone', JSON.stringify(a.slice(-500))); } catch (e) {} it.remove(); };
+        it.append(tx, ok); eb.append(it); });
       oldBox.append(eb);
     }
     const exl = [];
@@ -6112,7 +6127,7 @@ html.simple .grid { display: block !important; max-width: 1200px; margin: 0 auto
 html.simple .steps > section.step:not(.son) { display: none !important; }
 html.simple .steps > section.step h2 .n { display: none; }
 html.simple #h6sec > .hint, html.simple #h6sec > .fields, html.simple #h6sec .wordbox > .row:first-child, html.simple #h6sec .wordbox > .hint { display: none !important; }
-html.simple #fWords { min-height: 320px; }
+
 #wRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; margin: 6px 0 8px; }
 @media (max-width: 600px) { #wRow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #wRow .wbook, #wRow .inmodes { display: contents !important; }
@@ -6183,7 +6198,8 @@ html.simple #simpleTabs button[aria-selected="true"] { border-bottom-color: var(
 #wSplit { display: grid; grid-template-columns: 1fr 12px 1fr; align-items: stretch; margin-top: 4px; }
 #wSplit .wpane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 #wSplit .wpane > b { font-size: .95rem; }
-#wSplit .wpane textarea { min-height: 340px !important; flex: 1; width: 100%; box-sizing: border-box; }
+#wSplit { align-items: start; }
+#wSplit .wpane textarea { min-height: 120px !important; height: var(--wh, 340px); width: 100% !important; box-sizing: border-box; resize: vertical !important; flex: none !important; max-height: none !important; }
 #wSplit .wpane .wsv { align-self: flex-start; min-height: 40px; padding: 8px 18px; font-weight: 700; }
 #wSplit .wgut { cursor: col-resize; display: flex; justify-content: center; touch-action: none; }
 #wSplit .wgut::before { content: ''; width: 4px; border-radius: 2px; background: #D5D3CB; margin: 28px 0 50px; }
@@ -6227,7 +6243,7 @@ html.simple #hPast + p, html.simple #hPast + .hint { margin: 0 0 4px !important;
   if (fd) { var lab = fd.closest('label'); dl.appendChild(fd); if (lab) lab.style.display = 'none'; } r1.appendChild(dl);
   var msg = document.createElement('span'); msg.style.cssText = 'position:absolute;right:12px;top:100%;margin-top:4px;font-size:.82rem;background:#1D2A26;color:#fff;padding:4px 10px;border-radius:8px;z-index:5;pointer-events:none'; r1.appendChild(msg);
   var go = document.createElement('div'); go.className = 'sbgo'; r1.appendChild(go);
-  var pv = document.createElement('button'); pv.type = 'button'; pv.className = 'sbtn'; pv.textContent = '👀 미리보기'; pv.title = '올리기 전 지금 적은 과제가 학생에게 어떻게 보이는지 봐요'; pv.onclick = function () { var t = $('toStudent'); if (t) t.click(); }; go.appendChild(pv);
+  var pv = document.createElement('button'); pv.type = 'button'; pv.className = 'sbtn'; pv.textContent = '👀 미리보기'; pv.title = '올리기 전 지금 적은 과제가 학생에게 어떻게 보이는지 봐요'; pv.title = '학생 링크를 새 창으로 열어 학생이 보는 화면 그대로 봐요 (올린 뒤 내용)'; pv.onclick = function () { var nm = (document.querySelector('#stuTabs .stab[aria-selected=true]') || {}).dataset; var slug = nm && nm.stu; window.open((slug ? slug : 'gyumin') + '.html?v=' + Date.now(), '_blank'); }; go.appendChild(pv);
   var vb = document.createElement('button'); vb.type = 'button'; vb.className = 'sbtn'; vb.textContent = '🔎 검증'; go.appendChild(vb);
   var ub = document.createElement('button'); ub.type = 'button'; ub.className = 'sbtn primary'; ub.textContent = '학생 화면에 올리기'; go.appendChild(ub);
   var tabs = document.createElement('nav'); tabs.id = 'simpleTabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '화면'); bar.appendChild(tabs);
@@ -6279,6 +6295,9 @@ html.simple #hPast + p, html.simple #hPast + .hint { margin: 0 0 4px !important;
       function up() { G.removeEventListener('pointermove', mv); G.removeEventListener('pointerup', up); try { localStorage.setItem('alrim2:wsplit', String(Math.round(pct))); } catch (e) {} }
       G.addEventListener('pointermove', mv); G.addEventListener('pointerup', up); });
     G.addEventListener('dblclick', function () { set(50); });
+    var hh = 340; try { hh = +localStorage.getItem('alrim2:wh') || 340; } catch (e) {} sp.style.setProperty('--wh', hh + 'px');
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function (en) { en.forEach(function (x) { var h = Math.round(x.target.offsetHeight); if (h < 60) return; [fw, fp].forEach(function (t) { if (t !== x.target && Math.abs(t.offsetHeight - h) > 2) t.style.height = h + 'px'; }); hh = h; try { localStorage.setItem('alrim2:wh', String(h)); } catch (e) {} }); });
+      ro.observe(fw); ro.observe(fp); }
   })();
   /* 단어: 교재명 · 범위 · 캡처 붙여넣기 · 파일 올리기를 한 줄에 */
   (function () { var fw = $('fbWords'); if (!fw) return; var wb = fw.querySelector('.wbook'), im = fw.querySelector('.inmodes'); if (!wb || !im) return;
