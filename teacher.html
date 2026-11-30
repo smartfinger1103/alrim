@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-6">
+<meta name="build" content="20261130-7">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -540,6 +540,7 @@ section.step[aria-labelledby="h5s"] { --h: 340; }
 section.step[aria-labelledby="h6s"] { --h: 140; }
 .tnav [data-go] { --sc: hsl(var(--h, 150) 45% var(--sl)); border-left: 5px solid var(--sc); }
 .tnav [data-go="h0s"] { --h: 38; } .tnav [data-go="hOv"] { --h: 205; } .tnav [data-go="hLs"] { --h: 172; }
+.tnav [data-go="hRes"] { --h: 190; }
 .tnav [data-go="hWt"] { --h: 20; } .tnav [data-go="h2s"] { --h: 235; } .tnav [data-go="h3s"] { --h: 275; } .tnav [data-go="h6s"] { --h: 140; }
 .tnav button.primary { background: color-mix(in srgb, var(--sc) 14%, var(--panel)); color: var(--ink); font-weight: 700; }
 .tnav [data-go] { background: color-mix(in srgb, var(--sc) 30%, var(--panel)); border: 1.5px solid var(--sc); color: color-mix(in srgb, var(--sc) 70%, var(--ink)); font-weight: 600; }
@@ -750,6 +751,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   <div class="stabs" role="tablist" aria-label="학생" id="stuTabs"></div>
   <nav class="tnav" aria-label="바로 가기">
     <button type="button" data-go="hLs" class="big">숙제 검사</button>
+    <button type="button" data-go="hRes" class="big">학생 결과</button>
     <button type="button" data-go="hWt" class="primary big">단어 테스트 · 틀린 단어 체크</button>
     <button type="button" data-go="h2s" class="big main">과제 적기</button>
     <button type="button" data-go="hPast" class="big">지난 과제 보기</button>
@@ -761,6 +763,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   </nav>
   <nav class="tnav tnav-float" aria-label="바로 가기 (고정)">
     <button type="button" data-go="hLs" data-s="숙제&#10;검사" class="big">숙제 검사</button>
+    <button type="button" data-go="hRes" data-s="학생&#10;결과" class="big">학생 결과</button>
     <button type="button" data-go="hWt" data-s="단어&#10;테스트" class="primary big">단어 테스트 · 틀린 단어 체크</button>
     <input type="text" id="navDicQ" placeholder="🔍 단어 검색" autocomplete="off" aria-label="단어 사전 검색" title="영어 단어를 적고 Enter" style="width:100%;min-width:0;padding:7px 6px;font-size:.8rem;border-radius:10px;border:2px solid var(--nv-ac,#3F4FB8);text-align:center">
     <button type="button" data-go="h2s" data-s="과제적기" class="big main">과제 적기</button>
@@ -798,10 +801,12 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           <button type="button" class="small" id="lsReload">결과 새로고침</button>
         </div>
         <div id="hwCheck" class="hwc"></div>
-        <details id="lsFold" open style="border-top:1px solid var(--line);padding-top:6px"><summary style="cursor:pointer;font-weight:700;padding:4px 0">📊 학생 결과 전체 (단어학습 시간 · 시험 · 발음 · 듣기) — 눌러서 접기/펴기</summary>
-        <div id="lsBox"></div></details>
-        <script>(function () { var d = document.getElementById('lsFold'); try { if (localStorage.getItem('alrim2:lsFold') === '0') d.open = false; } catch (e) {} d.addEventListener('toggle', function () { try { localStorage.setItem('alrim2:lsFold', d.open ? '1' : '0'); } catch (e) {} }); })();</script>
         <div class="msg" id="lsMsg" role="status"></div>
+      </section>
+
+      <section class="step" aria-labelledby="hRes">
+        <h2 id="hRes">학생 결과 (단어학습 시간 · 시험 · 발음 · 듣기)</h2>
+        <div id="lsBox"></div>
       </section>
 
       <section class="step" aria-labelledby="hWt">
