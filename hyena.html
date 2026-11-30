@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261201-3"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261201-7"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
@@ -1876,7 +1876,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       g.items.forEach(it => {
         const d = isDone(it);
         const row = el('div', 'nb-item' + (d ? ' done' : ''));
-        row.append(el('span', 'nb-dot', d ? '✓' : '•'));
+        row.append(el('span', 'nb-dot', d ? '✓' : ''));
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
         const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
         if (it.carry && it.date !== state.date) tx.append(el('small', 'nb-carry', '↪ ' + kShort(it.date) + ' 과제 이월 · 이어서 하기'));
@@ -1933,7 +1933,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           b.onclick = () => setDone([it], !d); act.append(b); }
         }
         row.append(tx, act); sec.append(row);
-        tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '•')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });
+        tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
       if (gn.length) sec.append(noteThumbs(gn));
