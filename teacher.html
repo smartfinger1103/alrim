@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-9">
+<meta name="build" content="20261130-10">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -1485,7 +1485,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   /* ---------- 과제 적기 ---------- */
   function readForm() {
     return { date: $('fDate').value, who: $('fWho').value, subject: $('fSubject').value.trim(), task: $('fTask').value.trim(),
-      range: $('fRange').value.trim(), due: '', note: $('fNote').value.trim(), words: $('fWords').value.trim(), sents: $('fSents') ? $('fSents').value.trim() : '' };
+      range: $('fRange').value.trim(), due: '', note: $('fNote').value.trim(), words: ($('fWords').dataset.loaded && !state.editing) ? '' : $('fWords').value.trim(), sents: $('fSents') ? $('fSents').value.trim() : '' };
   }
   const readPron = () => ($('fPron') ? $('fPron').value.trim() : '');
   function fMsg(t) { $('fMsg').textContent = t; }
@@ -1630,7 +1630,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       if (f.task || lessonOnly) D.entries.push(Object.assign({ id: uid() }, f));
       fMsg(lessonOnly ? `${kShort(f.date)} 수업을 기록했어요.` : `${kShort(f.date)} 과제를 추가했어요. 같은 날 과제를 더 적을 수 있어요.`);
       $('fSubject').value = ''; $('fTask').value = ''; $('fRange').value = ''; $('fNote').value = ''; $('fWords').value = ''; $('fSents').value = ''; if ($('fPron')) { $('fPron').value = ''; fpCount(); } fwCount();
-      $('fSubject').focus();
+      $('fSubject').focus(); { const ta = $('fWords'); delete ta.dataset.loaded; delete ta.dataset.key; setTimeout(() => loadWordsBox(true), 0); }
     }
     if (pron) {   /* 발음 단어 칸 → 따로 '발음연습' 과제로 만들어 학생 화면의 발음 연습과 연결 */
       fixWordTask(mergeWords('p', f.date, f.who, pron).e);
@@ -2073,6 +2073,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     state.editing = null;
     $('fAdd').textContent = '전체 한꺼번에 저장'; $('fCancel').hidden = true; $('fLesson').hidden = false;
     $('form').classList.remove('editing');
+    delete $('fWords').dataset.loaded; delete $('fWords').dataset.key; setTimeout(() => loadWordsBox(true), 0);
     $('fSubject').value = ''; $('fTask').value = ''; $('fRange').value = ''; $('fDue').value = ''; $('fNote').value = ''; $('fWords').value = ''; $('fSents').value = ''; if ($('fPron')) { $('fPron').value = ''; fpCount(); } fwCount();
   }
   $('fCancel').onclick = () => { stopEdit(); fMsg(''); renderEntries(); };
@@ -3379,6 +3380,14 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   const HC = { audio: new Map(), J: null, loading: false };
   const hcLines = (t) => String(t || '').split(/\r?\n/);
   const hcShow = (a) => a.slice(0, 3).join(', ') + (a.length > 3 ? ' 외 ' + (a.length - 3) + '개' : '');
+  function hcImg(url) {   /* 듣기 문제 그림을 실제로 열어 봐요 */
+    HC.img = HC.img || new Map(); const v = HC.img.get(url); if (v) return v;
+    HC.img.set(url, 'wait'); const im = new Image(); let t = setTimeout(() => { HC.img.set(url, 'err'); hcImgDone(); }, 15000);
+    im.onload = () => { clearTimeout(t); HC.img.set(url, im.naturalWidth > 10 ? 'ok' : 'err'); hcImgDone(); };
+    im.onerror = () => { clearTimeout(t); HC.img.set(url, 'err'); hcImgDone(); };
+    im.src = url + '?v=' + Date.now(); return 'wait';
+  }
+  let hcImgT = 0; function hcImgDone() { clearTimeout(hcImgT); hcImgT = setTimeout(() => { try { renderHC(); } catch (e) {} }, 300); }
   function hcAudio(url) {   /* 음원을 실제로 불러와 봐요 */
     if (HC.audio.has(url)) return HC.audio.get(url);
     HC.audio.set(url, 'wait'); const a = new Audio(); a.preload = 'metadata';
@@ -3457,7 +3466,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       if (L) {
         if (!HC.J) { if (!HC.loading) { HC.loading = true; lsLoadData().then(J => { HC.J = J || {}; renderHC(); }); } add('wait', '듣기 정답표를 확인하는 중…'); }
         else {
-          const book = lsBook(HC.J, it.cls || state.cls || '');
+          const book = lsBook(HC.J, it.cls || it.who || state.cls || '');
           if (!book) add('err', '이 학생의 듣기 교재(정답표)가 정해져 있지 않아서 학생이 풀 수 없어요.');
           else {
             const miss = L.sets.filter(s => !(book.keys || {})[String(s.test)]);
@@ -3465,6 +3474,15 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             const ok1 = L.sets.find(s => (book.keys || {})[String(s.test)]);
             if (ok1) {
               const key = book.keys[String(ok1.test)], badN = (ok1.only || []).filter(n => n < 1 || n > key.length);
+              /* 문제 그림: 회차마다 그림이 들어 있는지, 실제로 열리는지 확인해요 */
+              { const noImg = L.sets.filter(s => (book.keys || {})[String(s.test)] && !(book.imgs || []).includes(+s.test));
+                if (noImg.length) add('err', `${noImg.map(s => s.test + '회').join(', ')} 문제 그림이 「${book.name || book.id}」에 없어요. 학생 화면에 그림 없이 번호만 나와요.`);
+                const st = { wait: 0, bad: [] };
+                L.sets.filter(s => (book.imgs || []).includes(+s.test)).forEach(s => { const k = book.keys[String(s.test)] || [], ns = (s.only && s.only.length ? s.only : k.map((_, i) => i + 1));
+                  ns.forEach(n => { const r = hcImg('data/q/' + book.id + '/' + s.test + '/' + String(n).padStart(2, '0') + '.jpg'); if (r === 'wait') st.wait++; else if (r === 'err') st.bad.push(s.test + '회 ' + n + '번'); }); });
+                if (st.wait) add('wait', '듣기 문제 그림을 열어 보는 중…');
+                else if (st.bad.length) add('err', `듣기 문제 그림이 열리지 않아요 (${st.bad.length}개): ${st.bad.slice(0, 8).join(', ')}${st.bad.length > 8 ? ' …' : ''}`, { label: '다시 확인', run: () => { HC.img = new Map(); }, nosave: true });
+                else if (!noImg.length) add('ok', `듣기 문제 그림 ${L.sets.map(s => s.test + '회').join(', ')} 모두 잘 열려요.`); }
               if (badN.length) add('err', `${ok1.test}회에 없는 문제 번호: ${badN.join(', ')}번`);
               const n1 = (ok1.only && ok1.only.length ? ok1.only : [1])[0], url = book.base + book.prefix + String(ok1.test).padStart(2, '0') + '_' + String(n1).padStart(2, '0') + '.mp3', a = hcAudio(url);
               if (a === 'wait') add('wait', '음원을 실제로 불러와 보는 중…');
@@ -3580,7 +3598,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const box = $('hcPanel'); if (!box) return; box.textContent = '';
     const list = state.mode === 'teacher' ? currentItems().filter(it => !state.off.has(it.id) && hcInteractive(it)) : [];
     box.hidden = !list.length; if (!list.length) return;
-    const R = list.map(it => ({ it, P: hcCheck(it) })), cnt = (lv) => R.reduce((a, r) => a + r.P.filter(p => p.lv === lv).length, 0), E = cnt('err'), W = cnt('warn'), Wt = cnt('wait');
+    const R = list.map(it => ({ it, P: hcCheck(it).filter(p => p.lv !== 'ok') })), cnt = (lv) => R.reduce((a, r) => a + r.P.filter(p => p.lv === lv).length, 0), E = cnt('err'), W = cnt('warn'), Wt = cnt('wait');
     const sm = el('div', 'hc-sum ' + (E ? 'err' : W ? 'warn' : Wt ? 'wait' : 'ok'), E ? `🔎 자동 점검: 오류 ${E}개${W ? ' · 확인 ' + W + '개' : ''} — 🔧 해결하기를 누르면 바로 고쳐져요` : W ? `🔎 자동 점검: 오류 없음 · 확인할 것 ${W}개` : Wt ? '🔎 자동 점검 중…' : `✅ 자동 점검 통과 · 단어·듣기·시험·문장 과제 ${list.length}개를 미리 돌려 봤어요`);
     box.append(sm);
     R.filter(r => r.P.length).forEach(r => { const c = el('div', 'hc-item'); c.append(el('b', 'hc-t', (r.it.subject ? r.it.subject + ' · ' : '') + String(r.it.task || '').split('\n')[0].slice(0, 40))); c.append(hcBox(r.it, r.P)); box.append(c); });
@@ -4636,6 +4654,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         const inter = recent.filter(hcInteractive);
         let R = inter.map(it => ({ it, P: hcCheck(it) }));
         for (let k = 0; k < 10 && R.some(r => r.P.some(p => p.lv === 'wait')); k++) { await sleep(1500); R = inter.map(it => ({ it, P: hcCheck(it) })); }
+        R.forEach(r => r.P.filter(p => p.lv === 'ok').forEach(p => line('ok', name1(r.it), p.msg)));
         let bad = 0;
         R.forEach(r => r.P.filter(p => p.lv === 'err' || p.lv === 'warn').forEach(p => { bad++; L(p.lv, name1(r.it), (p.msg || p.text || '') + (p.fix ? '  → 미리보기 위 "🔧 해결하기"로 고칠 수 있어요' : '')); }));
         recent.filter(e => e.words && !isPronE(e)).forEach(e => { const ws = parseWords(e.words, ''), no = ws.filter(w => !String(w.ko || '').trim() || /뜻 확인/.test(w.ko) || !/[가-힣]/.test(w.ko));
