@@ -547,7 +547,8 @@ const SK_STK = ['⭐', '🌟', '✨', '💖', '💗', '🎀', '🌸', '🌷', '�
 const SK_TXT = ['참 잘했어요', '화이팅!', '최고!', '오늘도 힘내자', '해냈다!', '조금만 더!'];
 const skName = () => { const t = ((document.querySelector('#nb .nb-top') || {}).textContent || '').split(' · ').pop().trim(); return (typeof me !== 'undefined' && me && me.name) || t || 'x'; };
 const skKey = () => 'alrim2:skx:' + skName();
-function skxGet() { try { const o = JSON.parse(localStorage.getItem(skKey()) || '{}') || {}; o.stk = o.stk || []; return o; } catch (e) { return { stk: [] }; } }
+function skxGet() { if (/[?&]tv=1/.test(location.search)) return { stk: [] };   /* 교사앱 미리보기: 이 컴퓨터에 저장된 꾸미기 대신 기본 모양 */
+  try { const o = JSON.parse(localStorage.getItem(skKey()) || '{}') || {}; o.stk = o.stk || []; return o; } catch (e) { return { stk: [] }; } }
 function skxSet(p) { try { const o = Object.assign(skxGet(), p); localStorage.setItem(skKey(), JSON.stringify(o)); } catch (e) {} skApplyNow(); }
 function skFont(f) { if (!f) return; const id = 'skf-' + f.replace(/\s/g, ''); if (document.getElementById(id)) return; const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + '&display=swap'; document.head.append(l); }
 let SKSEL = null, skApplyNow = () => {};
