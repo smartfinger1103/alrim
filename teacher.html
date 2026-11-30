@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-22">
+<meta name="build" content="20261130-23">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6083,7 +6083,7 @@ document.addEventListener('keydown',function(e){if(ov.style.display!=='flex')ret
 (function(){var me=(document.querySelector('meta[name="build"]')||{}).content||'';function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="([^"]*)"/);if(!m||m[1]===me||document.getElementById('newVer'))return;var b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';b.textContent='🔄 새 버전이 있어요 · 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})}setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
 <style id="simpleCss">
 html.simple header.top, html.simple .tnav, html.simple .tnav-float, html.simple aside.preview, html.simple .gsplit, html.simple #importBox, html.simple #cycleBox,
-html.simple #stuNow, html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #h2sec:not(.editing-on) #fAdd, html.simple #navDicQ { display: none !important; }
+html.simple #fLesson, html.simple #stuNow, html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #h2sec:not(.editing-on) #fAdd, html.simple #navDicQ { display: none !important; }
 html.simple .grid { display: block !important; max-width: 1200px; margin: 0 auto; }
 html.simple .steps > section.step:not(.son) { display: none !important; }
 html.simple .steps > section.step h2 .n { display: none; }
