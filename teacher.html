@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-7">
+<meta name="build" content="20261130-8">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -1647,7 +1647,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     changed();
   }
   /* 같은 날 '외울 단어' / '발음연습' 과제는 하나로 묶고, 새로 넣는 단어는 거기에 더함 (중복 제외) */
-  function mergeWords(kind, date, who, text) {
+  function mergeWords(kind, date, who, text, opts) {
     const isP = kind === 'p';
     const hit = D.entries.find(e => e.date === date && (e.who || '') === (who || '') && e.subject === '단어' && (isP ? isPronE(e) : (!isPronE(e) && !!e.words)));
     const keyOf = (line) => line.trim().split(/\s+[-–:=]\s+|\t/)[0].trim().toLowerCase();
@@ -1656,6 +1656,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       D.entries.push(e); fixWordTask(e); return { e, added: wordCount(e), merged: false };
     }
     const have = new Set(String(hit.words || '').split('\n').filter(x => x.trim()).map(keyOf));
+    /* 칸에 기존 목록을 통째로 (고쳐서) 넣었으면 더하지 않고 그대로 바꿔요: 고친 줄·지운 줄이 반영돼요 */
+    { const newKeys = text.split('\n').filter(x => x.trim()).map(keyOf), same = newKeys.filter(k => have.has(k)).length;
+      if (opts && opts.replace || (have.size && same >= Math.max(2, Math.ceil(have.size * 0.5)))) { const before0 = wordCount(hit); hit.words = text.trim(); if (!isP) hit.task = hit.task || '암기해야 할 단어'; fixWordTask(hit); return { e: hit, added: wordCount(hit) - before0, merged: true, replaced: true }; } }
     const add = text.split('\n').filter(x => x.trim() && !have.has(keyOf(x)) && (have.add(keyOf(x)), true));
     const before = wordCount(hit);
     if (add.length) hit.words = (String(hit.words || '').trim() + '\n' + add.join('\n')).trim();
@@ -1690,13 +1693,15 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       if (!words) { const h = wordHit(date, who);   /* 단어 없이 교재명·챕터만 고치기 */
         if (h && (chap !== (h.chap || '') || book !== (h.book || ''))) { if (chap) h.chap = chap; else delete h.chap; if (book) h.book = book; else delete h.book; fixWordTask(h); fMsg(`${kShort(date)} 외울 단어를 "${[book, chap].filter(Boolean).join(' ') || '교재 없음'}"으로 고쳤어요.`); state.date = date; changed(); loadWChap(); return; }
         fMsg('외울 단어 칸이 비어 있어요.'); return; }
-      const r = mergeWords('w', date, who, words);
+      const edE = state.editing && D.entries.find(x => x.id === state.editing && x.subject === '단어' && !isPronE(x));
+      const r = edE ? (() => { const b0 = wordCount(edE); edE.words = words; edE.date = date; edE.who = who; return { e: edE, added: wordCount(edE) - b0, merged: true, replaced: true }; })() : mergeWords('w', date, who, words);
+      if (edE) stopEdit();
       if (chap) r.e.chap = chap; else if (r.e.chap && !r.merged) delete r.e.chap;
       if (book) r.e.book = book; else if (r.e.book && !r.merged) delete r.e.book;
       { const all = fixWordList(r.e.words); if (all.fixes.length) { r.e.words = all.text; fixed.push(...all.fixes); } }
       fixWordTask(r.e); loadWChap();
       $('fWords').value = ''; fwCount();
-      fMsg((r.merged ? `${kShort(date)} 암기해야 할 단어에 ${r.added}개를 더했어요. (모두 ${wordCount(r.e)}개)` : `${kShort(date)} 암기해야 할 단어 ${wordCount(r.e)}개를 저장했어요.`)
+      fMsg((r.replaced ? `${kShort(date)} 암기해야 할 단어를 고친 내용으로 바꿨어요. (모두 ${wordCount(r.e)}개)` : r.merged ? `${kShort(date)} 암기해야 할 단어에 ${r.added}개를 더했어요. (모두 ${wordCount(r.e)}개)` : `${kShort(date)} 암기해야 할 단어 ${wordCount(r.e)}개를 저장했어요.`)
         + (fixed.length ? ` ✏️ 오타 ${fixed.length}개 고침: ` + fixed.slice(0, 6).join(' · ') + (fixed.length > 6 ? ' …' : '') : ''));
       if (state.isSample) state.isSample = false; $('sampleBadge').hidden = true;
       state.date = date; state.auto = date === autoDate(); if (who) state.cls = who; changed(); return;
@@ -4811,7 +4816,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const hit = [...c].filter(x => x !== w && D2[x]); return hit.length === 1 ? hit[0] : ''; }
   function fixSpellList(text) { const fixes = [], SKIP = ['sth', 'sb', 'ing', 'etc', 'vs'];
     if (!HC.SP || !Object.keys(HC.SP).length) return { text, fixes };
-    const fixEn = (en) => en.replace(/[A-Za-z]+/g, (tok) => { const lw = tok.toLowerCase(); if (tok.length < 4 || SKIP.includes(lw) || waKnown(lw)) return tok; const g = spFix1(lw); if (!g) return tok; const out = tok[0] !== tok[0].toLowerCase() ? g[0].toUpperCase() + g.slice(1) : g; fixes.push(tok + ' → ' + out); return out; });
+    const fixEn = (en) => en.replace(/[A-Za-z]+/g, (tok) => { const lw = tok.toLowerCase(); if (tok.length < 4 || SKIP.includes(lw) || waKnown(lw)) return tok; const PT = ['as','in','on','up','out','off','for','to','with','of','at','by','down','over','away','back','into','from','about']; for (const pt of PT) { if (lw.length > pt.length + 1 && lw.endsWith(pt) && HC.SP[lw.slice(0, -pt.length)] && !HC.SP[lw]) { const out2 = tok.slice(0, -pt.length) + ' ' + tok.slice(-pt.length); fixes.push(tok + '→' + out2); return out2; } } const g = spFix1(lw); if (!g) return tok; const out = tok[0] !== tok[0].toLowerCase() ? g[0].toUpperCase() + g.slice(1) : g; fixes.push(tok + ' → ' + out); return out; });
     const lines = String(text || '').split(/\r?\n/).map(line => { const t = line.trim(); if (!t || /^#/.test(t)) return line;
       if (line.includes('\t')) { const p = line.split('\t'); if (!/^[A-Za-z]/.test(p[0].trim())) return line; p[0] = fixEn(p[0]); return p.join('\t'); }
       const m = line.match(/^(\s*)([A-Za-z][^\t]*?)(\s+[-–:=]\s+.*)$/); if (m) return m[1] + fixEn(m[2]) + m[3];
