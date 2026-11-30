@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-8">
+<meta name="build" content="20261130-9">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -771,7 +771,6 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     <button type="button" class="tsub" data-box="fbG" data-s="문법" title="과제 적기 · 문법로 바로 가기">문법</button>
     <button type="button" class="tsub" data-box="fbR" data-s="독해" title="과제 적기 · 독해로 바로 가기">독해</button>
     <button type="button" class="tsub" data-box="fbWords" data-s="외울 단어" title="과제 적기 · 외울 단어로 바로 가기">외울 단어</button>
-    <button type="button" class="tsub" data-box="waBox" data-s="누적 단어" title="암기할 단어 전체(누적) · 철자와 뜻 고치기">누적 단어 ✏️</button>
     <button type="button" class="tsub" data-box="fbPron" data-s="발음 단어" title="과제 적기 · 발음 단어로 바로 가기">발음 단어</button>
     <button type="button" class="tsub" data-box="fbL" data-s="듣기" title="과제 적기 · 듣기로 바로 가기">듣기</button>
     <button type="button" class="tsub" data-box="fbPdf" data-s="학습자료" title="과제 적기 · 학습자료(PDF)로 바로 가기">학습자료</button>
@@ -895,7 +894,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             <p class="hint">찾은 단어는 위 칸에 들어가요. 직접 쓰거나 엑셀에서 복사해 붙여넣어도 돼요. 한글(hwp)은 PDF나 워드로 저장해서 올려 주세요. 넣은 단어는 학생 화면에서 이 과제의 단어 공부로 나와요.</p>
             </div>
           </div>
-          <details class="wordbox fbox" id="waBox" style="padding:10px 12px">
+          <details class="wordbox fbox" id="waBox" hidden style="display:none !important;padding:10px 12px">
             <summary style="cursor:pointer;font-weight:700">📚 암기할 단어 전체 (누적) · 철자와 뜻 한 번에 고치기 <span class="hint" id="waCount"></span></summary>
             <div class="row" style="gap:8px;margin:8px 0;align-items:center"><input id="waQ" placeholder="단어나 뜻으로 찾기" style="flex:1;min-width:120px"><label style="white-space:nowrap"><input type="checkbox" id="waSus"> 철자 의심만</label><button type="button" class="primary" id="waSave" hidden>💾 고친 것 저장</button></div>
             <p class="hint" id="waMsg">칸을 눌러 철자나 뜻을 고치고 다른 곳을 누르면 바로 반영돼요. 저장을 눌러야 학생 화면에 올라가요.</p>
@@ -1690,17 +1689,18 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       { const hk = healKo($('fWords').value); if (hk.fixes.length) { $('fWords').value = hk.text; fixed.push(...hk.fixes.map(x => '뜻 ' + x)); } }
       const words = $('fWords').value.trim(), chap = ($('fWChap') ? $('fWChap').value : '').trim(), book = ($('fWBook') ? $('fWBook').value : '').trim();
       if (book) { try { localStorage.setItem('alrim.wbook', book); } catch (_) {} }
+      if (!words && $('fWords').dataset.loaded) { const h0 = D.entries.find(x => x.id === $('fWords').dataset.loaded); if (h0) { D.entries = D.entries.filter(x => x !== h0); delete $('fWords').dataset.loaded; fMsg(`${kShort(date)} 외울 단어를 모두 지웠어요.`); state.date = date; changed(); return; } }
       if (!words) { const h = wordHit(date, who);   /* 단어 없이 교재명·챕터만 고치기 */
         if (h && (chap !== (h.chap || '') || book !== (h.book || ''))) { if (chap) h.chap = chap; else delete h.chap; if (book) h.book = book; else delete h.book; fixWordTask(h); fMsg(`${kShort(date)} 외울 단어를 "${[book, chap].filter(Boolean).join(' ') || '교재 없음'}"으로 고쳤어요.`); state.date = date; changed(); loadWChap(); return; }
         fMsg('외울 단어 칸이 비어 있어요.'); return; }
-      const edE = state.editing && D.entries.find(x => x.id === state.editing && x.subject === '단어' && !isPronE(x));
+      const edE = (state.editing && D.entries.find(x => x.id === state.editing && x.subject === '단어' && !isPronE(x))) || wordHit(date, who);   /* 칸에 그날 단어가 불러와져 있으니 칸 내용으로 바꿔요 */
       const r = edE ? (() => { const b0 = wordCount(edE); edE.words = words; edE.date = date; edE.who = who; return { e: edE, added: wordCount(edE) - b0, merged: true, replaced: true }; })() : mergeWords('w', date, who, words);
-      if (edE) stopEdit();
+      if (state.editing) stopEdit();
       if (chap) r.e.chap = chap; else if (r.e.chap && !r.merged) delete r.e.chap;
       if (book) r.e.book = book; else if (r.e.book && !r.merged) delete r.e.book;
       { const all = fixWordList(r.e.words); if (all.fixes.length) { r.e.words = all.text; fixed.push(...all.fixes); } }
       fixWordTask(r.e); loadWChap();
-      $('fWords').value = ''; fwCount();
+      $('fWords').value = r.e.words || ''; $('fWords').dataset.loaded = r.e.id; $('fWords').dataset.key = date + '|' + who; fwCount();
       fMsg((r.replaced ? `${kShort(date)} 암기해야 할 단어를 고친 내용으로 바꿨어요. (모두 ${wordCount(r.e)}개)` : r.merged ? `${kShort(date)} 암기해야 할 단어에 ${r.added}개를 더했어요. (모두 ${wordCount(r.e)}개)` : `${kShort(date)} 암기해야 할 단어 ${wordCount(r.e)}개를 저장했어요.`)
         + (fixed.length ? ` ✏️ 오타 ${fixed.length}개 고침: ` + fixed.slice(0, 6).join(' · ') + (fixed.length > 6 ? ' …' : '') : ''));
       if (state.isSample) state.isSample = false; $('sampleBadge').hidden = true;
@@ -2048,7 +2048,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     $$('.sbox').forEach(box => { if (box.querySelector('.stask').value.trim() && saveSubj(box)) done.push(box.dataset.subj); });
     if ($('fTask').value.trim()) { if (await saAutoFill()) { addEntry(false); done.push('기타 과제'); } }
     else {
-      if ($('fWords').value.trim()) { await saveBox('w'); done.push('외울 단어'); }
+      if ($('fWords').value.trim() || $('fWords').dataset.loaded) { await saveBox('w'); done.push('외울 단어'); }
       if (readPron()) { await saveBox('p'); done.push('발음연습'); }
       if ($('fSents').value.trim()) { await saveBox('s'); done.push('문장 분석'); }
     }
@@ -2077,6 +2077,18 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   }
   $('fCancel').onclick = () => { stopEdit(); fMsg(''); renderEntries(); };
   $('fDate').addEventListener('change', () => renderEntries());
+  /* 외울 단어 칸: 고른 날짜·학생의 저장된 단어를 칸에 불러와서 바로 고치고 저장할 수 있어요 */
+  function loadWordsBox(force) {
+    const ta = $('fWords'); if (!ta || state.editing) return;
+    const date = $('fDate').value, who = $('fWho').value, key = date + '|' + who;
+    if (!force && ta.dataset.key === key) return;
+    const prevLoaded = ta.dataset.loaded ? (D.entries.find(x => x.id === ta.dataset.loaded) || {}).words || '' : '';
+    if (ta.value.trim() && ta.value.trim() !== String(prevLoaded).trim() && ta.dataset.key) return;   /* 새로 적는 중이면 덮어쓰지 않아요 */
+    const h = date ? wordHit(date, who) : null;
+    ta.value = h ? (h.words || '') : ''; ta.dataset.key = key; if (h) ta.dataset.loaded = h.id; else delete ta.dataset.loaded; fwCount();
+  }
+  ['change', 'input'].forEach(ev => { $('fDate').addEventListener(ev, () => loadWordsBox()); $('fWho').addEventListener(ev, () => loadWordsBox()); });
+  setTimeout(() => loadWordsBox(true), 1500); setTimeout(() => loadWordsBox(), 4000);
 
   function renderEntries() {
     /* 지난 과제 보기: 바로 직전 수업만. (이번 수업 날짜에 적은 과제는 수정·삭제할 수 있게 위에 따로 보여 줘요) */
