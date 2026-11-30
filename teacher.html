@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261201-7">
+<meta name="build" content="20261201-8">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -3003,9 +3003,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       wn.forEach(w => {
         const ld = [...new Set(D.entries.filter(e => forWho(e.who, w)).map(e => e.date))].sort();
         const st = ld.filter(d => d <= wd).pop() || '', en = ld.find(d => d > (st || wd)) || '';
-        const T0 = classT0(w, st), T1 = en ? classT0(w, en) : Infinity, tot = w === '유혜나' ? (wsum[w].day[wd] || 0) : rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= T0 && rowMs(r) < T1) ? (parseInt(r[3]) || 0) : 0), 0);
+        const T0 = classT0(w, st), T1 = en ? classT0(w, en) : Infinity, d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(), tot = w === '유혜나' ? rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= d6) ? (parseInt(r[3]) || 0) : 0), 0) : rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= T0 && rowMs(r) < T1) ? (parseInt(r[3]) || 0) : 0), 0);
         const tm = (t) => `<b class="tm">${t}</b>`;
-        const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(' + wd.slice(5) + ')' : (st ? st.slice(5) + ' 과제 저장 후' : '처음부터') + ' ~ ' + (en ? en.slice(5) + ' 과제 저장 전' : '지금')}: 총 ${tm(fm(tot))}`;
+        const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(아침 6시부터)' : (st ? st.slice(5) + ' 과제 저장 후' : '처음부터') + ' ~ ' + (en ? en.slice(5) + ' 과제 저장 전' : '지금')}: 총 ${tm(fm(tot))}`;
         { const sm = el('small'); sm.innerHTML = ` · ${wd.slice(5)} 하루 ${tm(fm(wsum[w].day[wd] || 0))}`; line.append(sm); }
         wb.append(line);
         const days = Object.keys(wsum[w].day).filter(d => d && (w === '유혜나' ? d === wd : (!st || d >= st) && (!en || d <= en))).sort();
@@ -6070,7 +6070,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
 
 })();
 </script>
-<script src="github-sync.js?v=20261125-4"></script><script src="suneung.js?v=20261201-1"></script><nav id="mBar" aria-label="빠른 메뉴">
+<script src="github-sync.js?v=20261125-4"></script><script src="suneung.js?v=20261201-2"></script><nav id="mBar" aria-label="빠른 메뉴">
   <button type="button" data-mgo="hWt">📝<span>단어테스트</span></button>
   <button type="button" data-mgo="h2s" class="main">✏️<span>과제적기</span></button>
   <button type="button" data-mbottom>📒<span>알림장보기</span></button>

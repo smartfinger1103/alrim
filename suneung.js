@@ -165,7 +165,8 @@ const parts = ko => { const out = []; let cur = '', dep = 0; for (const ch of St
 function wSt(today, P) { LS.wst = LS.wst || {}; let s = LS.wst[today]; if (!s) { s = LS.wst[today] = { round: 0, list: P.all.map(wk), seen: [], res: null }; save(); } return s; }
 const wByKey = (P) => { const m = {}; P.all.concat(P.pool).forEach(w => m[wk(w)] = w); return m; };
 function wStudy(P, today) { const st = wSt(today, P), M = wByKey(P), list = st.list.map(k => M[k]).filter(Boolean); if (!list.length) return;
-  { const n0 = document.body.children.length; setTimeout(() => { const ov = document.body.lastElementChild; if (!ov || document.body.children.length <= n0) return; const iv = setInterval(() => { if (!ov.isConnected) { clearInterval(iv); save(); render(); return; } if (document.hidden) return; LS.wsec = LS.wsec || {}; LS.wsec[today] = (LS.wsec[today] || 0) + 1; if (LS.wsec[today] % 10 === 0) save(); }, 1000); }, 50); }
+  { const n0 = document.body.children.length; setTimeout(() => { const ov = document.body.lastElementChild; if (!ov || document.body.children.length <= n0) return; window.__snStudy = true;   /* 수능 단어 공부 중: 학생 화면의 단어학습 시간에도 세서 선생님께 보내요 */
+    const iv = setInterval(() => { if (!ov.isConnected) { clearInterval(iv); window.__snStudy = false; save(); render(); return; } if (document.hidden) return; LS.wsec = LS.wsec || {}; LS.wsec[today] = (LS.wsec[today] || 0) + 1; if (LS.wsec[today] % 10 === 0) save(); }, 1000); }, 50); }
   const S = sheet('📖 ' + (st.round ? '틀린 단어 다시 공부' : (P.day.n || '단어') + ' 공부')); let i = Math.min(list.length - 1, Math.max(0, list.findIndex(w => !st.seen.includes(wk(w))))), show = false;
   const draw = () => { S.body.textContent = ''; const w = list[i], lv = wLv(w), n = new Set(st.seen.filter(k => st.list.includes(k))).size;
     if (!st.seen.includes(wk(w))) { st.seen.push(wk(w)); save(); }

@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261201-7"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261201-8"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
@@ -2834,7 +2834,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   WS.ses = 0;
   setInterval(() => {
     const now = Date.now();
-    const on = typeof quiz !== 'undefined' && quiz.open && !document.querySelector('.pr-ov') && !document.hidden;
+    const on = ((typeof quiz !== 'undefined' && quiz.open) || window.__snStudy) && !document.querySelector('.pr-ov') && !document.hidden;
     const run = on && now - WS.act < 10000;
     if (run) { const d = Math.min(1.5, (now - WS.last) / 1000); WS.sec += d; WS.ses += d; }
     WS.last = now;
@@ -2884,7 +2884,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   /* 과제를 저장한 시각부터 다음 과제를 저장하기 전까지 (시트 기록 시각으로) */
   function wtWin(from) { const nx = wtNext(from), T0 = classT0(state.cls, from), T1 = nx ? classT0(state.cls, nx) : Infinity; let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const t = tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0); if (t >= T0 && t < T1) sum += parseInt(r[3]) || 0; } }); const now = Date.now(); return (now >= T0 && now < T1) ? sum + WS.sec + (WS.sent || 0) : sum; }
   function wtSince(from) { return wtWin(from || ''); }
-  function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (r[5] || '').trim() === t) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); } const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
+  function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { const d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(); let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (tsMs(r[0]) || 0) >= d6) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); }   /* 혜나: 아침 6시부터 하루 */ const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
   function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
     x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '단어 학습 ' + wtFmtS(v) + (ok ? ' · 최소 30분 채움' : ' / 최소 30분'); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }
@@ -3632,7 +3632,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
 
 })();
 </script>
-<script src="github-sync.js?v=20261125-4"></script><script src="suneung.js?v=20261201-1"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
+<script src="github-sync.js?v=20261125-4"></script><script src="suneung.js?v=20261201-2"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
 <style>#mTop{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;width:48px;height:48px;border-radius:50%;border:none;background:#4f46e5;color:#fff;font-size:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;cursor:pointer}
 #mTop.on{opacity:.92;pointer-events:auto}@media (min-width:821px){#mTop{display:none}}</style>
 <script>(function(){var b=document.getElementById('mTop');function u(){b.classList.toggle('on',(window.scrollY||document.documentElement.scrollTop)>300)}window.addEventListener('scroll',u,{passive:true});u();b.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})}})();</script>
