@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-5">
+<meta name="build" content="20261130-6">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -798,7 +798,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           <button type="button" class="small" id="lsReload">결과 새로고침</button>
         </div>
         <div id="hwCheck" class="hwc"></div>
-        <div id="lsBox"></div>
+        <details id="lsFold" open style="border-top:1px solid var(--line);padding-top:6px"><summary style="cursor:pointer;font-weight:700;padding:4px 0">📊 학생 결과 전체 (단어학습 시간 · 시험 · 발음 · 듣기) — 눌러서 접기/펴기</summary>
+        <div id="lsBox"></div></details>
+        <script>(function () { var d = document.getElementById('lsFold'); try { if (localStorage.getItem('alrim2:lsFold') === '0') d.open = false; } catch (e) {} d.addEventListener('toggle', function () { try { localStorage.setItem('alrim2:lsFold', d.open ? '1' : '0'); } catch (e) {} }); })();</script>
         <div class="msg" id="lsMsg" role="status"></div>
       </section>
 
