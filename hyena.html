@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-24"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261130-26"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
@@ -2867,14 +2867,22 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() !== state.cls || (r[2] || '').trim() !== '단어') return; const v = parseInt(r[3]) || 0, d = (r[5] || '').trim(); tot += v; if (d === t) today += v; if (d >= wk) week += v; });
     const extra = WS.sec + (WS.sent || 0); tot += extra; today += extra; week += extra;
     box.hidden = false; box.textContent = '';
-    box.append(state.cls === '유혜나' ? '📚 오늘 단어 학습 ' : '📚 이번 수업 후 단어 학습 ', el('b', null, wtFmtS(wtCur()))); wtLines();
+    box.append(state.cls === '유혜나' ? '📚 오늘 단어 학습 ' : '📚 이번 과제 저장 후 단어 학습 ', el('b', null, wtFmtS(wtCur()))); wtLines();
   }
   const wtFmtS = (sec) => { sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h ? h + '시간 ' : '') + (h || m ? m + '분 ' : '') + x + '초'; };
   /* 과제 목록의 단어 과제마다: 그 과제 날짜부터 쌓인 단어 학습 시간 / 최소 30분 */
   const WT_MIN = 1800;
   function wtNext(from) { const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls)).map(e => e.date))].sort(); return ds.find(d => d > from) || ''; }
   /* 수업 직후부터 0분: 수업 날(from) 다음 날부터 다음 수업 날(포함)까지 */
-  function wtWin(from) { const t = todayStr(), nx = wtNext(from); let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(); if (d > from && (!nx || d <= nx)) sum += parseInt(r[3]) || 0; } }); return (t > from && (!nx || t <= nx)) ? sum + WS.sec + (WS.sent || 0) : sum; }
+  function tsMs(s) { s = String(s || ''); let m = s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (m) { let h = +m[5]; if (m[4] === '오후' && h < 12) h += 12; if (m[4] === '오전' && h === 12) h = 0; return new Date(+m[1], m[2] - 1, +m[3], h, +m[6], +(m[7] || 0)).getTime(); }
+    m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/); if (m) return new Date(+m[3], m[1] - 1, +m[2], +m[4], +m[5], +(m[6] || 0)).getTime();
+    const t = Date.parse(s); return isNaN(t) ? 0 : t; }
+  function classT0(who, date) { if (!date) return 0; const ds = new Date(date + 'T00:00').getTime(); let t = Infinity;
+    ((D && D.entries) || []).forEach(e => { if (e && e.date === date && forWho(e.who, who) && e.id) { const v = parseInt(String(e.id).slice(0, -4), 36); if (v > 1.6e12 && v < Date.now() + 864e5) t = Math.min(t, v); } });
+    return Math.max(ds, t === Infinity ? ds : t); }
+  /* 과제를 저장한 시각부터 다음 과제를 저장하기 전까지 (시트 기록 시각으로) */
+  function wtWin(from) { const nx = wtNext(from), T0 = classT0(state.cls, from), T1 = nx ? classT0(state.cls, nx) : Infinity; let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const t = tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0); if (t >= T0 && t < T1) sum += parseInt(r[3]) || 0; } }); const now = Date.now(); return (now >= T0 && now < T1) ? sum + WS.sec + (WS.sent || 0) : sum; }
   function wtSince(from) { return wtWin(from || ''); }
   function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (r[5] || '').trim() === t) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); } const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
   function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;

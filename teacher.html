@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-24">
+<meta name="build" content="20261130-26">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2891,6 +2891,16 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     return rows;
   }
   /* 숙제 검사: 지난 수업 숙제를 한 것/일부/안 함으로 체크하고 학생 리포트 만들기 */
+  /* 단어학습 시간: 과제를 저장한 시각부터 0분 (시트 기록의 시각으로 나눠요) */
+  function tsMs(s) { s = String(s || ''); let m = s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (m) { let h = +m[5]; if (m[4] === '오후' && h < 12) h += 12; if (m[4] === '오전' && h === 12) h = 0; return new Date(+m[1], m[2] - 1, +m[3], h, +m[6], +(m[7] || 0)).getTime(); }
+    m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/); if (m) return new Date(+m[3], m[1] - 1, +m[2], +m[4], +m[5], +(m[6] || 0)).getTime();
+    const t = Date.parse(s); return isNaN(t) ? 0 : t; }
+  function classT0(who, date) { if (!date) return 0; const ds = new Date(date + 'T00:00').getTime(); let t = Infinity;
+    (D.entries || []).forEach(e => { if (e && e.date === date && forWho(e.who, who) && e.id) { const v = parseInt(String(e.id).slice(0, -4), 36); if (v > 1.6e12 && v < Date.now() + 864e5) t = Math.min(t, v); } });
+    return Math.max(ds, t === Infinity ? ds : t); }
+  const rowMs = (r) => tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0);
+  { const st = document.createElement('style'); st.textContent = '.ls-head,.ls-row{display:grid;grid-template-columns:96px 110px 70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ls-head{font-size:.8rem;color:var(--muted);padding:2px 0}.ls-d{font-size:.85rem;color:var(--muted)}.ls-sc{font-variant-numeric:tabular-nums}.ls-sc.bad,.ls-w{color:#B4532A}.ls-ok{color:#2E6B57;font-size:.9rem}'; document.head.appendChild(st); }
   let LSROWS = [], LSTAB = null, HWC = { date: '', rep: false };
   function renderHwCheck() {
     const box = $('hwCheck'); if (!box || state.mode !== 'teacher') return; box.textContent = '';
@@ -2939,7 +2949,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (HWC.rep) {
       const fm = sec => sec < 60 ? sec + '초' : Math.round(sec / 60) + '분';
       let wsec = 0; const wdays = {};
-      R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(); if (d > HWC.date && (!next || d <= next)) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
+      const hT0 = classT0(who, HWC.date), hT1 = next ? classT0(who, next) : Infinity; R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(), t = rowMs(r); if (t >= hT0 && t < hT1) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
       const cnt = { done: 0, part: 0, no: 0, skip: 0, '': 0 }; tasks.forEach(e => cnt[stOf(e)]++);
       const lab = { done: '✅ 했음', part: '🔶 일부', no: '❌ 안 함', skip: '➖ 제외(앱 오류 등)', '': '· 미확인' };
       const lines = [`[${who} 과제 결과 리포트]`, `숙제 낸 날: ${kShort(HWC.date)}${next ? '  →  검사: ' + kShort(next) : ''}`, ''];
@@ -2970,8 +2980,16 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const wsum = {};
     rows.forEach(r => { if ((r[2] || '').trim() === '단어' && (r[1] || '').trim()) { const w = r[1].trim(), o = wsum[w] || (wsum[w] = { tot: 0, day: {} }), sc = parseInt(r[3]) || 0, d = (r[5] || '').trim(); o.tot += sc; o.day[d] = (o.day[d] || 0) + sc; } });
     const list = rows.map(r => ({ ts: (r[0] || '').trim(), who: (r[1] || '').trim(), test: (r[2] || '').trim(), score: (r[3] || '').trim(), wrong: (r[4] || '').trim(), picks: (r[5] || '').trim() }))
-      .filter(r => r.who && parseInt(r.test) > 0).reverse().slice(0, 40);
+      .filter(r => r.who && parseInt(r.test) > 0);
+    { /* 같은 회차는 최종 결과 하나만: 틀린 문제를 다시 풀어 맞히면 맞은 개수에 더해요 */
+      const G = new Map(); list.forEach(r => { const k = r.who + '|' + parseInt(r.test), retake = /재/.test(r.test), wr = r.wrong ? r.wrong.split(',').map(Number).filter(Boolean) : [];
+        let g = G.get(k); if (!retake) { const tot = parseInt(String(r.score).split('/')[1]) || 20; g = { ...r, test: String(parseInt(r.test)), tot, wrongSet: wr, retook: false }; G.delete(k); G.set(k, g); }
+        else if (g) { g.wrongSet = wr; g.retook = true; g.ts = r.ts; G.delete(k); G.set(k, g); } });
+      list.length = 0; [...G.values()].forEach(g => { g.wrong = g.wrongSet.join(','); g.score = (g.tot - g.wrongSet.length) + '/' + g.tot + (g.retook ? ' (다시 풀기 포함)' : ''); list.push(g); });
+      list.reverse(); list.splice(40); }
     box.textContent = '';
+    const oldBox = el('details', 'ls-old'); oldBox.style.cssText = 'margin-top:8px;border-top:1px solid var(--line);padding-top:6px'; const oldSum = el('summary', null, ''); oldSum.style.cssText = 'cursor:pointer;color:var(--muted);font-size:.9rem'; oldBox.append(oldSum);
+    const hwFrom = HWC.date ? classT0(state.tab, HWC.date) : 0;   /* 지난 숙제(숙제 검사에서 고른 숙제)를 낸 뒤의 결과만 펼쳐 둬요 */
     const fm = sec => sec < 60 ? sec + '초' : Math.round(sec / 60) + '분';
     const wn = Object.keys(wsum);
     if (wn.length) {
@@ -2980,11 +2998,12 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       wn.forEach(w => {
         const ld = [...new Set(D.entries.filter(e => forWho(e.who, w)).map(e => e.date))].sort();
         const st = ld.filter(d => d <= wd).pop() || '', en = ld.find(d => d > (st || wd)) || '';
-        const days = Object.keys(wsum[w].day).filter(d => d && (w === '유혜나' ? d === wd : d > st && (!en || d <= en))).sort(), tot = days.reduce((a, d) => a + wsum[w].day[d], 0);
+        const T0 = classT0(w, st), T1 = en ? classT0(w, en) : Infinity, tot = w === '유혜나' ? (wsum[w].day[wd] || 0) : rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= T0 && rowMs(r) < T1) ? (parseInt(r[3]) || 0) : 0), 0);
         const tm = (t) => `<b class="tm">${t}</b>`;
-        const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(' + wd.slice(5) + ')' : '수업 ' + (st ? st.slice(5) : '처음') + ' 다음 날 ~ ' + (en ? '다음 수업 ' + en.slice(5) + '까지' : '지금')}: 총 ${tm(fm(tot))}`;
+        const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(' + wd.slice(5) + ')' : (st ? st.slice(5) + ' 과제 저장 후' : '처음부터') + ' ~ ' + (en ? en.slice(5) + ' 과제 저장 전' : '지금')}: 총 ${tm(fm(tot))}`;
         { const sm = el('small'); sm.innerHTML = ` · ${wd.slice(5)} 하루 ${tm(fm(wsum[w].day[wd] || 0))}`; line.append(sm); }
         wb.append(line);
+        const days = Object.keys(wsum[w].day).filter(d => d && (w === '유혜나' ? d === wd : (!st || d >= st) && (!en || d <= en))).sort();
         if (days.length) { const sm = el('small'); sm.innerHTML = '　날짜별: ' + days.map(d => `${d.slice(5)} ${tm(fm(wsum[w].day[d]))}`).join(' · '); wb.append(sm); }
       });
       wb.append(el('small', 'hint', '위 "넣을 수업 날짜"를 바꾸면 그 날짜 기준으로 바뀌어요.'));
@@ -2993,7 +3012,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (errs.length) {
       const eb = el('div', 'err-box'); eb.append(el('b', null, `⚠ 학생 화면에서 오류가 났어요 (${errs.length}건)`));
       errs.slice(-10).reverse().forEach(r => eb.append(el('div', null, `${(r[5] || '').slice(5)} · ${r[1]} · ${r[3]} ${r[4] ? '(' + r[4] + ')' : ''}`)));
-      box.append(eb);
+      oldBox.append(eb);
     }
     const exl = [];
     rows.forEach(r => { if ((r[2] || '').trim() === '시험' && (r[1] || '').trim()) { const p = (r[4] || '').split('|'); exl.push({ who: r[1].trim(), id: p[0] || '', sec: parseInt(r[3]) || 0, pick: p[1] || '', times: (p[2] || '').split(',').map(x => parseInt(x) || 0), title: p[3] || '', txt: exTxt(p[4]), date: (r[5] || '').trim() }); } });
@@ -3035,23 +3054,27 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (pk.length) {
       const pbx = el('div', 'row'); pbx.style.cssText = 'flex-direction:column;align-items:stretch;gap:2px;border-bottom:1px solid var(--line);padding:6px 0 8px';
       pbx.append(el('b', null, '🎤 발음 연습 · ✍️ 문장 분석'));
-      pk.slice(-12).forEach(kk => { const [ty, who, task, d] = kk.split('|'), sc = prs[kk], [a, b] = sc.split('/').map(Number); pbx.append(el('small', null, `${ty === '문장' ? '✍️' : '🎤'} ${who} · ${d.slice(5)} ${task} · ${a >= b ? '✅ 완성' : `진행 중 ${sc}`}`)); });
-      box.append(pbx);
+      const pOld = el('div'); pOld.style.cssText = 'display:flex;flex-direction:column;gap:2px'; pk.slice(-12).forEach(kk => { const [ty, who, task, d] = kk.split('|'), sc = prs[kk], [a, b] = sc.split('/').map(Number); (HWC.date && d < HWC.date ? pOld : pbx).append(el('small', null, `${ty === '문장' ? '✍️' : '🎤'} ${who} · ${d.slice(5)} ${task} · ${a >= b ? '✅ 완성' : `진행 중 ${sc}`}`)); });
+      if (pbx.children.length > 1) box.append(pbx); if (pOld.children.length) { const h = el('b', null, '🎤 지난 발음·문장'); pOld.prepend(h); oldBox.append(pOld); }
     }
-    if (!list.length) { if (!wn.length && !pk.length && !errs.length && !exs.length) box.append(el('p', 'hint', '아직 학생이 푼 기록이 없어요.')); return; }
+    const finishOld = () => { const n = oldBox.children.length - 1; if (n > 0) { oldSum.textContent = `▸ 이전 기록 · 오류 보기`; box.append(oldBox); } };
+    if (!list.length) { if (!wn.length && !pk.length && !errs.length && !exs.length) box.append(el('p', 'hint', '아직 학생이 푼 기록이 없어요.')); finishOld(); return; }
+    const lhd = el('div', 'ls-head'); lhd.innerHTML = '<span>날짜</span><span>회차</span><span>점수</span><span>틀린 번호</span><span></span>'; let lNew = 0, lOld = el('div');
     list.forEach(r => {
       const n = parseInt(r.test), only = r.wrong ? r.wrong.split(',').map(Number).filter(Boolean) : [];
-      const row = el('div', 'row'); row.style.cssText = 'justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0';
-      const tx = el('div'); tx.append(el('b', null, `${r.who} · 듣기 ${n}회${/재/.test(r.test) ? '(다시)' : ''} · ${r.score}`), el('small', null, ' ' + (only.length ? '틀린 번호 ' + only.join(', ') : '모두 맞음') + ' · ' + r.ts));
-      row.append(tx);
+      const row = el('div', 'ls-row'); const tms = tsMs(r.ts), dd = tms ? new Date(tms) : null;
+      row.append(el('span', 'ls-d', dd ? `${dd.getMonth() + 1}/${dd.getDate()} ${String(dd.getHours()).padStart(2, '0')}:${String(dd.getMinutes()).padStart(2, '0')}` : r.ts), el('b', null, `듣기 ${n}회${/재/.test(r.test) ? ' (다시)' : ''}`), el('b', 'ls-sc' + (only.length ? ' bad' : ''), r.score), el('span', only.length ? 'ls-w' : 'ls-ok', only.length ? only.join(', ') + '번' : '모두 맞음'));
       if (only.length) {
         const done = D.entries.some(x => x.who === r.who && x.lsRetake && x.date === $('lsDate').value && ((x.listen && x.listen.sets) || []).some(st => st.test === n && (st.only || []).join(',') === only.join(',')));
         const b = el('button', 'small' + (done ? '' : ' primary'), done ? '넘김 ✓ · 빼기' : '틀린 문제 다음 과제로'); b.type = 'button'; b.title = done ? '다시 누르면 다음 과제에서 빠져요' : '';
         b.onclick = () => done ? lsUncarry(r.who, n) : lsCarry(r.who, n, only);
         row.append(b);
-      }
-      box.append(row);
+      } else row.append(el('span'));
+      if (hwFrom && tms && tms < hwFrom) lOld.append(row); else { if (!lNew++) { const hb = el('b', null, '🎧 듣기 결과 (지난 숙제)'); hb.style.cssText = 'display:block;margin-top:8px'; box.append(hb, lhd); } box.append(row); }
     });
+    if (lOld.children.length) { const h = el('b', null, '🎧 지난 듣기 기록'); h.style.cssText = 'display:block;margin:6px 0'; const h2 = lhd.cloneNode(true); lOld.prepend(h, h2); oldBox.append(lOld); }
+    if (!lNew && list.length) box.append(el('p', 'hint', '지난 숙제 이후 푼 듣기가 아직 없어요.'));
+    finishOld();
   }
   function lsUncarry(who, test) {   /* 넘겼던 틀린 문제를 다음 과제에서 다시 빼요 (그 회차만, 남는 회차가 없으면 과제도 지워요) */
     const date = $('lsDate').value || todayStr(), e = D.entries.find(x => x.date === date && x.who === who && x.lsRetake); if (!e) return;
@@ -6156,6 +6179,16 @@ html.simple #simpleBar .stab[data-stu="gyumin"] { --c: #2F62B3; } html.simple #s
 html.simple #simpleBar .stab { color: var(--c) !important; border-color: color-mix(in srgb, var(--c) 45%, #fff) !important; }
 html.simple #simpleBar .stab[aria-selected="true"] { background: var(--c) !important; border-color: var(--c) !important; color: #fff !important; }
 html.simple #simpleTabs button[aria-selected="true"] { border-bottom-color: var(--stc, #2E6B57) !important; }
+#wSplit { display: grid; grid-template-columns: 1fr 12px 1fr; align-items: stretch; margin-top: 4px; }
+#wSplit .wpane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#wSplit .wpane > b { font-size: .95rem; }
+#wSplit .wpane textarea { min-height: 340px !important; flex: 1; width: 100%; box-sizing: border-box; }
+#wSplit .wpane .wsv { align-self: flex-start; min-height: 40px; padding: 8px 18px; font-weight: 700; }
+#wSplit .wgut { cursor: col-resize; display: flex; justify-content: center; touch-action: none; }
+#wSplit .wgut::before { content: ''; width: 4px; border-radius: 2px; background: #D5D3CB; margin: 28px 0 50px; }
+#wSplit .wgut:hover::before { background: #9AA8A2; }
+html.simple #fbWords > p.hint, html.simple #fbWords .fbody + p.hint { display: none !important; }
+html.simple .wsbar-hide-btn > button { display: none !important; }
 #simpleOld { position: fixed; right: 12px; bottom: 12px; z-index: 60; font-size: .8rem; padding: 6px 12px; border-radius: 999px; opacity: .85; }
 </style>
 <script>
@@ -6203,11 +6236,11 @@ html.simple #simpleTabs button[aria-selected="true"] { border-bottom-color: var(
   TABS.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = x[0]; b.textContent = x[1]; b.onclick = function () { show(x[0]); window.scrollTo(0, 0); }; tabs.appendChild(b); });
   show(cur);
   /* 과제 내기: 과목 버튼으로 한 칸씩 */
-  var CH = [['fbWords', '단어'], ['fbPron', '발음 단어'], ['fbR', '독해'], ['fbG', '문법'], ['fbL', '듣기'], ['fbEtc', '기타'],
+  var CH = [['fbWords', '단어'], ['fbR', '독해'], ['fbG', '문법'], ['fbL', '듣기'], ['fbEtc', '기타'],
     ['fbPdf', '학습자료', 1], ['fbRd', '독해문제', 1], ['fSentsBox', '문장 연습', 1], ['fbExam', '시험 내기', 1], ['fbTask', '기타 과목', 1], ['fbSn', '🎯 수능', 1]];
   var chips = document.createElement('div'); chips.id = 'simpleChips'; chips.setAttribute('aria-label', '과목');
   var first = $('fbG'); if (first && first.parentNode) first.parentNode.insertBefore(chips, first);
-  var curBox = 'fbWords'; try { curBox = sessionStorage.getItem('alrim2:sbox') || 'fbWords'; } catch (e) {}
+  var curBox = 'fbWords'; try { curBox = sessionStorage.getItem('alrim2:sbox') || 'fbWords'; } catch (e) {} if (curBox === 'fbPron') curBox = 'fbWords';
   function pick(id) {
     curBox = id; setTimeout(function () { try { lbl(); } catch (e) {} }, 0); try { sessionStorage.setItem('alrim2:sbox', id); } catch (e) {}
     CH.forEach(function (c) { var e = $(c[0]); if (e) { e.classList.toggle('fon', c[0] === id); if (c[0] === id) e.classList.remove('folded'); } });
@@ -6221,6 +6254,24 @@ html.simple #simpleTabs button[aria-selected="true"] { border-bottom-color: var(
   var mb = document.createElement('button'); mb.type = 'button'; mb.textContent = '더 보기 ▾';
   mb.onclick = function () { var o = chips.classList.toggle('open'); mb.textContent = o ? '접기 ▴' : '더 보기 ▾'; }; chips.appendChild(mb);
   { var fh = document.querySelector('#fbWords .fhead b'); if (fh) fh.textContent = '📘 단어'; var ph = document.querySelector('#fbPron .fhead b'); if (ph) ph.textContent = '🎤 발음 단어'; }
+  /* 단어 칸: 왼쪽 단어 · 오른쪽 발음 단어 (가운데 줄을 끌어 넓이 조절), 저장은 따로 */
+  (function () { var fw = $('fWords'), fp = $('fPron'); if (!fw || !fp) return;
+    var sp = document.createElement('div'); sp.id = 'wSplit'; fw.parentNode.insertBefore(sp, fw);
+    var L = document.createElement('div'), G = document.createElement('div'), Rr = document.createElement('div'); L.className = Rr.className = 'wpane'; G.className = 'wgut'; G.title = '끌어서 넓이 조절';
+    var t1 = document.createElement('b'); t1.textContent = '📘 단어'; var t2 = document.createElement('b'); t2.textContent = '🎤 발음 단어';
+    var c2 = $('fpCount'); L.appendChild(t1); L.appendChild(fw); Rr.appendChild(t2); if (c2) t2.appendChild(c2); Rr.appendChild(fp);
+    function mk(txt, sel) { var b = document.createElement('button'); b.type = 'button'; b.className = 'primary wsv'; b.textContent = txt; b.onclick = function () { var x = document.querySelector(sel); if (x) x.click(); }; return b; }
+    L.appendChild(mk('💾 단어 저장', '#fbWords .fsave')); Rr.appendChild(mk('💾 발음 단어 저장', '#fbPron .fsave'));
+    sp.appendChild(L); sp.appendChild(G); sp.appendChild(Rr); var fbw = $('fbWords'); if (fbw) fbw.querySelectorAll('p.hint').forEach(function (h) { h.style.display = 'none'; });
+    var pct = 50; try { pct = +localStorage.getItem('alrim2:wsplit') || 50; } catch (e) {}
+    function set(v) { pct = Math.max(20, Math.min(80, v)); sp.style.gridTemplateColumns = pct + '% 12px 1fr'; }
+    set(pct);
+    G.addEventListener('pointerdown', function (ev) { ev.preventDefault(); G.setPointerCapture(ev.pointerId);
+      function mv(e) { var r = sp.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); }
+      function up() { G.removeEventListener('pointermove', mv); G.removeEventListener('pointerup', up); try { localStorage.setItem('alrim2:wsplit', String(Math.round(pct))); } catch (e) {} }
+      G.addEventListener('pointermove', mv); G.addEventListener('pointerup', up); });
+    G.addEventListener('dblclick', function () { set(50); });
+  })();
   /* 단어: 교재명 · 범위 · 캡처 붙여넣기 · 파일 올리기를 한 줄에 */
   (function () { var fw = $('fbWords'); if (!fw) return; var wb = fw.querySelector('.wbook'), im = fw.querySelector('.inmodes'); if (!wb || !im) return;
     var row = document.createElement('div'); row.id = 'wRow'; wb.parentNode.insertBefore(row, wb); row.appendChild(wb); row.appendChild(im); })();
@@ -6231,7 +6282,7 @@ html.simple #simpleTabs button[aria-selected="true"] { border-bottom-color: var(
   sv.appendChild(sb); sv.appendChild(sdt);
   var fa = $('fAdd'); if (fa && fa.parentNode) fa.parentNode.insertBefore(sv, fa);
   function lbl() { var nm = ''; CH.forEach(function (c) { if (c[0] === curBox) nm = c[1]; }); var ed = !!document.querySelector('#form.editing');
-    s2 && s2.classList.toggle('editing-on', ed); sv.style.display = ed ? 'none' : 'flex'; sb.textContent = '💾 ' + nm + ' 저장';
+    s2 && s2.classList.toggle('editing-on', ed); sv.style.display = ed ? 'none' : 'flex'; sb.textContent = '💾 ' + nm + ' 저장'; sb.style.display = curBox === 'fbWords' ? 'none' : '';
     var d = $('fDate') ? $('fDate').value : '', dd = d ? new Date(d + 'T00:00') : null, W = '일월화수목금토';
     sdt.textContent = d ? '→ ' + (dd.getMonth() + 1) + '/' + dd.getDate() + '(' + W[dd.getDay()] + ') 과제로 저장돼요' : '⚠ 수업 날짜를 골라 주세요';
     var today = new Date(); today.setHours(0, 0, 0, 0); sdt.style.color = dd && dd < today ? '#B4532A' : 'var(--accent)'; if (dd && dd < today) sdt.textContent += ' (지난 날짜예요)'; }
