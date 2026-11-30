@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-2">
+<meta name="build" content="20261130-3">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -4778,6 +4778,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
          .replace(/([가-힣])\1\1+/g, '$1$1')
          .replace(/\s*[,，、]\s*/g, ', ').replace(/,(\s*,)+/g, ',').replace(/\s*;\s*/g, ', ').replace(/\s{2,}/g, ' ')
          .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/^[\s,.;]+|[\s,.;]+$/g, '');
+    k = k.replace(/([가-힣]{2,}다)[ \t]+(?=[가-힣])/g, '$1, ').replace(/\s*[·ㆍ]\s*/g, ', ');   /* 뜻이 둘 이상이면 뜻과 뜻 사이에 쉼표 */
     KO_TYPO.forEach(([re, to]) => { k = k.replace(re, to); });
     return { ko: k, changed: k !== o, from: o };
   }
