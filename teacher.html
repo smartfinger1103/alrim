@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-27">
+<meta name="build" content="20261130-28">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2974,7 +2974,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     LSROWS = rows; renderHwCheck();
     const errs = []; const lim = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
     rows.forEach(r => { if ((r[2] || '').trim() === '오류' && (r[5] || '').trim() >= lim) errs.push(r); });
-    { let bn = $('errBanner'); if (!bn) { bn = el('button', 'err-banner'); bn.id = 'errBanner'; bn.type = 'button'; bn.onclick = () => { try { localStorage.setItem('alrim2:errSeen', bn.dataset.sig || ''); } catch (e) {} bn.hidden = true; if (window.simpleShow) window.simpleShow('result'); setTimeout(() => { const ob = document.querySelector('#lsBox .ls-old'); if (ob) ob.open = true; const eb = document.querySelector('#lsBox .err-box'); (eb || document.getElementById('hRes') || document.getElementById('hLs')).scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); }; document.body.append(bn); } const sig = errs.map(r => (r[0] || '') + (r[1] || '')).join('|'); let seen = ''; try { seen = localStorage.getItem('alrim2:errSeen') || ''; } catch (e) {} bn.dataset.sig = sig; bn.textContent = errs.length ? `⚠ 학생 화면 오류 ${errs.length}건 (최근 7일) · 눌러서 보기` : ''; bn.hidden = !errs.length || sig === seen; }
+    { let bn = $('errBanner'); if (!bn) { bn = el('button', 'err-banner'); bn.id = 'errBanner'; bn.type = 'button'; bn.onclick = () => { try { localStorage.setItem('alrim2:errSeen2', JSON.stringify([...new Set(JSON.parse(localStorage.getItem('alrim2:errSeen2') || '[]').concat((bn.dataset.sig || '').split('|').filter(Boolean)))].slice(-500))); } catch (e) {} bn.hidden = true; if (window.simpleShow) window.simpleShow('result'); setTimeout(() => { const ob = document.querySelector('#lsBox .ls-old'); if (ob) ob.open = true; const eb = document.querySelector('#lsBox .err-box'); (eb || document.getElementById('hRes') || document.getElementById('hLs')).scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); }; document.body.append(bn); } const ek = r => ((r[0] || '') + '~' + (r[1] || '') + '~' + (r[3] || '')).replace(/\|/g, '/'); let seen = []; try { seen = JSON.parse(localStorage.getItem('alrim2:errSeen2') || '[]'); } catch (e) {} const fresh = errs.filter(r => !seen.includes(ek(r)));   /* 한 번 본 오류는 다시 알리지 않아요: 새 오류만 */
+    bn.dataset.sig = errs.map(ek).join('|'); bn.textContent = fresh.length ? `⚠ 새 학생 화면 오류 ${fresh.length}건 · 눌러서 보기` : ''; bn.hidden = !fresh.length; }
     const prs = {};
     rows.forEach(r => { { const ty = (r[2] || '').trim(); if ((ty === '발음' || ty === '문장') && (r[1] || '').trim()) prs[ty + '|' + r[1].trim() + '|' + (r[4] || '').trim() + '|' + (r[5] || '').trim()] = (r[3] || '').trim(); } });
     const wsum = {};
