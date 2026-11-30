@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-10">
+<meta name="build" content="20261130-11">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -873,9 +873,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           <div class="wordbox fbox" id="fbWords">
             <div class="fhead"><b>📘 외울 단어 (선택)</b><span class="hint fsum-c" id="fwCount"></span><span class="fsp"></span><button type="button" class="small primary fsave" data-kind="w">저장</button><button type="button" class="small ffold" aria-expanded="true">접기 ▲</button></div>
             <div class="wbook" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px;padding:10px;border:2px solid var(--accent);border-radius:10px;background:var(--soft)">
-              <label class="lab">📚 단어 교재명<input type="text" id="fWBook" list="wbookList" placeholder="예: 능률 VOCA 고교필수" aria-label="단어 교재명"></label>
-              <label class="lab">📖 챕터 / 범위<input type="text" id="fWChap" placeholder="예: Unit 40-41 / Day 12" aria-label="단어책 챕터"></label>
-              <datalist id="wbookList"></datalist>
+              <label class="lab">📚 단어 교재명<input type="text" id="fWBook" list="wbookList" autocomplete="off" placeholder="눌러서 고르거나 새로 적기" aria-label="단어 교재명"></label>
+              <label class="lab">📖 챕터 / 범위<input type="text" id="fWChap" list="wchapList" autocomplete="off" placeholder="눌러서 고르거나 새로 적기 (예: Unit 12)" aria-label="단어책 챕터"></label>
+              <datalist id="wbookList"></datalist><datalist id="wchapList"></datalist>
               <span class="hint" id="fWChapHint" style="grid-column:1/-1"></span>
             </div>
             <div class="fbody">
@@ -1674,8 +1674,8 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     D.entries.forEach(x => { if ((x.book || x.chap) && /^(외울 단어|암기해야 할 단어) · /.test(x.task || '')) x.task = x.task.replace(' · ', ' : '); }); const h = wordHit($('fDate').value, $('fWho').value);
     c.value = h && h.chap || '';
     let last = ''; try { last = localStorage.getItem('alrim.wbook') || ''; } catch (_) {}
-    $('fWBook').value = h ? (h.book || '') : last;
-    const books = [...new Set(D.entries.map(x => x.book).filter(Boolean))]; $('wbookList').innerHTML = ''; books.forEach(b => { const o = document.createElement('option'); o.value = b; $('wbookList').append(o); });
+    $('fWBook').value = h ? (h.book || '') : '';   /* 새 단어는 교재명·범위를 비워 두고, 누르면 전에 넣은 것이 목록으로 떠요 */
+    const books = [...new Set(D.entries.map(x => x.book).filter(Boolean))]; $('wbookList').innerHTML = ''; books.forEach(b => { const o = document.createElement('option'); o.value = b; $('wbookList').append(o); }); const chs = [...new Set(D.entries.filter(x => x.chap).sort((a, b) => String(b.date).localeCompare(String(a.date))).map(x => x.chap))].slice(0, 40); $('wchapList').innerHTML = ''; chs.forEach(b => { const o = document.createElement('option'); o.value = b; $('wchapList').append(o); });
     $('fWChapHint').textContent = h ? `저장된 단어 ${wordCount(h)}개에 적용돼요. 교재명·챕터만 고치고 저장해도 바뀌어요.` : ''; }
   setTimeout(() => { ['fDate', 'fWho'].forEach(id => $(id) && $(id).addEventListener('change', loadWChap)); loadWChap(); }, 0);
   /* 박스별 저장: 그 박스 내용만 따로 과제로 저장 */
