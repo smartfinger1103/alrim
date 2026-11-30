@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-16">
+<meta name="build" content="20261130-17">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2057,6 +2057,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   $('fAdd').onclick = async () => { const b = $('fAdd'); b.disabled = true; try { await saveAll(); } finally { b.disabled = false; } };
   $('fLesson').onclick = () => addEntry(true);
   function startEdit(e) {
+    if (!state.editing) state.prevDate = $('fDate').value;   /* 수정이 끝나면 원래 수업 날짜로 돌아가요 */
     state.editing = e.id;
     $('fDate').value = e.date; $('fWho').value = e.who || ''; $('fSubject').value = e.subject; $('fTask').value = e.task;
     $('fRange').value = e.range; $('fDue').value = e.due; $('fNote').value = e.note; $('fWords').value = isPronE(e) ? '' : (e.words || ''); if ($('fPron')) { $('fPron').value = isPronE(e) ? (e.words || '') : ''; fpCount(); } if ($('fSents')) $('fSents').value = e.sents || ''; fwCount();
@@ -2071,6 +2072,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   }
   function stopEdit() {
     state.editing = null;
+    if (state.prevDate) { $('fDate').value = state.prevDate; state.prevDate = ''; }
     $('fAdd').textContent = '전체 한꺼번에 저장'; $('fCancel').hidden = true; $('fLesson').hidden = false;
     $('form').classList.remove('editing');
     delete $('fWords').dataset.loaded; delete $('fWords').dataset.key; setTimeout(() => loadWordsBox(true), 0);
@@ -6069,7 +6071,7 @@ document.addEventListener('keydown',function(e){if(ov.style.display!=='flex')ret
 (function(){var me=(document.querySelector('meta[name="build"]')||{}).content||'';function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="([^"]*)"/);if(!m||m[1]===me||document.getElementById('newVer'))return;var b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';b.textContent='🔄 새 버전이 있어요 · 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})}setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
 <style id="simpleCss">
 html.simple header.top, html.simple .tnav, html.simple .tnav-float, html.simple aside.preview, html.simple .gsplit, html.simple #importBox, html.simple #cycleBox,
-html.simple #stuNow, html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #navDicQ { display: none !important; }
+html.simple #stuNow, html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #h2sec:not(.editing-on) #fAdd, html.simple #navDicQ { display: none !important; }
 html.simple .grid { display: block !important; max-width: 1200px; margin: 0 auto; }
 html.simple .steps > section.step:not(.son) { display: none !important; }
 html.simple .steps > section.step h2 .n { display: none; }
@@ -6095,7 +6097,7 @@ html.simple .steps, html.simple .steps > section.step { margin-left: 0 !importan
 #simpleBar .sbdate { display: flex; align-items: center; gap: 6px; font-size: .9rem; margin: 0; }
 #simpleBar .sbdate input { width: auto; }
 #simpleBar .sbsp { flex: 1; }
-#simpleBar .sbtn { min-height: 42px; padding: 8px 16px; border-radius: 10px; font-weight: 700; }
+#simpleBar .sbtn { min-height: 42px; padding: 8px 12px; white-space: nowrap; border-radius: 10px; font-weight: 700; }
 #simpleTabs { display: flex; gap: 2px; padding: 0 12px; overflow-x: auto; }
 #simpleTabs button { background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 12px 16px; font-size: 1rem; color: var(--sub, #5e6d67); white-space: nowrap; box-shadow: none; }
 #simpleTabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--ink); font-weight: 700; }
@@ -6133,8 +6135,8 @@ html.simple #toTeacher:not([hidden]) { position: fixed; top: 14px; left: 16px; z
   if (fd) { var lab = fd.closest('label'); dl.appendChild(fd); if (lab) lab.style.display = 'none'; } r1.appendChild(dl);
   var msg = document.createElement('span'); msg.style.cssText = 'font-size:.88rem;color:var(--sub,#5e6d67);order:9;flex-basis:100%;text-align:right'; r1.appendChild(msg);
   var go = document.createElement('div'); go.className = 'sbgo'; r1.appendChild(go);
-  var pv = document.createElement('button'); pv.type = 'button'; pv.className = 'sbtn'; pv.textContent = '👀 학생 화면 미리보기'; pv.title = '올리기 전 지금 적은 과제가 학생에게 어떻게 보이는지 봐요'; pv.onclick = function () { var t = $('toStudent'); if (t) t.click(); }; go.appendChild(pv);
-  var vb = document.createElement('button'); vb.type = 'button'; vb.className = 'sbtn'; vb.textContent = '🔎 검증하기'; go.appendChild(vb);
+  var pv = document.createElement('button'); pv.type = 'button'; pv.className = 'sbtn'; pv.textContent = '👀 미리보기'; pv.title = '올리기 전 지금 적은 과제가 학생에게 어떻게 보이는지 봐요'; pv.onclick = function () { var t = $('toStudent'); if (t) t.click(); }; go.appendChild(pv);
+  var vb = document.createElement('button'); vb.type = 'button'; vb.className = 'sbtn'; vb.textContent = '🔎 검증'; go.appendChild(vb);
   var ub = document.createElement('button'); ub.type = 'button'; ub.className = 'sbtn primary'; ub.textContent = '학생 화면에 올리기'; go.appendChild(ub);
   var tabs = document.createElement('nav'); tabs.id = 'simpleTabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '화면'); bar.appendChild(tabs);
   var grid = document.querySelector('.grid'); if (grid) grid.parentNode.insertBefore(bar, grid);
@@ -6155,7 +6157,7 @@ html.simple #toTeacher:not([hidden]) { position: fixed; top: 14px; left: 16px; z
   var first = $('fbG'); if (first && first.parentNode) first.parentNode.insertBefore(chips, first);
   var curBox = 'fbWords'; try { curBox = sessionStorage.getItem('alrim2:sbox') || 'fbWords'; } catch (e) {}
   function pick(id) {
-    curBox = id; try { sessionStorage.setItem('alrim2:sbox', id); } catch (e) {}
+    curBox = id; setTimeout(function () { try { lbl(); } catch (e) {} }, 0); try { sessionStorage.setItem('alrim2:sbox', id); } catch (e) {}
     CH.forEach(function (c) { var e = $(c[0]); if (e) { e.classList.toggle('fon', c[0] === id); if (c[0] === id) e.classList.remove('folded'); } });
     chips.querySelectorAll('button[data-b]').forEach(function (b) { b.classList.toggle('on', b.dataset.b === id); });
   }
@@ -6169,10 +6171,24 @@ html.simple #toTeacher:not([hidden]) { position: fixed; top: 14px; left: 16px; z
   /* 학습할 단어: 교재명 · 범위 · 캡처 붙여넣기 · 파일 올리기를 한 줄에 */
   (function () { var fw = $('fbWords'); if (!fw) return; var wb = fw.querySelector('.wbook'), im = fw.querySelector('.inmodes'); if (!wb || !im) return;
     var row = document.createElement('div'); row.id = 'wRow'; wb.parentNode.insertBefore(row, wb); row.appendChild(wb); row.appendChild(im); })();
+  /* 과목마다 '저장' 버튼: 지금 보이는 과제 칸만 저장해요 */
+  var sv = document.createElement('div'); sv.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0';
+  var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'primary'; sb.style.cssText = 'min-height:44px;padding:10px 22px;font-weight:700;border-radius:10px';
+  var sdt = document.createElement('span'); sdt.style.cssText = 'font-size:.95rem;font-weight:700';
+  sv.appendChild(sb); sv.appendChild(sdt);
+  var fa = $('fAdd'); if (fa && fa.parentNode) fa.parentNode.insertBefore(sv, fa);
+  function lbl() { var nm = ''; CH.forEach(function (c) { if (c[0] === curBox) nm = c[1]; }); var ed = !!document.querySelector('#form.editing');
+    s2 && s2.classList.toggle('editing-on', ed); sv.style.display = ed ? 'none' : 'flex'; sb.textContent = '💾 ' + nm + ' 저장';
+    var d = $('fDate') ? $('fDate').value : '', dd = d ? new Date(d + 'T00:00') : null, W = '일월화수목금토';
+    sdt.textContent = d ? '→ ' + (dd.getMonth() + 1) + '/' + dd.getDate() + '(' + W[dd.getDay()] + ') 과제로 저장돼요' : '⚠ 수업 날짜를 골라 주세요';
+    var today = new Date(); today.setHours(0, 0, 0, 0); sdt.style.color = dd && dd < today ? '#B4532A' : 'var(--accent)'; if (dd && dd < today) sdt.textContent += ' (지난 날짜예요)'; }
+  setInterval(lbl, 500);
+  sb.onclick = function () { var box = $(curBox); if (!box) return; var b = box.querySelector('.fsave, .ssave');
+    if (b) b.click(); else if (fa) fa.click(); setTimeout(lbl, 100); };
   pick(curBox); if (CH.some(function (c) { return c[2] && c[0] === curBox; })) { chips.classList.add('open'); mb.textContent = '접기 ▴'; }
   /* 지난 과제를 '수정'하면 그 과목 칸을 열어요 */
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button'); if (!b || !/수정|고치러/.test(b.textContent)) return;
-    setTimeout(function () { show('write'); var w = $('fWords'); if (w && w.value.trim()) pick('fbWords'); }, 50); }, true);
+    setTimeout(function () { show('write'); var f = document.activeElement, bx = f && f.closest && f.closest('.fbox'); var hit = bx && CH.filter(function (c) { return c[0] === bx.id; })[0]; if (hit) { pick(hit[0]); if (hit[2]) chips.classList.add('open'); } else { var w = $('fWords'); if (w && w.value.trim()) pick('fbWords'); else pick('fbTask'), chips.classList.add('open'); } }, 400); }, true);
   /* 검증하기 · 올리기 (지금 고른 학생) */
   function row() { return document.querySelector('#perStu [data-who]:not([hidden])'); }
   function verify(cb) {
