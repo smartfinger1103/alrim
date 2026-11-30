@@ -91,7 +91,33 @@ const key = () => 'alrim:sn:' + (me ? me.name : '') + (TEACH ? ':teacher' : '');
 const load = () => { try { LS = JSON.parse(localStorage.getItem(key()) || '{}'); } catch (e) { LS = {}; } LS.daily = LS.daily || {}; LS.time = LS.time || {}; LS.read = LS.read || []; LS.wwrong = LS.wwrong || {}; LS.wdone = LS.wdone || {}; LS.ldone = LS.ldone || {};
   /* 선생님이 진도를 처음부터 다시 시작시키면(resetAt) 그 전의 단어·듣기·독해 기록을 한 번 비워요. 공부 시간 기록은 남겨요. */
   if (me && me.resetAt && LS.resetAt !== me.resetAt) { LS.wwrong = {}; LS.wdone = {}; LS.wst = {}; LS.wsec = {}; LS.ldone = {}; LS.read = []; LS.resetAt = me.resetAt; try { Object.keys(localStorage).filter(k => /^alrim:rdres:sn-rd-/.test(k)).forEach(k => localStorage.removeItem(k)); localStorage.setItem(key(), JSON.stringify(LS)); } catch (e) {} } };
-const save = () => { try { localStorage.setItem(key(), JSON.stringify(LS)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(key(), JSON.stringify(LS)); } catch (e) {} if (typeof snPushSoon === 'function') snPushSoon(); };
+/* ── 단어 진도를 탭·휴대폰이 함께 쓰고 선생님도 보게: 구글 폼으로 보내고(진도) 시트에서 다른 기기 것을 읽어 합쳐요 ── */
+const SNDEV = (() => { try { let d = localStorage.getItem('alrim:dev'); if (!d) { d = Math.random().toString(36).slice(2, 8); localStorage.setItem('alrim:dev', d); } return d; } catch (e) { return 'x'; } })();
+let snPushT = 0, snLastSent = '';
+function snPayload() { const days = Object.keys(LS.wst || {}).sort().slice(-3), wst = {}; days.forEach(d => { wst[d] = LS.wst[d]; });
+  const cut = ymd(new Date(Date.now() - 14 * 864e5)), ww = {}; Object.entries(LS.wwrong || {}).forEach(([k, v]) => { if (v && (v.last || '') >= cut) ww[k] = v; });
+  const sec = {}; Object.keys(LS.wsec || {}).sort().slice(-7).forEach(d => { sec[d] = Math.round(LS.wsec[d]); });
+  return { v: 1, dev: SNDEV, wst, wdone: LS.wdone || {}, wwrong: ww, wsec: sec }; }
+function snPushSoon() { if (TEACH || !me) return; clearTimeout(snPushT); snPushT = setTimeout(snPush, 15000); }
+function snPush() { try { if (TEACH || !me || !window.alrimCfg) return; const P = snPayload(), js = JSON.stringify(P); if (js === snLastSent) return;
+    const cfg = window.alrimCfg(), f = cfg.f, fd = new URLSearchParams(), t = sday(), st = (LS.wst || {})[t];
+    fd.set(f.who, me.name); fd.set(f.test, '진도'); fd.set(f.score, st ? ('본 단어 ' + new Set(st.seen.filter(k => st.list.includes(k))).size + '/' + st.list.length + ' · ' + (st.round ? st.round + '번째 다시' : '첫 공부')) : '-'); fd.set(f.wrong, js); fd.set(f.picks, t);
+    fetch(cfg.form, { method: 'POST', mode: 'no-cors', body: fd, keepalive: true }).then(() => { snLastSent = js; }).catch(() => {}); } catch (e) {} }
+function snBetter(a, b) { if (!a) return b; if (!b) return a; if ((b.round || 0) !== (a.round || 0)) return (b.round || 0) > (a.round || 0) ? b : a; if ((b.list || []).length !== (a.list || []).length) return (b.list || []).length < (a.list || []).length ? b : a; return Object.assign({}, a, { seen: [...new Set([...(a.seen || []), ...(b.seen || [])])] }); }
+let snPullAt = '';
+function snPull() { try { if (TEACH || !me || !window.alrimRows) return; const rows = window.alrimRows() || []; const mine = rows.filter(r => (r[1] || '').trim() === me.name && (r[2] || '').trim() === '진도');
+    const sig2 = mine.length + '|' + ((mine[mine.length - 1] || [])[0] || ''); if (sig2 === snPullAt) return; snPullAt = sig2;
+    const last = {}; mine.forEach(r => { try { const j = JSON.parse(r[4] || '{}'); if (j && j.v === 1 && j.dev && j.dev !== SNDEV) last[j.dev] = j; } catch (e) {} });
+    let ch = false; LS.rsec = LS.rsec || {};
+    Object.values(last).forEach(j => {
+      Object.entries(j.wst || {}).forEach(([d, b]) => { const a = (LS.wst || {})[d], c = snBetter(a, b); if (JSON.stringify(c) !== JSON.stringify(a)) { LS.wst = LS.wst || {}; LS.wst[d] = c; ch = true; } });
+      Object.entries(j.wdone || {}).forEach(([d, v]) => { if (!LS.wdone[d] || (v.t || 0) > (LS.wdone[d].t || 0)) { LS.wdone[d] = v; ch = true; } });
+      Object.entries(j.wwrong || {}).forEach(([k, v]) => { const x = LS.wwrong[k]; if (!x || (v.n || 0) > (x.n || 0)) { LS.wwrong[k] = v; ch = true; } });
+      if (JSON.stringify(LS.rsec[j.dev]) !== JSON.stringify(j.wsec || {})) { LS.rsec[j.dev] = j.wsec || {}; ch = true; } });
+    if (ch) { try { localStorage.setItem(key(), JSON.stringify(LS)); } catch (e) {} try { render(); } catch (e) {} } } catch (e) {} }
+const snSecAll = (d) => ((LS.wsec || {})[d] || 0) + Object.values(LS.rsec || {}).reduce((a, x) => a + ((x || {})[d] || 0), 0);   /* 이 기기 + 다른 기기 공부 시간 */
+if (!TEACH) { setInterval(snPull, 20000); setTimeout(snPull, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden) snPush(); else { try { window.alrimReload && window.alrimReload(); } catch (e) {} setTimeout(snPull, 3000); } }); window.addEventListener('pagehide', snPush); }
 function student() { try { const s = app.snapshot(), d = JSON.parse(s.data); if (TEACH) { const c = document.getElementById('cls'); return d.students.find(x => x.name === (c && c.value)) || null; } return d.students.find(x => x.name === s.fixed) || d.students[0]; } catch (e) { return null; } }
 
 /* ---- 공부 시간 ---- */
@@ -383,7 +409,7 @@ function render0() {
     if (P) { const [d, b] = sec('📘 단어 공부'); const done = LS.wdone[today];
       b.append(el('b', 'font-size:1.05rem', (me.wbook.title ? me.wbook.title + ' · ' : '') + (P.over ? '범위를 모두 끝냈어요 🎉' : P.day.n + ' · ' + P.day.w.length + '개')));
       { const wt = el('div', 'font-size:.9rem;color:#555'); wt.id = 'snWT'; wtSync(wt); b.append(wt); }
-      if (P.all.length) { const ws = (LS.wsec || {})[today] || 0, okT = ws >= 1200, ln = el('div', 'font-size:.95rem;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 12px');
+      if (P.all.length) { const ws = snSecAll(today) || 0, okT = ws >= 1200, ln = el('div', 'font-size:.95rem;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 12px');
         ln.append(el('span', 'color:#555', '⏱ 오늘 단어 학습 ' + (ws >= 60 ? Math.floor(ws / 60) + '분 ' : '') + (ws % 60) + '초'));
         const many = P.rev.filter(w => { const x = LS.wwrong[wk(w)]; return x && (x.n || 1) >= 3; }).length;
         if (many) ln.append(el('span', 'color:#7c3aed', '3번 이상 틀림 ' + many)); if (P.rev.length - many) ln.append(el('span', 'color:#1E5BD8', '틀렸던 단어 ' + (P.rev.length - many))); ln.append(el('span', 'color:#555', '새 단어 ' + P.day.w.length)); b.append(ln); }

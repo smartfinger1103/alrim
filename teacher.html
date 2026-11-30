@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261201-8">
+<meta name="build" content="20261201-9">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -3014,6 +3014,19 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       wb.append(el('small', 'hint', '위 "넣을 수업 날짜"를 바꾸면 그 날짜 기준으로 바뀌어요.'));
       box.append(wb);
     }
+    { /* 혜나 수능 단어 진도: 탭·휴대폰에서 보낸 '진도' 기록을 기기마다 마지막 것으로 합쳐요 */
+      const pr = rows.filter(r => (r[2] || '').trim() === '진도'), byW = {};
+      pr.forEach(r => { try { const j = JSON.parse(r[4] || '{}'); if (j && j.v === 1) { const w = (r[1] || '').trim(); byW[w] = byW[w] || {}; byW[w][j.dev] = j; } } catch (e) {} });
+      const sd = (() => { const d = new Date(Date.now() - 6 * 3600e3); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+      Object.entries(byW).forEach(([w, devs]) => { if (state.tab && w !== state.tab) return;
+        let st = null, done = {}, sec = 0; const better = (a, b) => !a ? b : !b ? a : (b.round || 0) !== (a.round || 0) ? ((b.round || 0) > (a.round || 0) ? b : a) : ((b.list || []).length < (a.list || []).length ? b : Object.assign({}, a, { seen: [...new Set([...(a.seen || []), ...(b.seen || [])])] }));
+        Object.values(devs).forEach(j => { st = better(st, (j.wst || {})[sd]); Object.entries(j.wdone || {}).forEach(([d, v]) => { if (!done[d] || (v.t || 0) > (done[d].t || 0)) done[d] = v; }); sec += (j.wsec || {})[sd] || 0; });
+        const pb = el('div', 'msg'); pb.style.cssText = 'margin-top:8px'; pb.append(el('b', null, `📘 ${w} 수능 단어 진도 (기기 ${Object.keys(devs).length}대 합침)`));
+        const seen = st ? new Set((st.seen || []).filter(k => (st.list || []).includes(k))).size : 0;
+        const today = done[sd] ? `오늘 테스트 끝: ${done[sd].t}개 중 ${done[sd].t - done[sd].w}개 맞음` + (st && st.round > 0 && st.list && st.list.length ? ` · 틀린 단어 ${st.list.length}개 다시 공부 중` : '') : st ? `오늘 본 단어 ${seen} / ${(st.list || []).length}` + (st.round ? ` (${st.round}번째 다시 공부)` : '') : '오늘은 아직 시작 안 함';
+        const recent = Object.keys(done).filter(d => d >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).length;
+        pb.append(el('div', null, today), el('small', null, `카드 기준 오늘 공부 시간 ${fm(sec)} · 최근 7일 중 테스트 끝낸 날 ${recent}일`)); box.append(pb); });
+    }
     if (errs.length) {
       const eb = el('div', 'err-box'); eb.append(el('b', null, `⚠ 학생 화면에서 오류가 났어요 (${errs.length}건)`));
       /* 무슨 오류인지 · 어떻게 하면 되는지 쉬운 말로 */
@@ -3074,7 +3087,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       if (pbx.children.length > 1) box.append(pbx); if (pOld.children.length) { const h = el('b', null, '🎤 지난 발음·문장'); pOld.prepend(h); oldBox.append(pOld); }
     }
     const finishOld = () => { const n = oldBox.children.length - 1; if (n > 0) { oldSum.textContent = `▸ 이전 기록 · 오류 보기`; box.append(oldBox); } };
-    if (!list.length) { if (!wn.length && !pk.length && !errs.length && !exs.length) box.append(el('p', 'hint', '아직 학생이 푼 기록이 없어요.')); finishOld(); return; }
+    if (!list.length) { if (!wn.length && !pk.length && !errs.length && !exs.length && !box.children.length) box.append(el('p', 'hint', '아직 학생이 푼 기록이 없어요.')); finishOld(); return; }
     const lhd = el('div', 'ls-head'); lhd.innerHTML = '<span>날짜</span><span>회차</span><span>점수</span><span>틀린 번호</span><span></span>'; let lNew = 0, lOld = el('div');
     list.forEach(r => {
       const n = parseInt(r.test), only = r.wrong ? r.wrong.split(',').map(Number).filter(Boolean) : [];
@@ -3247,7 +3260,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   /* 학생 버튼 글자가 지금 탭과 어긋나지 않게 늘 맞춰요 */
   setInterval(() => { const p = $('stuNow'); if (p && state.tab && !p.hidden) { const t = shortName(state.tab) + ' 화면 ⇄'; if (p.textContent !== t) p.textContent = t; } }, 700);
   function renderTabs() {
-    const box = $('stuTabs'); box.textContent = ''; document.body.dataset.stu = state.tab ? slugOf(state.tab) : ''; if (typeof renderHwCheck === 'function') setTimeout(() => { renderHwCheck(); if (state.mode === 'teacher' && LSROWS.length && LSTAB !== state.tab) { LSTAB = state.tab; lsLoad(); } }, 0);
+    const box = $('stuTabs'); box.textContent = ''; document.body.dataset.stu = state.tab ? slugOf(state.tab) : ''; if (typeof renderHwCheck === 'function') setTimeout(() => { renderHwCheck(); if (state.mode === 'teacher' && LSTAB !== state.tab) { LSTAB = state.tab; lsLoad(); } }, 0);
     { const nm = state.tab ? shortName(state.tab) : '', hv = state.tab ? slugOf(state.tab) : '';
       let pill = $('stuNow'); if (!pill) { pill = el('div', 'stu-now'); pill.id = 'stuNow'; document.body.append(pill); }
       const ns = names(), nxt = ns.length > 1 ? shortName(ns[(ns.indexOf(state.tab) + 1) % ns.length]) : '', swap = () => { const l = names(); if (l.length < 2) return; setTab(l[(Math.max(0, l.indexOf(state.tab)) + 1) % l.length]); };   /* 누르면 다음 학생으로 (2명이면 규민 ↔ 수아) */
@@ -6070,7 +6083,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
 
 })();
 </script>
-<script src="github-sync.js?v=20261125-4"></script><script src="suneung.js?v=20261201-2"></script><nav id="mBar" aria-label="빠른 메뉴">
+<script src="github-sync.js?v=20261125-4"></script><script src="suneung.js?v=20261201-3"></script><nav id="mBar" aria-label="빠른 메뉴">
   <button type="button" data-mgo="hWt">📝<span>단어테스트</span></button>
   <button type="button" data-mgo="h2s" class="main">✏️<span>과제적기</span></button>
   <button type="button" data-mbottom>📒<span>알림장보기</span></button>
