@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261201-1"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261201-2"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
@@ -1815,9 +1815,10 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   const CHUNK = 20;
   let MEM = {}; try { MEM = JSON.parse(store.get('mem') || '{}') || {}; } catch (e) { MEM = {}; }
   const wkey = (w) => w.en.toLowerCase() + '|' + w.ko;
-  const memSet = (key) => new Set(MEM[key] || []);
-  function memAdd(key, w) { const s = memSet(key); if (s.has(wkey(w))) return; s.add(wkey(w)); MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
-  function memDel(key, w) { const s = memSet(key); if (!s.delete(wkey(w))) return; MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
+  const DSETS = {};   /* 같은 날 단어 과제 여러 개를 한 번에 공부하는 묶음: 'd:날짜' → 각 과제 키 */
+  const memSet = (key) => { const u = new Set(MEM[key] || []); if (DSETS[key]) DSETS[key].forEach(k => (MEM[k] || []).forEach(x => u.add(x))); return u; };
+  function memAdd(key, w) { if (DSETS[key]) DSETS[key].forEach(k => memAdd(k, w)); const s = memSet(key); if (s.has(wkey(w))) return; s.add(wkey(w)); MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
+  function memDel(key, w) { if (DSETS[key]) DSETS[key].forEach(k => memDel(k, w)); const s = memSet(key); if (!s.delete(wkey(w))) return; MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
   const memCount = (key, words) => { const s = memSet(key); return words.filter(w => s.has(wkey(w))).length; };
   // 같은 과목끼리 묶어요 (처음 나온 순서대로)
   function groupBySubject(list) {
@@ -1908,8 +1909,13 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             tx.append(lv);
           }
           if (isPron(it)) { const pb = el('button', 'nb-btn' + (d ? ' ghost' : ''), d ? '발음 다시 연습' : '🎤 발음 연습'); pb.type = 'button'; pb.onclick = () => openPron(it, ws); act.append(pb); } else {
+          const grp = items().filter(x => x.date === it.date && forMe(x) && x.words && !isPron(x));
+          if (grp.length > 1 && grp[0].id !== it.id) { const nt = el('small', 'nb-lv', '↑ 위 단어 공부에 함께 들어 있어요'); tx.append(nt); }
+          else if (grp.length > 1) { const dAll = grp.every(isDone); const wb = el('button', 'nb-btn' + (dAll ? ' ghost' : ''), dAll ? '단어 다시 보기' : '단어 공부 (' + grp.length + '개 모두)'); wb.type = 'button';
+            wb.onclick = () => { setupQuiz(); openSet('d:' + it.date); }; act.append(wb); }
+          else {
           const wb = el('button', 'nb-btn' + (d ? ' ghost' : ''), d ? '단어 다시 보기' : '단어 공부'); wb.type = 'button';
-          wb.onclick = () => openSet('t:' + it.id); act.append(wb); }
+          wb.onclick = () => openSet('t:' + it.id); act.append(wb); } }
         } else if (listenOf(it)) {
           const L0 = listenOf(it);
           if (!L0.retake && L0.sets.length > 1) {
@@ -2783,6 +2789,11 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       const ws = parseWords(it.words, it.cls).map(w => Object.assign(w, { unit: '' }));
       if (ws.length) sets.push({ key: 't:' + it.id, label: kShort(d) + ' ' + (it.subject ? '[' + it.subject + '] ' : '') + it.task.split('\n')[0].slice(0, 40), words: ws, task: it });
     }));
+    /* 같은 날 단어 과제가 여러 개면 한꺼번에 공부하는 묶음도 만들어요 */
+    dates.forEach(d => { const g = items().filter(it => it.date === d && forMe(it) && it.words && !isPron(it)); if (g.length < 2) return;
+      const seen = new Set(), ws = []; g.forEach(it => parseWords(it.words, it.cls).forEach(w => { const k = wkey(w); if (!seen.has(k)) { seen.add(k); ws.push(Object.assign(w, { unit: '' })); } }));
+      const key = 'd:' + d; DSETS[key] = g.map(it => 't:' + it.id);
+      sets.unshift({ key, label: kShort(d) + ' 단어 모두 (' + g.length + '개 과제)', title: '단어 공부 · ' + g.length + '개 과제 모두', words: ws, task: g[0], tasks: g }); });
     const units = [...new Set(quiz.words.map(w => w.unit))];
     units.forEach(u => sets.push({ key: 'u:' + u, label: u || '단어장', words: quiz.words.filter(w => w.unit === u) }));
     // 단어 시험에서 틀렸던 단어만 모아서 다시 공부할 수 있어요
@@ -2805,7 +2816,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const set = quiz.sets.find(x => x.key === key);
     if (key !== 'general' && key !== 'all' && !set) return;
     quiz.only = key === 'all' ? null : key; quiz.set = set || null; quiz.chunk = ''; quiz.open = true;
-    $('qh').textContent = set && set.task ? set.task.task.split('\n')[0] : '단어 공부';
+    $('qh').textContent = set && set.title ? set.title : set && set.task ? set.task.task.split('\n')[0] : '단어 공부';
     $('quiz').hidden = false; document.body.style.overflow = 'hidden';
     quizHome();
     // 과제 내용을 눌렀으면 아직 못 외운 단어부터 바로 무작위로 공부를 시작해요
@@ -2856,14 +2867,22 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() !== state.cls || (r[2] || '').trim() !== '단어') return; const v = parseInt(r[3]) || 0, d = (r[5] || '').trim(); tot += v; if (d === t) today += v; if (d >= wk) week += v; });
     const extra = WS.sec + (WS.sent || 0); tot += extra; today += extra; week += extra;
     box.hidden = false; box.textContent = '';
-    box.append(state.cls === '유혜나' ? '📚 오늘 단어 학습 ' : '📚 이번 수업 후 단어 학습 ', el('b', null, wtFmtS(wtCur()))); wtLines();
+    box.append(state.cls === '유혜나' ? '📚 오늘 단어 학습 ' : '📚 이번 과제 저장 후 단어 학습 ', el('b', null, wtFmtS(wtCur()))); wtLines();
   }
   const wtFmtS = (sec) => { sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h ? h + '시간 ' : '') + (h || m ? m + '분 ' : '') + x + '초'; };
   /* 과제 목록의 단어 과제마다: 그 과제 날짜부터 쌓인 단어 학습 시간 / 최소 30분 */
   const WT_MIN = 1800;
   function wtNext(from) { const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls)).map(e => e.date))].sort(); return ds.find(d => d > from) || ''; }
   /* 수업 직후부터 0분: 수업 날(from) 다음 날부터 다음 수업 날(포함)까지 */
-  function wtWin(from) { const t = todayStr(), nx = wtNext(from); let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(); if (d > from && (!nx || d <= nx)) sum += parseInt(r[3]) || 0; } }); return (t > from && (!nx || t <= nx)) ? sum + WS.sec + (WS.sent || 0) : sum; }
+  function tsMs(s) { s = String(s || ''); let m = s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (m) { let h = +m[5]; if (m[4] === '오후' && h < 12) h += 12; if (m[4] === '오전' && h === 12) h = 0; return new Date(+m[1], m[2] - 1, +m[3], h, +m[6], +(m[7] || 0)).getTime(); }
+    m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/); if (m) return new Date(+m[3], m[1] - 1, +m[2], +m[4], +m[5], +(m[6] || 0)).getTime();
+    const t = Date.parse(s); return isNaN(t) ? 0 : t; }
+  function classT0(who, date) { if (!date) return 0; const ds = new Date(date + 'T00:00').getTime(); let t = Infinity;
+    ((D && D.entries) || []).forEach(e => { if (e && e.date === date && forWho(e.who, who) && e.id) { const v = parseInt(String(e.id).slice(0, -4), 36); if (v > 1.6e12 && v < Date.now() + 864e5) t = Math.min(t, v); } });
+    return Math.max(ds, t === Infinity ? ds : t); }
+  /* 과제를 저장한 시각부터 다음 과제를 저장하기 전까지 (시트 기록 시각으로) */
+  function wtWin(from) { const nx = wtNext(from), T0 = classT0(state.cls, from), T1 = nx ? classT0(state.cls, nx) : Infinity; let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const t = tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0); if (t >= T0 && t < T1) sum += parseInt(r[3]) || 0; } }); const now = Date.now(); return (now >= T0 && now < T1) ? sum + WS.sec + (WS.sent || 0) : sum; }
   function wtSince(from) { return wtWin(from || ''); }
   function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (r[5] || '').trim() === t) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); } const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
   function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
@@ -3145,7 +3164,8 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       fetch(cfg.form, { method: 'POST', mode: 'no-cors', body: fd, keepalive: true }).catch(() => {});
     } catch (e) {}
   };
-  window.addEventListener('error', (e) => { if (e.message) errReport('화면 오류: ' + e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '')); });
+  window.addEventListener('error', (e) => { if (!e.message || (/^Script error\.?$/i.test(e.message) && !e.filename)) return;   /* 내용 없는 오류는 보내지 않아요 */
+    const ctx = (document.querySelector('#quiz:not([hidden]) #qh') || document.querySelector('[role=dialog]:not([hidden]) h2') || {}).textContent || ''; errReport('화면 오류: ' + e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '') + (ctx ? ' · ' + ctx.slice(0, 30) : '')); });
   window.addEventListener('unhandledrejection', (e) => { errReport('처리 안 된 오류: ' + ((e.reason && (e.reason.message || e.reason)) || ''), ''); });
   /* 교사: 문장 분석 입력 미리보기 + 학생 화면으로 직접 해보기 */
   function saPreview() {
@@ -3359,7 +3379,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     showCard();
   }
   /* 방금 누른 카드로 되돌아가서 다시 고르기 */
-  function memDel(key, w) { const s = memSet(key); s.delete(wkey(w)); MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
+  function memDel(key, w) { if (DSETS[key]) DSETS[key].forEach(k => memDel(k, w)); const s = memSet(key); s.delete(wkey(w)); MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
   const cardSnap = () => ({ q: quiz.queue.slice(), k: quiz.known, m: new Map(quiz.miss) });
   function cardUndo() { const h = (quiz.hist || []).pop(); if (!h) return; quiz.queue = h.q; quiz.known = h.k; quiz.miss = h.m; if (h.um) memDel(h.um[0], h.um[1]); if (quiz.lastMarked && quiz.lastMarked.length) setDone(quiz.lastMarked, false); quiz.lastMarked = null; quiz.completed = false; showCard(); }
   const cardBack = () => { const bk = el('button', 'small', '◀ 방금 카드로 돌아가기'); bk.type = 'button'; bk.onclick = cardUndo; return bk; };
@@ -3413,7 +3433,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     if (quiz.set && setAll.length > quiz.total) b.append(el('div', 'q-prog', `전체 ${setAll.length}개 중 ${setN}개 외웠어요` + (allDone ? ' · 모두 끝!' : '')));
     if (quiz.full || (quiz.set && quiz.set.task && allDone)) {
       const U = quiz.set && !quiz.set.task ? quiz.set.key.slice(2) : '';
-      const marked = quiz.set && quiz.set.task ? (isDone(quiz.set.task) || !allDone ? [] : [quiz.set.task])
+      const marked = quiz.set && quiz.set.tasks ? (allDone ? quiz.set.tasks.filter(t => !isDone(t)) : []) : quiz.set && quiz.set.task ? (isDone(quiz.set.task) || !allDone ? [] : [quiz.set.task])
         : currentItems().filter(it => isWordTask(it) && !it.words && !isDone(it) &&
           (!U || !quiz.units.some(u => u !== U && (it.task + ' ' + it.range).includes(u))));
       quiz.lastMarked = marked;
