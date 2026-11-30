@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-13">
+<meta name="build" content="20261130-14">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6075,6 +6075,13 @@ html.simple .steps > section.step:not(.son) { display: none !important; }
 html.simple .steps > section.step h2 .n { display: none; }
 html.simple #h6sec > .hint, html.simple #h6sec > .fields, html.simple #h6sec .wordbox > .row:first-child, html.simple #h6sec .wordbox > .hint { display: none !important; }
 html.simple #fWords { min-height: 320px; }
+#wRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; margin: 6px 0 8px; }
+@media (max-width: 900px) { #wRow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#wRow .wbook, #wRow .inmodes { display: contents !important; }
+#wRow .wbook > label { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 2px solid var(--accent); border-radius: 10px; background: var(--soft); margin: 0; }
+#wRow .capzone { margin: 0 !important; padding: 10px !important; min-height: 0 !important; font-size: .85rem; }
+#wRow .capzone span { font-size: .8rem; }
+html.simple #fWChapHint { display: none !important; }
 html.simple #h2sec .fbox:not(.fon), html.simple #h2sec .sbox:not(.fon) { display: none !important; }
 html.simple #h2sec .fbox.fon { display: block !important; }
 #simpleBar { position: sticky; top: 6px; z-index: 50; background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; box-sizing: border-box; width: 100%; max-width: 1200px; margin: 0 auto 14px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
@@ -6157,6 +6164,9 @@ html.simple .steps, html.simple .steps > section.step { margin-left: 0 !importan
   });
   var mb = document.createElement('button'); mb.type = 'button'; mb.textContent = '더 보기 ▾';
   mb.onclick = function () { var o = chips.classList.toggle('open'); mb.textContent = o ? '접기 ▴' : '더 보기 ▾'; }; chips.appendChild(mb);
+  /* 학습할 단어: 교재명 · 범위 · 캡처 붙여넣기 · 파일 올리기를 한 줄에 */
+  (function () { var fw = $('fbWords'); if (!fw) return; var wb = fw.querySelector('.wbook'), im = fw.querySelector('.inmodes'); if (!wb || !im) return;
+    var row = document.createElement('div'); row.id = 'wRow'; wb.parentNode.insertBefore(row, wb); row.appendChild(wb); row.appendChild(im); })();
   pick(curBox); if (CH.some(function (c) { return c[2] && c[0] === curBox; })) { chips.classList.add('open'); mb.textContent = '접기 ▴'; }
   /* 지난 과제를 '수정'하면 그 과목 칸을 열어요 */
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button'); if (!b || !/수정|고치러/.test(b.textContent)) return;
