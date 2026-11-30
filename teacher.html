@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-21">
+<meta name="build" content="20261130-22">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6193,7 +6193,7 @@ html.simple #h2sec .fbox { border-color: #E4E2DB !important; box-shadow: none !i
   TABS.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = x[0]; b.textContent = x[1]; b.onclick = function () { show(x[0]); window.scrollTo(0, 0); }; tabs.appendChild(b); });
   show(cur);
   /* 과제 내기: 과목 버튼으로 한 칸씩 */
-  var CH = [['fbWords', '단어'], ['fbPron', '발음 단어'], ['fbL', '듣기'], ['fbG', '문법'], ['fbR', '독해'], ['fbEtc', '기타'],
+  var CH = [['fbWords', '단어'], ['fbPron', '발음 단어'], ['fbR', '독해'], ['fbG', '문법'], ['fbL', '듣기'], ['fbEtc', '기타'],
     ['fbPdf', '학습자료', 1], ['fbRd', '독해문제', 1], ['fSentsBox', '문장 연습', 1], ['fbExam', '시험 내기', 1], ['fbTask', '기타 과목', 1], ['fbSn', '🎯 수능', 1]];
   var chips = document.createElement('div'); chips.id = 'simpleChips'; chips.setAttribute('aria-label', '과목');
   var first = $('fbG'); if (first && first.parentNode) first.parentNode.insertBefore(chips, first);
