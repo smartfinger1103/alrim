@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-14">
+<meta name="build" content="20261130-16">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6069,7 +6069,7 @@ document.addEventListener('keydown',function(e){if(ov.style.display!=='flex')ret
 (function(){var me=(document.querySelector('meta[name="build"]')||{}).content||'';function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="([^"]*)"/);if(!m||m[1]===me||document.getElementById('newVer'))return;var b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';b.textContent='🔄 새 버전이 있어요 · 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})}setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
 <style id="simpleCss">
 html.simple header.top, html.simple .tnav, html.simple .tnav-float, html.simple aside.preview, html.simple .gsplit, html.simple #importBox, html.simple #cycleBox,
-html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #navDicQ { display: none !important; }
+html.simple #stuNow, html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #navDicQ { display: none !important; }
 html.simple .grid { display: block !important; max-width: 1200px; margin: 0 auto; }
 html.simple .steps > section.step:not(.son) { display: none !important; }
 html.simple .steps > section.step h2 .n { display: none; }
@@ -6104,6 +6104,7 @@ html.simple .steps, html.simple .steps > section.step { margin-left: 0 !importan
 #simpleChips button.on { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
 #simpleChips .more { display: none; }
 #simpleChips.open .more { display: inline-block; }
+html.simple #toTeacher:not([hidden]) { position: fixed; top: 14px; left: 16px; z-index: 70; min-height: 42px; padding: 8px 16px; border-radius: 10px; font-weight: 700; background: var(--accent); color: #fff; border: 0; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
 #simpleOld { position: fixed; right: 12px; bottom: 12px; z-index: 60; font-size: .8rem; padding: 6px 12px; border-radius: 999px; opacity: .85; }
 </style>
 <script>
@@ -6116,7 +6117,7 @@ html.simple .steps, html.simple .steps > section.step { margin-left: 0 !importan
   function setMode(v) { try { localStorage.setItem(LS, v ? '1' : '0'); } catch (e) {} location.reload(); }
   old.textContent = on ? '예전 화면으로' : '단순 화면으로'; old.onclick = function () { setMode(!on); };
   if (!on) return;
-  document.documentElement.classList.add('simple');
+  document.documentElement.classList.add('simple'); { var tt = $('toTeacher'); if (tt) tt.textContent = '← 미리보기 닫고 교사 화면으로'; }
   var sec = function (hid) { var h = $(hid); return h ? h.closest('section') : null; };
   var TABS = [['write', '과제 내기', ['h2s', 'h6s']], ['test', '수업 중 단어 테스트', ['hWt']], ['check', '숙제 검사', ['hLs']], ['result', '학생 결과', ['hRes']]];
   var s2 = sec('h2s'); if (s2) s2.id = 'h2sec';
@@ -6132,6 +6133,7 @@ html.simple .steps, html.simple .steps > section.step { margin-left: 0 !importan
   if (fd) { var lab = fd.closest('label'); dl.appendChild(fd); if (lab) lab.style.display = 'none'; } r1.appendChild(dl);
   var msg = document.createElement('span'); msg.style.cssText = 'font-size:.88rem;color:var(--sub,#5e6d67);order:9;flex-basis:100%;text-align:right'; r1.appendChild(msg);
   var go = document.createElement('div'); go.className = 'sbgo'; r1.appendChild(go);
+  var pv = document.createElement('button'); pv.type = 'button'; pv.className = 'sbtn'; pv.textContent = '👀 학생 화면 미리보기'; pv.title = '올리기 전 지금 적은 과제가 학생에게 어떻게 보이는지 봐요'; pv.onclick = function () { var t = $('toStudent'); if (t) t.click(); }; go.appendChild(pv);
   var vb = document.createElement('button'); vb.type = 'button'; vb.className = 'sbtn'; vb.textContent = '🔎 검증하기'; go.appendChild(vb);
   var ub = document.createElement('button'); ub.type = 'button'; ub.className = 'sbtn primary'; ub.textContent = '학생 화면에 올리기'; go.appendChild(ub);
   var tabs = document.createElement('nav'); tabs.id = 'simpleTabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '화면'); bar.appendChild(tabs);
