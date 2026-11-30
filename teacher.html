@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261201-4">
+<meta name="build" content="20261201-5">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6213,6 +6213,17 @@ html.simple #fMsg { margin: 0 !important; font-size: .85rem; }
 html.simple #hPast { margin: 8px 0 0 !important; }
 html.simple #hPast + p, html.simple #hPast + .hint { margin: 0 0 4px !important; }
 html.simple .hwc-st button { flex: 0 0 auto !important; padding: 5px 9px !important; }
+/* 단순 화면 정리: 탭과 겹치는 제목·긴 설명 숨기기, 단어 테스트 카드 촘촘히, 아래쪽 중복 검증 칸 숨기기 */
+html.simple #hWt, html.simple #hLs, html.simple #hRes { display: none !important; }
+html.simple #hWt ~ p.hint, html.simple #hLs ~ p.hint { display: none !important; }
+html.simple .hwc > p.hint, html.simple .hwc .hint:last-child { display: none !important; }
+html.simple .wt-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)) !important; gap: 4px !important; }
+html.simple .wt-row { padding: 4px 8px !important; gap: 8px !important; border-width: 1px !important; }
+html.simple .wt-row b { font-size: .95rem; } html.simple .wt-row small { font-size: .74rem !important; line-height: 1.25; }
+html.simple .wt-row small.ipa { font-size: .76rem !important; }
+html.simple #fbWords > .fhead { display: none !important; }
+html.simple #h6sec #perStu { display: none !important; }
+html.simple #h6sec:not(:has(#verifyBox:not([hidden]))) { display: none !important; }
 #simpleOld { position: fixed; right: 12px; bottom: 12px; z-index: 60; font-size: .8rem; padding: 6px 12px; border-radius: 999px; opacity: .85; }
 </style>
 <script>
