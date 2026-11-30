@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261126-9"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261130-2"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
@@ -2834,7 +2834,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     if (!on) { if (b) b.hidden = true; WS.ses = 0; return; }
     if (!b) { b = document.createElement('div'); b.id = 'wtBadge'; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:10000;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap'; document.body.append(b); }
     b.hidden = false;
-    const tot = wtTotal() + WS.sec + (WS.sent || 0), m = Math.floor(WS.ses / 60), sx = String(Math.floor(WS.ses % 60)).padStart(2, '0');
+    const tot = wtCur(), m = Math.floor(WS.ses / 60), sx = String(Math.floor(WS.ses % 60)).padStart(2, '0');
     b.style.background = run ? '#4f46e5' : '#9ca3af'; b.style.color = '#fff';
     b.textContent = (run ? '⏱ 단어 학습 총 ' : '⏸ 멈춤 · 단어 학습 총 ') + wtFmtS(tot);
   }
@@ -2845,7 +2845,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     fd.set(f.who, state.cls); fd.set(f.test, '단어'); fd.set(f.score, String(sec)); fd.set(f.wrong, ''); fd.set(f.picks, todayStr());
     try { fetch(cfg.form, { method: 'POST', mode: 'no-cors', body: fd, keepalive: true }).catch(() => { WS.sec += sec; }); } catch (e) { WS.sec += sec; }
   }
-  setInterval(wsFlush, 120000);
+  setInterval(wsFlush, 30000);
   /* 학생 화면: 내 단어 학습 누적 시간 (구글 시트 기록 + 아직 안 보낸 시간) */
   let WT_ROWS = null;
   const wtFmt = (sec) => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${sec}초`; };
@@ -2856,12 +2856,16 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() !== state.cls || (r[2] || '').trim() !== '단어') return; const v = parseInt(r[3]) || 0, d = (r[5] || '').trim(); tot += v; if (d === t) today += v; if (d >= wk) week += v; });
     const extra = WS.sec + (WS.sent || 0); tot += extra; today += extra; week += extra;
     box.hidden = false; box.textContent = '';
-    box.append('📚 단어 학습 총 누적 시간 ', el('b', null, wtFmtS(tot))); wtLines();
+    box.append(state.cls === '유혜나' ? '📚 오늘 단어 학습 ' : '📚 이번 수업 후 단어 학습 ', el('b', null, wtFmtS(wtCur()))); wtLines();
   }
   const wtFmtS = (sec) => { sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h ? h + '시간 ' : '') + (h || m ? m + '분 ' : '') + x + '초'; };
   /* 과제 목록의 단어 과제마다: 그 과제 날짜부터 쌓인 단어 학습 시간 / 최소 30분 */
   const WT_MIN = 1800;
-  function wtSince(from) { let t = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (r[5] || '').trim() >= from) t += parseInt(r[3]) || 0; }); return t + WS.sec + (WS.sent || 0); }
+  function wtNext(from) { const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls)).map(e => e.date))].sort(); return ds.find(d => d > from) || ''; }
+  /* 수업 직후부터 0분: 수업 날(from) 다음 날부터 다음 수업 날(포함)까지 */
+  function wtWin(from) { const t = todayStr(), nx = wtNext(from); let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(); if (d > from && (!nx || d <= nx)) sum += parseInt(r[3]) || 0; } }); return (t > from && (!nx || t <= nx)) ? sum + WS.sec + (WS.sent || 0) : sum; }
+  function wtSince(from) { return wtWin(from || ''); }
+  function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (r[5] || '').trim() === t) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); } const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
   function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
     x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '단어 학습 ' + wtFmtS(v) + (ok ? ' · 최소 30분 채움' : ' / 최소 30분'); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }

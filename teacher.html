@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261130-1">
+<meta name="build" content="20261130-2">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2911,7 +2911,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (HWC.rep) {
       const fm = sec => sec < 60 ? sec + '초' : Math.round(sec / 60) + '분';
       let wsec = 0; const wdays = {};
-      R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(); if (d >= HWC.date && (!next || d < next)) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
+      R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(); if (d > HWC.date && (!next || d <= next)) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
       const cnt = { done: 0, part: 0, no: 0, skip: 0, '': 0 }; tasks.forEach(e => cnt[stOf(e)]++);
       const lab = { done: '✅ 했음', part: '🔶 일부', no: '❌ 안 함', skip: '➖ 제외(앱 오류 등)', '': '· 미확인' };
       const lines = [`[${who} 과제 결과 리포트]`, `숙제 낸 날: ${kShort(HWC.date)}${next ? '  →  검사: ' + kShort(next) : ''}`, ''];
@@ -2952,9 +2952,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       wn.forEach(w => {
         const ld = [...new Set(D.entries.filter(e => forWho(e.who, w)).map(e => e.date))].sort();
         const st = ld.filter(d => d <= wd).pop() || '', en = ld.find(d => d > (st || wd)) || '';
-        const days = Object.keys(wsum[w].day).filter(d => d && d >= st && (!en || d < en)).sort(), tot = days.reduce((a, d) => a + wsum[w].day[d], 0);
+        const days = Object.keys(wsum[w].day).filter(d => d && (w === '유혜나' ? d === wd : d > st && (!en || d <= en))).sort(), tot = days.reduce((a, d) => a + wsum[w].day[d], 0);
         const tm = (t) => `<b class="tm">${t}</b>`;
-        const line = el('div'); line.innerHTML = `<b>${w}</b> · 수업 ${st ? st.slice(5) : '처음'} 이후 ~ ${en ? '다음 수업 ' + en.slice(5) + ' 전' : '지금'}: 총 ${tm(fm(tot))}`;
+        const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(' + wd.slice(5) + ')' : '수업 ' + (st ? st.slice(5) : '처음') + ' 다음 날 ~ ' + (en ? '다음 수업 ' + en.slice(5) + '까지' : '지금')}: 총 ${tm(fm(tot))}`;
         { const sm = el('small'); sm.innerHTML = ` · ${wd.slice(5)} 하루 ${tm(fm(wsum[w].day[wd] || 0))}`; line.append(sm); }
         wb.append(line);
         if (days.length) { const sm = el('small'); sm.innerHTML = '　날짜별: ' + days.map(d => `${d.slice(5)} ${tm(fm(wsum[w].day[d]))}`).join(' · '); wb.append(sm); }
