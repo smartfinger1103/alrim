@@ -1,0 +1,23 @@
+name: sheet-check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: summarize
+        run: |
+          curl -sL 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRLxPMv8ZjsjgjtdfT2nVmMCzd7zo8nMvgE2ZN4R9GxWeL5VxPucJHH8QyFY31YThBVQbCXzIrWntJZ/pub?gid=1047918653&single=true&output=csv' -o s.csv
+          python3 - <<'PY'
+          import csv,collections
+          rows=list(csv.reader(open('s.csv',encoding='utf-8')))
+          print('total rows',len(rows))
+          c=collections.Counter(); last={}
+          for r in rows[1:]:
+              if len(r)<3: continue
+              who=r[1].strip(); t=r[2].strip()
+              key=(who, t if not t[:1].isdigit() else '듣기')
+              c[key]+=1; last[key]=r[0]
+          for k in sorted(c): print(k, c[k], 'last', last[k])
+          for r in rows[-15:]:
+              if len(r)>=4 and r[1].strip()=='유혜나': print('hy', r[0], r[2], r[3][:40], len(r[4]) if len(r)>4 else 0, r[5] if len(r)>5 else '')
+          PY
