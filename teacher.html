@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261202-5">
+<meta name="build" content="20261202-6">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -5888,7 +5888,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           if (/^[A-Za-z]/.test(tok)) {
             const lw = tok.toLowerCase().replace(/’/g, "'"), base = lw.replace(/'s$/, '');
             const own = dicOwn(base), big = base.length >= 4 && !DIC_STOP.has(base);
-            const sp = el('span', 'w', tok); if (own) { sp.classList.add('own'); sp.title = own.join(' / '); }
+            const sp = el('span', 'w', tok); if (own) sp.classList.add('own'); { const ip = dicIpa(base), tt = [ip, own ? own.join(' / ') : ''].filter(Boolean).join('  '); if (tt) sp.title = tt; }
             sp.onclick = () => { $('dicQ').value = base; dicSearch(base); };
             if (big) { const rb = document.createElement('ruby'); const rt = document.createElement('rt'); rt.textContent = gl(base); (rts.get(base) || rts.set(base, []).get(base)).push(rt); rb.append(sp, rt); p.append(rb); }
             else p.append(sp);
