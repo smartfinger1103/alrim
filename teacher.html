@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261202-7">
+<meta name="build" content="20261202-8">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6244,6 +6244,10 @@ html.simple #fbWords > .fhead { display: none !important; }
 html.simple #h6sec #perStu { display: none !important; }
 html.simple #h6sec:not(:has(#verifyBox:not([hidden]))) { display: none !important; }
 html.simple #dicFloat { display: none !important; }
+html.simple #stuTabs .stab.gdim { color: var(--muted) !important; border-bottom-color: transparent !important; background: transparent !important; font-weight: 400 !important; }
+html.simple #stuTabs .gtab { --stc: #7A4FB8; }
+html.simple #stuTabs .gtab[aria-selected="true"] { color: #7A4FB8 !important; border-bottom-color: #7A4FB8 !important; }
+
 #simpleOld { position: fixed; left: 12px; bottom: 12px; z-index: 60; font-size: .8rem; padding: 6px 12px; border-radius: 999px; opacity: .85; }
 </style>
 <script>
@@ -6283,13 +6287,21 @@ html.simple #dicFloat { display: none !important; }
   var grid = document.querySelector('.grid'); if (grid) grid.parentNode.insertBefore(bar, grid);
   var cur = 'write'; try { cur = sessionStorage.getItem('alrim2:stab') || 'write'; } catch (e) {}
   function show(k) {
-    cur = k; try { sessionStorage.setItem('alrim2:stab', k); } catch (e) {}
-    var ids = []; TABS.forEach(function (x) { if (x[0] === k) ids = x[2]; });
+    cur = k; if (k !== 'guide') try { sessionStorage.setItem('alrim2:stab', k); } catch (e) {}
+    var ids = []; TABS.forEach(function (x) { if (x[0] === k) ids = x[2]; }); if (k === 'guide') ids = ['hDic'];
+    { var gs = sec('hDic'); if (gs) { gs.hidden = k !== 'guide'; gs.style.display = k === 'guide' ? '' : 'none'; } }
+    document.querySelectorAll('#stuTabs .gtab').forEach(function (g) { g.setAttribute('aria-selected', k === 'guide' ? 'true' : 'false'); });
+    document.querySelectorAll('#stuTabs .stab:not(.gtab)').forEach(function (b) { b.classList.toggle('gdim', k === 'guide'); });
     document.querySelectorAll('.steps > section.step').forEach(function (s) { s.classList.remove('son'); });
     ids.forEach(function (h) { var s = sec(h); if (s) { s.classList.add('son'); s.classList.remove('sfolded'); } });
     tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.k === k ? 'true' : 'false'); });
   }
   window.simpleShow = show;
+  /* 학생 탭(혜나) 옆에 Teacher's Guide 탭: 누르면 이 칸만 보여요 */
+  (function () { var box = $('stuTabs'); if (!box) return;
+    function addG() { if (box.querySelector('.gtab') || !box.children.length) return; var g = document.createElement('button'); g.type = 'button'; g.className = 'stab gtab'; g.setAttribute('role', 'tab'); g.setAttribute('aria-selected', cur === 'guide' ? 'true' : 'false'); g.textContent = "Teacher's Guide"; g.onclick = function () { show('guide'); window.scrollTo(0, 0); }; box.appendChild(g); }
+    box.addEventListener('click', function (ev) { var b = ev.target.closest('.stab'); if (b && !b.classList.contains('gtab') && cur === 'guide') show('write'); });
+    new MutationObserver(addG).observe(box, { childList: true }); addG(); })();
   TABS.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = x[0]; b.textContent = x[1]; b.onclick = function () { show(x[0]); window.scrollTo(0, 0); }; tabs.appendChild(b); });
   show(cur);
   /* 과제 내기: 과목 버튼으로 한 칸씩 */
