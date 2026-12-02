@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261202-8">
+<meta name="build" content="20261202-9">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -3471,6 +3471,23 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             else if (Object.keys(HC.SP).length) { const D2 = HC.SP, known = (w) => { if (w.length < 3 || D2[w]) return true; const tries = [w.replace(/'s$/, ''), w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ies$/, 'y'), w.replace(/ed$/, ''), w.replace(/ed$/, 'e'), w.replace(/ied$/, 'y'), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/ly$/, ''), w.replace(/ily$/, 'y'), w.replace(/er$/, ''), w.replace(/est$/, ''), w.replace(/ness$/, ''), w.replace(/^un/, ''), w.replace(/^re/, ''), w.replace(/^non/, ''), w.replace(/^mis/, ''), w.replace(/^over/, ''), w.replace(/ise$/, 'ize'), w.replace(/isation$/, 'ization'), w.replace(/our$/, 'or'), w.replace(/re$/, 'er')]; return tries.some(x => x.length > 2 && D2[x]); };
               const sus = []; all.forEach(w => { const en = String(w.en || '').split('/')[0].replace(/\([^)]*\)|\[[^\]]*\]/g, ' '); (en.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || []).forEach(tk => { if (!['sth', 'sb', 'ing', 'etc', 'vs'].includes(tk) && !known(tk) && !sus.includes(tk)) sus.push(tk); }); });
               if (sus.length) add('warn', `철자를 확인해 주세요 (사전에 없는 단어 ${sus.length}개): ${hcShow(sus)}`); } } }
+        /* 뜻 오타 점검: 한국어 뜻에 자음·모음만 있는 글자, 영어 섞임, 이전에 쓴 뜻과 한 글자만 다른 낯선 말을 찾아요 */
+        { const ws0 = isPron(it) ? pronWords(it.words) : parseWords(it.words, '');
+          const koOf = (w) => String(w.ko || ''), toks = (t) => (t.match(/[가-힣]{2,}/g) || []);
+          const jam = (c) => { const n = c.charCodeAt(0) - 0xAC00; return [Math.floor(n / 588), Math.floor((n % 588) / 28), n % 28]; };
+          const near = (x, y) => { if (Math.abs(x.length - y.length) > 0) return false; let d = 0; for (let k = 0; k < x.length; k++) { if (x[k] !== y[k]) { const p = jam(x[k]), q = jam(y[k]); d += (p[0] !== q[0]) + (p[1] !== q[1]) + (p[2] !== q[2]); if (d > 1) return false; } } return d === 1; };
+          if (!HC.koStock || HC.koN !== ((D.entries || []).length + Object.keys(D.words || {}).length)) { const m = new Map(); const addT = (txt) => { try { parseWords(txt, '').forEach(w => toks(koOf(w)).forEach(t => m.set(t, (m.get(t) || 0) + 1))); } catch (e) {} }; Object.values(D.words || {}).forEach(addT); (D.entries || []).forEach(e => e.words && addT(e.words)); HC.koStock = m; HC.koN = (D.entries || []).length + Object.keys(D.words || {}).length; }
+          const own = new Map(); ws0.forEach(w => toks(koOf(w)).forEach(t => own.set(t, (own.get(t) || 0) + 1)));
+          const jamo = [], eng = [], typo = [];
+          ws0.forEach(w => { const k = koOf(w); if (!k) return; const lab = String(w.en || '').trim();
+            if (/[ㄱ-ㅎㅏ-ㅣ]/.test(k)) jamo.push(lab + ' - ' + k);
+            else if (/[A-Za-z]/.test(k.replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/\b(sb|sth|to)\b/gi, ''))) eng.push(lab + ' - ' + k);
+            toks(k).forEach(t => { if (t.length < 3) return; const known = (HC.koStock.get(t) || 0) - (own.get(t) || 0) > 0; if (known) return;
+              let hit = ''; for (const [c] of HC.koStock) { if (c !== t && c.length === t.length && HC.koStock.get(c) - (own.get(c) || 0) > 0 && near(t, c)) { hit = c; break; } }
+              if (hit && !typo.some(x => x[0] === t)) typo.push([t, hit, lab]); }); });
+          if (jamo.length) add('warn', `뜻에 자음·모음만 있는 글자가 있어요 (오타일 수 있어요): ${hcShow(jamo)}`);
+          if (eng.length) add('warn', `뜻에 영어가 섞여 있어요: ${hcShow(eng)}`);
+          if (typo.length) add('warn', `뜻 오타일 수 있어요 (이전에 쓴 말과 한 글자만 달라요): ${hcShow(typo.map(x => `${x[2]}: ${x[0]} → ${x[1]}?`))}`, { label: '뜻 오타 고치기 (' + typo.map(x => x[0] + '→' + x[1]).slice(0, 3).join(', ') + ')', run: e => { e.words = hcLines(e.words).map(l => { if (/^\s*#/.test(l)) return l; let o = l; typo.forEach(x => { o = o.split(x[0]).join(x[1]); }); return o; }).join('\n'); } }); }
         if (isPron(it)) {
           const ws = pronWords(it.words);
           if (!ws.length) add('err', '발음 단어를 하나도 읽지 못해서 "발음 연습" 버튼이 안 나와요. 영어 단어를 한 줄에 하나씩 써 주세요.');
