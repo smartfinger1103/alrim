@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261202-4">
+<meta name="build" content="20261202-5">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2097,15 +2097,15 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   setTimeout(() => loadWordsBox(true), 1500); setInterval(() => loadWordsBox(), 400);   /* 학생 탭·날짜를 바꾸면 바로 그 학생·날짜 단어로 */
 
   function renderEntries() {
-    /* 지난 과제 보기: 바로 직전 수업만. (이번 수업 날짜에 적은 과제는 수정·삭제할 수 있게 위에 따로 보여 줘요) */
+    /* 지난 과제 보기: 최근 2주(14일) 수업. (이번 수업 날짜에 적은 과제는 수정·삭제할 수 있게 위에 따로 보여 줘요) */
     const box = $('entryList'); box.textContent = '';
     const groups = {};
     D.entries.filter(e => !state.tab || forWho(e.who, state.tab)).forEach(e => { const k = e.date + '|' + (e.who || ''); (groups[k] = groups[k] || []).push(e); });
     const keys = Object.keys(groups).sort((a, b) => (a < b ? 1 : -1));
     const cur = $('fDate').value || todayStr();
     const nowKeys = keys.filter(k => k.split('|')[0] >= cur);
-    const prevDate = keys.map(k => k.split('|')[0]).filter(d => d < cur).sort().pop() || '';
-    const prevKeys = keys.filter(k => k.split('|')[0] === prevDate);
+    const lim = (() => { const d = new Date(cur + 'T00:00:00'); d.setDate(d.getDate() - 14); const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); })();
+    const prevKeys = keys.filter(k => { const d = k.split('|')[0]; return d < cur && d >= lim; });
     $('moreEntries').hidden = true;
     if (!keys.length) box.append(el('p', 'hint', '아직 적은 과제가 없어요.'));
     const draw = (k) => {
@@ -2120,8 +2120,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       box.append(g);
     };
     if (nowKeys.length) { box.append(el('p', 'hint', '✏️ 이번 수업 날짜(' + kShort(cur) + ')에 적은 과제 · 여기서 수정·삭제해요')); nowKeys.forEach(draw); }
-    if (prevKeys.length) { box.append(el('p', 'hint', '⏮ 바로 직전 수업')); prevKeys.forEach(draw); }
-    else if (keys.length) box.append(el('p', 'hint', '직전 수업 기록이 없어요.'));
+    if (prevKeys.length) { box.append(el('p', 'hint', '⏮ 지난 2주')); prevKeys.forEach(draw); }
+    else if (keys.length) box.append(el('p', 'hint', '지난 2주 안에 기록이 없어요.'));
   }
   const isPronE = (e) => !!e && (/발음/.test(e.subject || '') || /^\s*\[발음\]|발음\s*연습/.test(e.task || ''));
   const wordCount = (e) => (e.words ? (isPronE(e) ? pronWords(e.words) : parseWords(e.words, '')).length : 0);
