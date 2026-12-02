@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261202-6">
+<meta name="build" content="20261202-7">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6371,4 +6371,9 @@ html.simple #dicFloat { display: none !important; }
     var r = row(); var u = r && r.querySelectorAll('button')[1]; if (u) { u.click(); msg.textContent = '⬆️ 올리는 중… (검증 통과)'; } }); };
 })();
 </script>
+<script>/* ?guide=1 링크: 숨겨 둔 Teacher's Guide(지문 해설) 칸만 이 링크로 열어서 보여줘요. 평소 화면은 그대로예요 */
+(function () { if (!/[?&]guide=1/.test(location.search)) return;
+  function open() { var h = document.getElementById('hDic'); if (!h) return; var sec = h.closest('section'); if (!sec) return; sec.hidden = false; sec.style.display = ''; sec.style.setProperty('display', 'block', 'important'); document.documentElement.classList.remove('simple'); sec.scrollIntoView(); }
+  window.addEventListener('load', function () { setTimeout(open, 1200); setTimeout(open, 3500); });
+})();</script>
 </body></html>
