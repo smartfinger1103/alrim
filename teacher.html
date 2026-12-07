@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261202-9">
+<meta name="build" content="20261207-1">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -2949,7 +2949,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     box.append(act);
     box.append(el('small', 'hint', '빼기 = 앱 오류 등으로 못 한 과제는 수행률 계산에서 빼요. "저장"을 눌러야 다른 기기에도 남아요.'));
     if (HWC.rep) {
-      const fm = sec => sec < 60 ? sec + '초' : Math.round(sec / 60) + '분';
+      const fm = sec => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), x = sec % 60; return m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초'; };
       let wsec = 0; const wdays = {};
       const hT0 = classT0(who, HWC.date), hT1 = next ? classT0(who, next) : Infinity; R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(), t = rowMs(r); if (t >= hT0 && t < hT1) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
       const cnt = { done: 0, part: 0, no: 0, skip: 0, '': 0 }; tasks.forEach(e => cnt[stOf(e)]++);
@@ -2970,7 +2970,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     $('lsMsg').textContent = '';
     box.textContent = ''; box.append(el('p', 'hint', '불러오는 중…'));
     let rows;
-    try { rows = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now())).text()).slice(1); }
+    try { rows = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1); }
     catch (e) { box.textContent = ''; box.append(el('p', 'hint', '결과를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 보세요.')); return; }
     if (state.tab) rows = rows.filter(r => (r[1] || '').trim() === state.tab);
     LSROWS = rows; renderHwCheck();
@@ -2995,7 +2995,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     box.textContent = '';
     const oldBox = el('details', 'ls-old'); oldBox.style.cssText = 'margin-top:8px;border-top:1px solid var(--line);padding-top:6px'; const oldSum = el('summary', null, ''); oldSum.style.cssText = 'cursor:pointer;color:var(--muted);font-size:.9rem'; oldBox.append(oldSum);
     const hwFrom = HWC.date ? classT0(state.tab, HWC.date) : 0;   /* 지난 숙제(숙제 검사에서 고른 숙제)를 낸 뒤의 결과만 펼쳐 둬요 */
-    const fm = sec => sec < 60 ? sec + '초' : Math.round(sec / 60) + '분';
+    const fm = sec => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), x = sec % 60; return m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초'; };
     const wn = Object.keys(wsum);
     if (wn.length) {
       const wd = $('lsDate').value || todayStr(), wb = el('div', 'row'); wb.style.cssText = 'flex-direction:column;align-items:stretch;gap:2px;border-bottom:1px solid var(--line);padding:6px 0 8px';
@@ -3008,8 +3008,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(아침 6시부터)' : (st ? st.slice(5) + ' 과제 저장 후' : '처음부터') + ' ~ ' + (en ? en.slice(5) + ' 과제 저장 전' : '지금')}: 총 ${tm(fm(tot))}`;
         { const sm = el('small'); sm.innerHTML = ` · ${wd.slice(5)} 하루 ${tm(fm(wsum[w].day[wd] || 0))}`; line.append(sm); }
         wb.append(line);
-        const days = Object.keys(wsum[w].day).filter(d => d && (w === '유혜나' ? d === wd : (!st || d >= st) && (!en || d <= en))).sort();
-        if (days.length) { const sm = el('small'); sm.innerHTML = '　날짜별: ' + days.map(d => `${d.slice(5)} ${tm(fm(wsum[w].day[d]))}`).join(' · '); wb.append(sm); }
+        const wday = {}; rows.forEach(r => { if ((r[1] || '').trim() !== w || (r[2] || '').trim() !== '단어') return; const t = rowMs(r), ok = w === '유혜나' ? t >= d6 : (t >= T0 && t < T1); if (!ok) return; const d = (r[5] || '').trim(); wday[d] = (wday[d] || 0) + (parseInt(r[3]) || 0); });   /* 날짜별도 위 총합과 같은 구간만 (수업 중 공부는 빼요) */
+        const days = Object.keys(wday).filter(Boolean).sort();
+        if (days.length) { const sm = el('small'); sm.innerHTML = '　날짜별: ' + days.map(d => `${d.slice(5)} ${tm(fm(wday[d]))}`).join(' · '); wb.append(sm); }
       });
       wb.append(el('small', 'hint', '위 "넣을 수업 날짜"를 바꾸면 그 날짜 기준으로 바뀌어요.'));
       box.append(wb);
@@ -3127,6 +3128,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   if ($('lsReload')) $('lsReload').onclick = lsLoad;
   if ($('lsDate')) $('lsDate').onchange = () => { HWC.date = ''; HWC.user = false; HWC.base = $('lsDate').value; lsLoad(); };
   setTimeout(() => { if (state.mode === 'teacher') lsLoad(); }, 1500);
+  { let lsLast = Date.now(); const again = () => { if (state.mode !== 'teacher' || document.hidden || Date.now() - lsLast < 30000) return; if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; lsLast = Date.now(); lsLoad(); };   /* 창으로 돌아오면 학생 기록(단어 학습 시간 등)을 새로 불러와요 */
+    document.addEventListener('visibilitychange', again); window.addEventListener('focus', again); }
 
   /* ---------- 수업 노트 사진 ---------- */
   let assetsCap = null;
