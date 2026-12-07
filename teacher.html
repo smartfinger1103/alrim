@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261207-2">
+<meta name="build" content="20261207-3">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -3578,10 +3578,13 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   }
   const hcInteractive = (it) => !!(it.words || it.exam || it.sents || listenOf(it) || (it.subject === '듣기' && /\d\s*회/.test(it.task || '')));
   function hcRun(it, f) {
-    if (f.nosave) { f.run(); renderHC(); return; }
-    const e = D.entries.find(x => x.id === it.id); if (!e) { fMsg('이 과제를 찾지 못했어요. 새로 고친 뒤 다시 해 주세요.'); return; }
-    try { f.run(e); } catch (er) { fMsg('고치지 못했어요: ' + er.message); return; }
-    fMsg('🔧 고쳤어요: ' + f.label + ' · 저장(학생 링크 반영)을 눌러야 학생에게 보여요'); changed();
+    if (f.nosave) { f.run(); renderHC(); return true; }
+    const e = D.entries.find(x => x.id === it.id) || D.entries.find(x => x.date === it.date && x.who === it.who && x.subject === it.subject && String(x.task) === String(it.task)); if (!e) { fMsg('이 과제를 찾지 못했어요. 새로 고친 뒤 다시 해 주세요.'); return false; }
+    const old = e.words || '', before = JSON.stringify(e);
+    try { f.run(e); } catch (er) { fMsg('고치지 못했어요: ' + er.message); return false; }
+    /* 위 단어 칸(📘 단어 · 🎤 발음 단어)에 같은 단어가 떠 있으면 칸도 같이 고쳐요. 안 고치면 칸의 "저장"이 옛 글자로 다시 덮어써요 */
+    ['fWords', 'fPron'].forEach(id => { const ta = $(id); if (!ta) return; if (ta.dataset.loaded === e.id || (old.trim() && ta.value.trim() === old.trim())) { ta.value = e.words || ''; try { ta.dispatchEvent(new Event('input')); } catch (x) {} } });
+    fMsg('🔧 고쳤어요: ' + f.label + ' · 저장(학생 링크 반영)을 눌러야 학생에게 보여요'); if (JSON.stringify(e) === before) { fMsg('고칠 곳을 찾지 못했어요. 칸에서 직접 고쳐 주세요.'); return false; } changed(); return true;
   }
   function hcBox(it, P) {
     const bx = el('div', 'hc' + (P.some(p => p.lv === 'err') ? ' err' : P.some(p => p.lv === 'warn') ? ' warn' : ' wait'));
@@ -4744,7 +4747,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         let bad = 0;
         R.forEach(r => r.P.filter(p => p.lv === 'err' || p.lv === 'warn').forEach(p => { bad++; const row = L(p.lv, name1(r.it), (p.msg || p.text || ''));
           if (p.fix) { const fb = el('button', 'small primary', '🔧 해결하기'); fb.type = 'button'; fb.title = p.fix.label; fb.style.cssText = 'margin-left:auto;flex:none;white-space:nowrap';
-            fb.onclick = () => { hcRun(r.it, p.fix); fb.disabled = true; fb.textContent = '✅ 고쳤어요'; const n = el('small', null, '고친 뒤 다시 🔎 검증하고 저장해 주세요.'); n.style.cssText = 'display:block;color:var(--accent)'; row.children[1].append(n); };
+            fb.onclick = () => { if (!hcRun(r.it, p.fix)) { fb.textContent = '❌ 못 고쳤어요'; return; } fb.disabled = true; fb.textContent = '✅ 고쳤어요'; const n = el('small', null, '고친 뒤 다시 🔎 검증하고 저장해 주세요.'); n.style.cssText = 'display:block;color:var(--accent)'; row.children[1].append(n); };
             row.append(fb); } }));
         recent.filter(e => e.words && !isPronE(e)).forEach(e => { const ws = parseWords(e.words, ''), no = ws.filter(w => !String(w.ko || '').trim() || /뜻 확인/.test(w.ko) || !/[가-힣]/.test(w.ko));
           if (no.length) { bad++; L('warn', name1(e), '뜻이 비었거나 한글이 없는 단어 ' + no.length + '개: ' + no.slice(0, 5).map(w => w.en).join(', ') + (no.length > 5 ? ' …' : '') + '\n원본(캡처·파일)과 견줘서 외울 단어 칸에서 고쳐 주세요.'); } });
