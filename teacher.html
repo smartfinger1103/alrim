@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261207-3">
+<meta name="build" content="20261209-1">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -765,7 +765,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     <button type="button" data-go="hLs" data-s="숙제&#10;검사" class="big">숙제 검사</button>
     <button type="button" data-go="hRes" data-s="학생&#10;결과" class="big">학생 결과</button>
     <button type="button" data-go="hWt" data-s="단어&#10;테스트" class="primary big">단어 테스트 · 틀린 단어 체크</button>
-    <input type="text" id="navDicQ" placeholder="🔍 단어 검색" autocomplete="off" aria-label="단어 사전 검색" title="영어 단어를 적고 Enter" style="width:100%;min-width:0;padding:7px 6px;font-size:.8rem;border-radius:10px;border:2px solid var(--nv-ac,#3F4FB8);text-align:center">
+    <input type="text" id="navDicQ" placeholder="🔍 단어 검색" autocomplete="off" aria-label="단어 사전 검색" title="영어나 한글 단어를 적고 Enter" style="width:100%;min-width:0;padding:7px 6px;font-size:.8rem;border-radius:10px;border:2px solid var(--nv-ac,#3F4FB8);text-align:center">
     <button type="button" data-go="h2s" data-s="과제적기" class="big main">과제 적기</button>
     <div class="tsubs" role="group" aria-label="과제 적기 항목">
     <button type="button" class="tsub" data-box="fbG" data-s="문법" title="과제 적기 · 문법로 바로 가기">문법</button>
@@ -1230,7 +1230,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       <div class="pv-nav" id="pvNav"><button type="button" id="pvPrev" title="이전 과제">◀</button><b id="pvDate"></b><button type="button" id="pvNext" title="다음 과제">▶</button><button type="button" id="pvToday" class="small">지금</button><button type="button" id="pvCalBtn" class="small">📅 달력</button></div>
       <div class="pv-cal" id="pvCal" hidden></div>
       <div class="pv-words" id="pvWords" hidden></div>
-      <div class="pv-dic" hidden style="display:none"><b class="pv-dic-h">📖 선생님용 단어 사전</b><div class="row"><input type="text" id="dicQ" placeholder="📖 단어 사전 검색 (예: reluctant)" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="primary small" id="dicGo">검색</button></div><div id="dicRes"></div></div>
+      <div class="pv-dic" hidden style="display:none"><b class="pv-dic-h">📖 선생님용 단어 사전</b><div class="row"><input type="text" id="dicQ" placeholder="📖 단어 사전 검색 (영어·한글, 예: reluctant / 망설이는)" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="primary small" id="dicGo">검색</button></div><div id="dicRes"></div></div>
       <div class="canvas-box"><img class="outImg" alt="과제 알림장 미리보기"></div>
       <div class="actions">
         <button class="primary" id="save" type="button">이미지 저장</button>
@@ -5837,6 +5837,13 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   function dicOwn(w) { if (!dicStock) dicBuildStock(); for (const f of dicForms(w)) { const a = dicStock.get(f); if (a) return a; } return null; }
   async function dicAuto(w) {
     const c = dicCache.get(w); if (c) return c;
+    try {   /* 구글 번역이 단어 뜻을 더 정확하게 줘서 먼저 써요 (품사별로 많이 쓰는 뜻 순서) */
+      const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&dt=bd&q=' + encodeURIComponent(w)); const j = await r.json();
+      const main = (j[0] || []).map(x => x && x[0]).filter(Boolean).join('').trim();
+      const alts = []; (j[1] || []).forEach(g => { const det = (g[2] || []).slice().sort((a, b) => (b[3] || 0) - (a[3] || 0)); (det.length ? det.map(d => d[0]) : (g[1] || [])).slice(0, 2).forEach(x => alts.push(x)); });
+      const g = [...new Set([main, ...alts].filter(x => x && /[가-힣]/.test(x)))].slice(0, 4).join(' / ');
+      if (g) { dicCache.set(w, g); return g; }
+    } catch (e) {}
     try {
       const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(w) + '&langpair=en|ko'); const j = await r.json();
       let t = String((j.responseData && j.responseData.translatedText) || '').trim();
@@ -5848,7 +5855,37 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   }
   function dicIpa(w) { if (!IPA) return ''; for (const f of dicForms(w)) if (IPA[f]) return '[' + IPA[f] + ']'; return ''; }
   function dicLoadIpa() { if (!IPAp) IPAp = fetch('data/ipa.json').then(r => r.json()).then(j => { IPA = j; }).catch(() => { IPA = {}; }); return IPAp; }
+  /* 한글로 찾으면 영어 단어를 알려 줘요 (한영) */
+  async function dicAutoKo(k) {
+    const key = 'K:' + k, c = dicCache.get(key); if (c) return c;
+    const clean = (arr) => [...new Set(arr.map(x => String(x || '').toLowerCase().trim()).filter(x => x && /^[a-z][a-z' -]*$/.test(x)))];
+    let out = [];
+    try {
+      const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&dt=bd&q=' + encodeURIComponent(k)); const j = await r.json();
+      const main = (j[0] || []).map(x => x && x[0]).filter(Boolean).join('');
+      const alts = []; (j[1] || []).forEach(g => (g[1] || []).forEach(w => alts.push(w)));
+      out = clean([main, ...alts]);
+    } catch (e) {}
+    if (!out.length) {
+      try {
+        const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(k) + '&langpair=ko|en'); const j = await r.json();
+        out = clean([(j.responseData && j.responseData.translatedText) || '', ...(j.matches || []).map(m => m.translation)]);
+      } catch (e) {}
+    }
+    const res = out.slice(0, 6).join(' / '); if (res) dicCache.set(key, res); return res;
+  }
+  async function dicSearchKo(k) {
+    const box = $('dicRes'); box.textContent = ''; if (!k) return;
+    dicBuildStock();
+    const card = el('div', 'dic-res'); const h = el('h3'); h.append(document.createTextNode(k)); card.append(h);
+    const mine = []; dicStock.forEach((kos, en) => { if (mine.length < 12 && kos.some(x => x === k || x.split(/[\/,;]/).some(y => y.trim() === k))) mine.push(en + ' (' + kos[0] + ')'); });
+    if (mine.length) { const p = el('p'); p.append(el('span', 'dic-tag', '내 단어장'), el('span', 'own', mine.join(' / '))); card.append(p); }
+    const ap = el('p'); ap.append(el('span', 'dic-tag', '자동 번역(참고)'), el('span', 'auto', '찾는 중…')); card.append(ap);
+    box.append(card);
+    const a = await dicAutoKo(k); ap.lastChild.textContent = a || '영어 단어를 찾지 못했어요. 다른 표현으로 적어 보세요.';
+  }
   async function dicSearch(q) {
+    if (/[가-힣]/.test(String(q || ''))) return dicSearchKo(String(q).replace(/[^가-힣 ]/g, ' ').replace(/\s+/g, ' ').trim());
     q = String(q || '').toLowerCase().replace(/[^a-z' -]/g, '').trim(); const box = $('dicRes'); box.textContent = '';
     if (!q) return;
     await dicLoadIpa(); dicBuildStock();
@@ -5985,7 +6022,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if ($('navDicQ')) { const nq = $('navDicQ'); let pop = null;
       /* 오른쪽 아래에 떠 있는 단어 검색 */
       const fw = el('div'); fw.id = 'dicFloat'; fw.style.cssText = 'position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:69;width:250px;max-width:calc(100vw - 32px);background:var(--panel);border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.22)';
-      nq.style.cssText = 'width:100%;min-width:0;padding:11px 16px;font-size:.95rem;border-radius:999px;border:2px solid var(--nv-ac,#3F4FB8);background:var(--panel);color:var(--ink)'; nq.placeholder = '📖 선생님용 단어 사전 (Enter)';
+      nq.style.cssText = 'width:100%;min-width:0;padding:11px 16px;font-size:.95rem;border-radius:999px;border:2px solid var(--nv-ac,#3F4FB8);background:var(--panel);color:var(--ink)'; nq.placeholder = '📖 단어 사전 (영어·한글, Enter)';
       fw.append(nq); document.body.append(fw);
       const place = () => { fw.style.bottom = (innerWidth <= 560 ? 'calc(96px + env(safe-area-inset-bottom))' : 'calc(16px + env(safe-area-inset-bottom))'); fw.style.display = state.mode === 'teacher' ? '' : 'none'; }; place(); addEventListener('resize', place); setInterval(place, 1500);
       const closePop = () => { if (pop) { pop.remove(); pop = null; } };
@@ -6309,7 +6346,7 @@ html.simple #stuTabs .gtab[aria-selected="true"] { color: #7A4FB8 !important; bo
   var fd = $('fDate'), dl = document.createElement('label'); dl.className = 'sbdate'; dl.textContent = '수업 날짜 ';
   if (fd) { var lab = fd.closest('label'); dl.appendChild(fd); if (lab) lab.style.display = 'none'; } r1.appendChild(dl);
   var msg = document.createElement('span'); msg.style.cssText = 'position:absolute;right:12px;top:100%;margin-top:4px;font-size:.82rem;background:#1D2A26;color:#fff;padding:4px 10px;border-radius:8px;z-index:5;pointer-events:none'; r1.appendChild(msg);
-  { var nq = $('navDicQ'); if (nq) { nq.style.cssText = 'flex:1 1 160px;min-width:120px;max-width:300px;padding:7px 12px;font-size:.92rem;border-radius:8px;border:1px solid #DAD8CF;background:#fff;color:#1D2A26'; nq.placeholder = '📖 단어 사전 (Enter)'; r1.appendChild(nq); } }
+  { var nq = $('navDicQ'); if (nq) { nq.style.cssText = 'flex:1 1 160px;min-width:120px;max-width:300px;padding:7px 12px;font-size:.92rem;border-radius:8px;border:1px solid #DAD8CF;background:#fff;color:#1D2A26'; nq.placeholder = '📖 단어 사전 (영어·한글)'; r1.appendChild(nq); } }
   var go = document.createElement('div'); go.className = 'sbgo'; r1.appendChild(go);
   var pv = document.createElement('button'); pv.type = 'button'; pv.className = 'sbtn'; pv.textContent = '👀 미리보기'; pv.title = '올리기 전 지금 적은 과제가 학생에게 어떻게 보이는지 봐요'; pv.title = '학생 링크를 새 창으로 열어 학생이 보는 화면 그대로 봐요 (올린 뒤 내용)'; pv.onclick = function () { var nm = (document.querySelector('#stuTabs .stab[aria-selected=true]') || {}).dataset; var slug = nm && nm.stu; window.open((slug ? slug : 'gyumin') + '.html?tv=1&v=' + Date.now(), '_blank'); }; go.appendChild(pv);
   var vb = document.createElement('button'); vb.type = 'button'; vb.className = 'sbtn'; vb.textContent = '🔎 검증'; go.appendChild(vb);
