@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261209-5">
+<meta name="build" content="20261209-6">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -3775,7 +3775,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             act.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none';
             L0.sets.forEach(st => { const dn = d || lsDoneSet(it).includes(st.test); const b2 = el('button', 'nb-btn' + (dn ? ' ghost' : ''), st.test + '회 ' + (dn ? '다시 듣기' : '풀기')); b2.type = 'button'; b2.onclick = () => openListening(it, st.test); act.append(b2); });
           } else {
-            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '듣기 풀기')); lb.type = 'button';
+            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
             lb.onclick = () => openListening(it); act.append(lb);
           }
         } else {
@@ -6180,7 +6180,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
 
 })();
 </script>
-<script src="github-sync.js?v=20261209-5"></script><script src="suneung.js?v=20261209-2"></script><nav id="mBar" aria-label="빠른 메뉴">
+<script src="github-sync.js?v=20261209-6"></script><script src="suneung.js?v=20261209-2"></script><nav id="mBar" aria-label="빠른 메뉴">
   <button type="button" data-mgo="hWt">📝<span>단어테스트</span></button>
   <button type="button" data-mgo="h2s" class="main">✏️<span>과제적기</span></button>
   <button type="button" data-mbottom>📒<span>알림장보기</span></button>
