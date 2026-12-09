@@ -275,8 +275,10 @@ function lOpen(unit, only, today) { if (!window.alrimListen) return; lCtx = { un
   window.alrimListen(only ? { id: 'sn-lr-' + today, subject: '듣기', task: '틀린 문제 다시 듣기', listen: { sets: [{ test: unit, only }] } } : { id: 'sn-l-' + today, subject: '듣기', task: '듣기 ' + unit + '회', listen: { test: unit } }); }
 window.addEventListener('alrim:rddone', e => { if (!me || !e.detail || !e.detail.log || !e.detail.log.length) return; LS.read.push({ d: ymd(), log: e.detail.log.map(x => ({ s: x.s, ok: x.ok, why: x.why, lab: x.lab })) }); LS.read = LS.read.slice(-200); save(); render(); });
 window.addEventListener('alrim:lsdone', e => { if (!lCtx || !me) return; const d = e.detail || {};
-  if (lCtx.only) { const x = LS.ldone[lCtx.today]; if (x) x.retry = (d.total - d.wrong.length) + '/' + d.total; }
-  else LS.ldone[lCtx.today] = { unit: lCtx.unit, total: d.total, wrong: (d.wrong || []).map(w => w.n), retry: '' };
+  /* 틀린 문제를 모두 맞힐 때까지 다시 풀어야 '다시 풀었어요'로 처리해요 */
+  if (d.loop) { const x = LS.ldone[lCtx.today]; if (x) x.retry = '모두 맞힘'; save(); lCtx = null; setTimeout(render, 300); return; }
+  if (lCtx.only) { const x = LS.ldone[lCtx.today]; if (!(d.wrong || []).length) { if (x) x.retry = (d.total - d.wrong.length) + '/' + d.total; } else { save(); return; } }
+  else { LS.ldone[lCtx.today] = { unit: lCtx.unit, total: d.total, wrong: (d.wrong || []).map(w => w.n), retry: '' }; if ((d.wrong || []).length) { save(); setTimeout(render, 300); return; } }
   save(); lCtx = null; setTimeout(render, 300); });
 
 function sec(title) { const d = el('details', 'border-top:1px solid var(--line,#ddd);padding:10px 0 2px;scroll-margin-top:64px'); d.dataset.sec = title; d.open = LS['open:' + title] !== false; const sm = el('summary', 'cursor:pointer;font-weight:700;font-size:1.02rem', title); d.append(sm); d.addEventListener('toggle', () => { LS['open:' + title] = d.open; save(); }); const body = el('div', 'display:flex;flex-direction:column;gap:8px;padding:8px 0'); d.append(body); return [d, body]; }
