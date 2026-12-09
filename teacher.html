@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261209-2">
+<meta name="build" content="20261209-3">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -4749,7 +4749,12 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       try {
         /* 대상: 지금 과제 적기에 고른 날짜의 과제 + 아직 저장 안 된(새로 넣거나 고친) 과제만 */
         let remote = null, remoteErr = false;
-        try { const r = await fetch(REPO + 'data/homework.json?ref=main&t=' + Date.now(), { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw' } }); if (!r.ok) throw 0; remote = await r.json(); } catch (e) { remoteErr = true; }
+        try {   /* GitHub 조회 한도(시간당 60번)에 걸리면 저장 권한으로 다시 읽고, 그래도 안 되면 게시된 사본으로 읽어요 */
+          const tk = ((document.getElementById('githubToken') || {}).value || '').trim(), hh = { Accept: 'application/vnd.github.raw' }; if (tk) hh.Authorization = 'Bearer ' + tk;
+          let r = await fetch(REPO + 'data/homework.json?ref=main&t=' + Date.now(), { cache: 'no-store', headers: hh });
+          if (!r.ok && tk) r = await fetch(REPO + 'data/homework.json?ref=main&t=' + Date.now(), { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw' } });
+          if (!r.ok) r = await fetch(new URL('data/homework.json', location.href).href + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!r.ok) throw 0; remote = await r.json(); } catch (e) { remoteErr = true; }
         const unsaved = new Set();
         if (remote) for (const [id, nm] of Object.entries(RO)) { let rd = null; try { rd = JSON.parse(((remote.students || {})[id] || {}).data); } catch (e) {} if (!rd) continue;
           const rm = new Map((rd.entries || []).map(e => [e.id, e])); D.entries.filter(e => !e.who || e.who === nm).forEach(e => { if (!rm.has(e.id) || sig(rm.get(e.id)) !== sig(e)) unsaved.add(e.id); }); }
@@ -4773,7 +4778,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         if (!bad && recent.length) line('ok', '과제 ' + recent.length + '개 중 단어·발음·듣기·시험·문장 과제 ' + inter.length + '개를 돌려 봤어요. 문제 없어요.');
         /* 2. 저장본 대조 */
         head('② 저장본과 대조 (저장하면 무엇이 올라가는지)');
-        if (remoteErr) L('err', '저장본을 불러오지 못했어요.', '인터넷 연결을 확인하고 다시 눌러 주세요.');
+        if (remoteErr) L('warn', '저장본을 불러오지 못해서 비교는 건너뛰었어요.', '올리는 데는 문제 없어요. 올린 뒤 위 노란 띠에서 저장 시각을 확인해 주세요.');
         if (remote) for (const [id, nm] of Object.entries(RO)) {
           const st = (remote.students || {})[id]; if (!st) { L('err', nm + ': 저장본에 학생이 없어요.', '"💾 ' + nm + '만 저장"을 눌러 주세요.'); continue; }
           let rd; try { rd = JSON.parse(st.data); } catch (e) { L('err', nm + ': 저장본을 읽지 못했어요.'); continue; }
@@ -6466,7 +6471,11 @@ html.simple #stuTabs .gtab[aria-selected="true"] { color: #7A4FB8 !important; bo
   vb.onclick = function () { verify(); };
   ub.onclick = function () { verify(function (err) {
     if (err) { msg.textContent = '❌ 오류 ' + err + '개가 있어서 올리지 않았어요. 고친 뒤 다시 눌러 주세요.'; return; }
-    var r = row(); var u = r && r.querySelectorAll('button')[1]; if (u) { u.click(); msg.textContent = '⬆️ 올리는 중… (검증 통과)'; } }); };
+    var r = row(); var u = r && r.querySelectorAll('button')[1], sid = ({ '김규민': 'gyumin', '조수아': 'sua', '유혜나': 'hyena' })[r && r.dataset.who];
+    /* 올린 결과를 이 화면에서 바로 알려 줘요 (실패 이유는 ❌로 남아요) */
+    if (sid && window.alrimSaveOne) { msg.textContent = '⬆️ 올리는 중… (검증 통과)';
+      Promise.resolve(window.alrimSaveOne(sid)).then(function (tx) { msg.textContent = /^✅/.test(tx || '') ? '✅ 올렸어요 · 학생 화면에는 몇 분 안에 나와요' : '❌ 올리지 못했어요: ' + (tx || '저장 연결을 확인해 주세요'); }, function () { msg.textContent = '❌ 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; }); }
+    else if (u) { u.click(); msg.textContent = '⬆️ 올리는 중… (검증 통과)'; } }); };
 })();
 </script>
 <script>/* ?guide=1 링크: 숨겨 둔 Teacher's Guide(지문 해설) 칸만 이 링크로 열어서 보여줘요. 평소 화면은 그대로예요 */
