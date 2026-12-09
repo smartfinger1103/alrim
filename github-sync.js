@@ -126,11 +126,37 @@ async function loadRemote(force){
 }
 loadRemote(false).catch(e=>{status.textContent=e.message; barTx.textContent='⚠ 저장소 과제를 불러오지 못했어요: '+e.message;});
 barBt.onclick=()=>{ if(dirty && !confirm('아직 올리지 않은 수정이 있으면 사라져요. 저장소 내용으로 다시 불러올까요?')) return; barBt.disabled=true; barTx.textContent='불러오는 중…'; loadRemote(true).catch(e=>{barTx.textContent='⚠ 불러오지 못했어요: '+e.message;}).finally(()=>{barBt.disabled=false;}); };
+
+/* 저장 권한(열쇠) 점검: 이 브라우저에 권한이 없거나 만료됐으면 화면 맨 위에 빨간 띠로 알려요. 과제를 쓰기 전에 먼저 알 수 있어요 */
+const tkBar=document.createElement('div'); tkBar.id='tkBar'; tkBar.hidden=true;
+tkBar.style.cssText='position:sticky;top:0;z-index:100000;padding:12px 14px;background:#c62828;color:#fff;font-weight:700;font-size:15px;line-height:1.5;display:flex;flex-wrap:wrap;gap:8px;align-items:center';
+const tkTx=document.createElement('span'), tkIn=document.createElement('input'), tkBt=document.createElement('button');
+tkIn.type='password'; tkIn.placeholder='여기에 GitHub 저장 권한(토큰)을 붙여넣기'; tkIn.style.cssText='flex:1 1 260px;min-width:200px;padding:8px 10px;border-radius:8px;border:0;font-size:14px';
+tkBt.type='button'; tkBt.textContent='연결하기'; tkBt.style.cssText='padding:8px 16px;border-radius:8px;border:0;background:#fff;color:#c62828;font-weight:800;cursor:pointer';
+tkBar.append(tkTx,tkIn,tkBt); document.body.prepend(tkBar);
+let tkChecking=false;
+async function checkToken(){
+  if(tkChecking) return; tkChecking=true;
+  try{
+    const t=tokenInput.value.trim();
+    if(!t){ tkTx.textContent='⚠ 이 컴퓨터는 아직 학생 화면에 올릴 수 있는 권한이 없어요. 지금 과제를 써도 학생에게 가지 않아요. (과제는 이 컴퓨터에만 남아요)'; tkBar.hidden=false; return; }
+    const r=await fetch('https://api.github.com/repos/smartfinger1103/alrim',{cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+t}});
+    if(r.status===401||r.status===403||r.status===404){ tkTx.textContent='⚠ 저장 권한이 만료되었거나 맞지 않아요. 새 권한을 붙여넣어 주세요. 그전에는 학생 화면에 올라가지 않아요.'; tkBar.hidden=false; return; }
+    if(r.ok){ const j=await r.json(); if(j.permissions && j.permissions.push===false){ tkTx.textContent='⚠ 이 권한은 읽기만 돼요. 저장소(alrim) 내용 쓰기 권한이 있는 새 권한이 필요해요.'; tkBar.hidden=false; return; } }
+    tkBar.hidden=true;
+  }catch(_){ /* 인터넷 문제면 띠를 바꾸지 않아요 */ }
+  finally{ tkChecking=false; }
+}
+tkBt.onclick=()=>{ const v=tkIn.value.trim(); if(!v) return; tokenInput.value=v; rememberToken(); tkIn.value=''; tkTx.textContent='확인하는 중…'; checkToken(); };
+tkIn.addEventListener('keydown',e=>{ if(e.key==='Enter') tkBt.click(); });
+tokenInput.addEventListener('input',()=>{ setTimeout(checkToken,300); });
+checkToken(); setInterval(checkToken,10*60*1000);
+window.addEventListener('focus',checkToken);
 async function save(only){
   if(saving)return;
   if(!ready){status.textContent='아직 과제를 불러오지 못했어요. 새로고침해 주세요.';return;}
   const token=document.getElementById('githubToken').value.trim();
-  if(!token){status.textContent='처음 한 번 GitHub 저장 권한을 만들어 위 입력란에 넣어 주세요.';document.getElementById('githubToken').focus();return;}
+  if(!token){status.textContent='처음 한 번 GitHub 저장 권한을 만들어 위 입력란에 넣어 주세요.';document.getElementById('githubToken').focus();checkToken();return;}
   const snap=app.snapshot(), d=JSON.parse(snap.data), words=JSON.parse(snap.words||'{}'), students={};
   for(const [id,name] of Object.entries(roster)){
     if(!d.students.some(x=>x.name===name)){status.textContent=name+' 학생이 목록에 없어요. 학생을 복원한 후 저장해 주세요.';return;}
@@ -152,6 +178,7 @@ async function save(only){
     const response=await fetch(endpoint,{method:'PUT',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:'교사 앱에서 '+label+' 업데이트',content:encode({version:1,students:out}),sha,branch:'main'})});
     if(!response.ok) {
       if(response.status===409||response.status===422)throw new Error('다른 곳에서 과제가 바뀌었어요. 작성 내용을 복사해 둔 뒤 새로고침하고 다시 저장해 주세요.');
+      if(response.status===401||response.status===403){checkToken();}
       if(response.status===401||response.status===403)throw new Error('GitHub 권한을 확인해 주세요. alrim 저장소의 Contents 읽기·쓰기 권한이 필요해요.');
       throw new Error('저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
     }
