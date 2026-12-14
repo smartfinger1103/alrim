@@ -1,11 +1,11 @@
 <!doctype html><html><head>
-<meta name="build" content="20261214-2">
+<meta name="build" content="20261214-3">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
-fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="20261214-2"]*)">/);
-if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setItem('rl'+x[1],'1');location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)}}).catch(function(){});/* 화면을 켜 둔 동안에도 5분마다 새 버전 확인 → 위쪽에 새로고침 버튼 */setInterval(function(){if(document.hidden)return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="20261214-2"]*)">/);if(!x||x[1]===m.content||document.getElementById('newVerBar'))return;var b=document.createElement('button');b.id='newVerBar';b.type='button';b.textContent='🔄 새 버전이 나왔어요. 눌러서 새로고침 (쓰던 내용은 먼저 저장하세요)';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;border:0;background:#E8590C;color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';b.onclick=function(){location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})},300000)}catch(e){}})();</script>
+fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="([^"]*)">/);
+if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setItem('rl'+x[1],'1');location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)}}).catch(function(){});/* 화면을 켜 둔 동안에도 5분마다 새 버전 확인 → 위쪽에 새로고침 버튼 */setInterval(function(){if(document.hidden)return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="([^"]*)">/);if(!x||x[1]===m.content||document.getElementById('newVerBar'))return;var b=document.createElement('button');b.id='newVerBar';b.type='button';b.textContent='🔄 새 버전이 나왔어요. 눌러서 새로고침 (쓰던 내용은 먼저 저장하세요)';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;border:0;background:#E8590C;color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';b.onclick=function(){location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})},300000)}catch(e){}})();</script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}.nb-carry { display: block; color: #B0570B; font-weight: 600; }
 .hwc-st .carry { border-color: #E3A15C; color: #B0570B; } .hwc-st .carry.on { background: #FFF1E0; font-weight: 700; }
 .wtime { margin: 6px 0 10px; padding: 10px 14px; border-radius: 12px; background: #FFF6E5; border: 1px solid #F3D9A4; color: #6B4A12; font-size: 0.92rem; line-height: 1.5; }
@@ -1145,13 +1145,18 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
 
       <section class="step" aria-labelledby="hDic" hidden style="display:none">
         <h2 id="hDic">Teacher's Guide · 지문 해설 · 단어 사전</h2>
-        <p class="hint">단어를 검색하면 발음기호와 뜻이 나와요. 독해 지문을 <b>캡처해서 붙여넣으면</b> 바로 교사용 해설(단어 뜻·발음)이 아래에 만들어져요. 노란색 단어는 내 단어장에 있는 단어예요.</p>
+        <p class="hint">단어를 검색하면 발음기호와 뜻이 나와요. 독해 지문을 <b>캡처해서 붙여넣으면</b> 바로 교사용 해설(단어 뜻·발음)이 아래에 만들어지고, <b>문제가 함께 있으면 정답과 근거</b>까지 찾아 줘요. 노란색 단어는 내 단어장에 있는 단어예요.</p>
         <label class="lab" style="margin-top:12px">독해 지문
           <div class="capzone" id="dicCap" tabindex="0" style="min-height:70px"><b>지문 캡처를 여기에 붙여넣기 (Ctrl+V)</b><br><span class="hint">캡처(Win+Shift+S) 후 이 칸을 누르고 Ctrl+V. 아래 칸에 글을 직접 붙여넣어도 돼요.</span></div>
           <textarea id="dicText" rows="6" placeholder="지문 영어 글을 붙여넣으세요"></textarea>
         </label>
         <div class="row"><button type="button" class="primary" id="dicMake">교사용 해설 만들기</button><button type="button" class="small" id="dicCopy">단어표 복사</button></div>
         <div class="msg" id="dicMsg" role="status"></div>
+        <div id="dicAnsBox" hidden style="margin:12px 0;padding:14px 16px;border:1.5px solid #E2C044;border-radius:12px;background:#FFFBEA">
+          <div class="row" style="align-items:center;margin:0 0 6px"><b style="font-size:1.05rem">📝 문제 정답</b><button type="button" class="small primary" id="dicAnsGo">정답 찾기</button><button type="button" class="small" id="dicAnsCopy" title="API 키 없이: 요청문을 복사해 Claude 채팅에 붙여넣어요">📋 요청문 복사</button></div>
+          <div class="msg" id="dicAnsMsg" role="status"></div>
+          <div id="dicAns" style="white-space:pre-wrap;line-height:1.7;font-size:1rem"></div>
+        </div>
         <div id="dicOut"></div>
       </section>
 
@@ -5946,6 +5951,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   async function dicMake() {
     const text = $('dicText').value.replace(/\r/g, '').trim(), out = $('dicOut'), msg = $('dicMsg'); out.textContent = '';
     if (!text) { msg.textContent = '지문을 붙여넣어 주세요.'; return; }
+    if (dicImgs.length || dicHasQ(text)) dicAnswers(); else { $('dicAnsBox').hidden = false; $('dicAnsMsg').textContent = '지문에서 문제를 찾지 못했어요. 문제가 있으면 "정답 찾기"를 눌러 주세요.'; $('dicAns').textContent = ''; }
     await dicLoadIpa(); dicBuildStock();
     const pass = el('div', 'dic-pass');
     const seen = new Map(), order = [], rts = new Map(), sents = [];
@@ -6032,7 +6038,50 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (!rows) { $('dicMsg').textContent = '먼저 해설을 만들어 주세요.'; return; }
     (navigator.clipboard ? navigator.clipboard.writeText(rows) : Promise.reject()).then(() => { $('dicMsg').textContent = '단어표를 복사했어요. 단어 입력 칸에 붙여넣으면 돼요.'; }, () => { $('dicMsg').textContent = '복사하지 못했어요.'; });
   }
+  /* ---------- 독해 문제 정답 찾기: 붙여넣은 캡처(그림 그대로)와 지문 글을 AI에게 보내 문제마다 정답과 근거를 받아요 ---------- */
+  let dicImgs = [];
+  const dicHasQ = (t) => /[①②③④⑤]|\b[1-5]\)|\(\s*[A-E]\s*\)|다음 글|윗글|빈칸|가장 적절한|일치하지|어법|밑줄|\?\s*$/m.test(t || '');
+  function dicAnsPrompt(text, n) {
+    return `당신은 한국 중·고등학교 영어 선생님을 돕는 조교예요. ${n ? '첨부한 캡처 ' + n + '장' : '아래 글'}에 있는 영어 독해 문제를 모두 풀어 주세요.
+${text ? '참고용 글이에요 (캡처가 있으면 캡처를 우선으로 보세요. 캡처에서 읽은 글은 한글이 빠졌을 수 있어요):\n<<<\n' + text.slice(0, 12000) + '\n>>>\n' : ''}
+문제마다 아래 형식으로, 한국어로 짧게 답해 주세요.
+[문제 번호] 정답: ③ (보기 기호나 답 그대로)
+근거: 지문에서 답의 근거가 되는 영어 문장(짧게)과 왜 정답인지 한두 줄
+오답 함정: 학생이 고르기 쉬운 오답과 이유 한 줄 (있을 때만)
+
+서술형·빈칸 채우기는 모범 답안을 적어 주세요. 확실하지 않은 문제는 "확인 필요"라고 적고 이유를 말해 주세요.
+문제가 보이지 않고 지문만 있으면 "문제가 없어요"라고만 답해 주세요. 머리말이나 맺음말 없이 문제별 답만 써 주세요.`;
+  }
+  async function dicImgB64(blob) {
+    const bmp = await createImageBitmap(blob), sc = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+  }
+  let dicAnsBusy = false;
+  async function dicAnswers() {
+    const box = $('dicAnsBox'), m = $('dicAnsMsg'), out = $('dicAns'), text = $('dicText').value.trim();
+    box.hidden = false; if (!text && !dicImgs.length) { m.textContent = '먼저 독해 문제 캡처를 붙여넣거나 글을 넣어 주세요.'; return; }
+    if (dicAnsBusy) return;
+    const key = aiKey();
+    if (!key) { m.textContent = 'AI 연결(API 키)이 없어서 자동으로 풀지 못했어요. "📋 요청문 복사"를 눌러 Claude 채팅에 붙여넣으면 정답을 받을 수 있어요' + (dicImgs.length ? ' (캡처도 채팅에 같이 붙여넣어 주세요)' : '') + '. API 키는 "시험 만들기 → AI 연결 설정"에 넣어요.'; return; }
+    dicAnsBusy = true; m.textContent = '정답을 찾는 중이에요… (문제가 많으면 30초쯤 걸려요)'; out.textContent = ''; $('dicAnsGo').disabled = true;
+    try {
+      const content = [];
+      for (const b of dicImgs.slice(0, 8)) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await dicImgB64(b) } });
+      content.push({ type: 'text', text: dicAnsPrompt(text, Math.min(dicImgs.length, 8)) });
+      const model = (localStorage.getItem(AIM) || 'claude-opus-5-5');
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: 6000, messages: [{ role: 'user', content }] }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(r.status === 401 ? 'API 키가 맞지 않아요. AI 연결 설정을 확인해 주세요.' : r.status === 429 ? 'AI 사용량이 잠시 몰렸어요. 조금 뒤 "정답 찾기"를 다시 눌러 주세요.' : 'AI 오류: ' + ((j.error && j.error.message) || r.status));
+      const ans = (j.content || []).map(c => c.text || '').join('').trim();
+      out.textContent = ans || '답을 받지 못했어요.';
+      m.textContent = /문제가 없어요/.test(ans) && ans.length < 40 ? '이 지문에는 문제가 보이지 않아요.' : '✅ 정답을 찾았어요. AI 풀이라 틀릴 수 있으니 수업 전에 답지와 한 번 맞춰 보세요.';
+    } catch (e) { m.textContent = '❌ 정답을 찾지 못했어요: ' + (e.message || e); }
+    finally { dicAnsBusy = false; $('dicAnsGo').disabled = false; }
+  }
   async function dicOcr(blob) {
+    if (!$('dicText').value.trim()) dicImgs = []; dicImgs.push(blob);
     const msg = $('dicMsg'); msg.textContent = '지문을 읽는 중… (처음엔 도구를 내려받느라 몇 초 걸려요)';
     try {
       await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
@@ -6072,6 +6121,11 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       document.addEventListener('mousedown', e => { if (pop && !pop.contains(e.target) && e.target !== nq) closePop(); }); }
     $('dicQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dicSearch($('dicQ').value); } });
     $('dicMake').onclick = dicMake; $('dicCopy').onclick = dicCopy;
+    $('dicAnsGo').onclick = () => dicAnswers();
+    $('dicAnsCopy').onclick = async () => { const t = $('dicText').value.trim(), m = $('dicAnsMsg'); if (!t && !dicImgs.length) { m.textContent = '먼저 지문과 문제를 넣어 주세요.'; return; }
+      let ok = false; try { await navigator.clipboard.writeText(dicAnsPrompt(t, dicImgs.length)); ok = true; } catch (e) {}
+      m.textContent = ok ? '요청문을 복사했어요. Claude 채팅(claude.ai)에 붙여넣고' + (dicImgs.length ? ' 캡처도 함께 붙여넣어' : '') + ' 보내면 정답이 나와요.' : '복사하지 못했어요. 다시 눌러 주세요.'; };
+    $('dicText').addEventListener('input', () => { if (!$('dicText').value.trim()) { dicImgs = []; $('dicAnsBox').hidden = true; $('dicAns').textContent = ''; } });
     const zone = $('dicCap');
     const pick = (dt) => [...(dt.files || [])].filter(f => /^image\//.test(f.type));
     zone.addEventListener('paste', e => { const fs = pick(e.clipboardData || {}); if (fs.length) { e.preventDefault(); fs.forEach(f => dicOcr(f)); } });
@@ -6240,7 +6294,7 @@ var sx=null;pic.addEventListener('touchstart',function(e){if(e.touches.length===
 pic.addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60)show(i+(dx<0?1:-1))},{passive:true});
 document.addEventListener('keydown',function(e){if(ov.style.display!=='flex')return;if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1);if(e.key==='Escape')ov.style.display='none';});})();</script>
 <script>/* 새 버전이 올라오면 위에 알려 줘요 (브라우저에 남은 예전 화면 방지) */
-(function(){var me=(document.querySelector('meta[name="build"]')||{}).content||'';function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="20261214-2"]*)"/);if(!m||m[1]===me||document.getElementById('newVer'))return;var b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';b.textContent='🔄 새 버전이 있어요 · 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})}setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
+(function(){var me=(document.querySelector('meta[name="build"]')||{}).content||'';function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="([^"]*)"/);if(!m||m[1]===me||document.getElementById('newVer'))return;var b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';b.textContent='🔄 새 버전이 있어요 · 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})}setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
 <style id="simpleCss">
 html.simple header.top, html.simple .tnav, html.simple .tnav-float, html.simple aside.preview, html.simple .gsplit, html.simple #importBox, html.simple #cycleBox,
 html.simple #fLesson, html.simple #stuNow, html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #h2sec:not(.editing-on) #fAdd { display: none !important; }
