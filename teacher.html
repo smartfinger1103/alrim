@@ -1,11 +1,11 @@
 <!doctype html><html><head>
-<meta name="build" content="20261214-1">
+<meta name="build" content="20261214-2">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
-fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="([^"]*)">/);
-if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setItem('rl'+x[1],'1');location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)}}).catch(function(){});/* 화면을 켜 둔 동안에도 5분마다 새 버전 확인 → 위쪽에 새로고침 버튼 */setInterval(function(){if(document.hidden)return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="([^"]*)">/);if(!x||x[1]===m.content||document.getElementById('newVerBar'))return;var b=document.createElement('button');b.id='newVerBar';b.type='button';b.textContent='🔄 새 버전이 나왔어요. 눌러서 새로고침 (쓰던 내용은 먼저 저장하세요)';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;border:0;background:#E8590C;color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';b.onclick=function(){location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})},300000)}catch(e){}})();</script>
+fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="20261214-2"]*)">/);
+if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setItem('rl'+x[1],'1');location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)}}).catch(function(){});/* 화면을 켜 둔 동안에도 5분마다 새 버전 확인 → 위쪽에 새로고침 버튼 */setInterval(function(){if(document.hidden)return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="20261214-2"]*)">/);if(!x||x[1]===m.content||document.getElementById('newVerBar'))return;var b=document.createElement('button');b.id='newVerBar';b.type='button';b.textContent='🔄 새 버전이 나왔어요. 눌러서 새로고침 (쓰던 내용은 먼저 저장하세요)';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;border:0;background:#E8590C;color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer';b.onclick=function(){location.replace(location.pathname+location.search+'?nc='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})},300000)}catch(e){}})();</script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}.nb-carry { display: block; color: #B0570B; font-weight: 600; }
 .hwc-st .carry { border-color: #E3A15C; color: #B0570B; } .hwc-st .carry.on { background: #FFF1E0; font-weight: 700; }
 .wtime { margin: 6px 0 10px; padding: 10px 14px; border-radius: 12px; background: #FFF6E5; border: 1px solid #F3D9A4; color: #6B4A12; font-size: 0.92rem; line-height: 1.5; }
@@ -2438,6 +2438,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
 .ls-wrong{display:grid;gap:4px}.ls-wrong div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#DCE3DE)}`;
     document.head.append(st);
   }
+  /* 회차마다 아직 못 맞힌 문제 번호를 기억해요. 다시 열면 그 문제만 나와요 (정답은 보여 주지 않아요) */
+  function lsPend(it, t) { try { return JSON.parse(store.get('lsloop:' + it.id + ':' + t) || 'null'); } catch (e) { return null; } }
+  function lsPendSet(it, t, v) { store.set('lsloop:' + it.id + ':' + t, v && v.wrong && v.wrong.length ? JSON.stringify(v) : ''); }
   function lsDoneSet(it) { try { return JSON.parse(store.get('lsdone:' + it.id) || '[]'); } catch (e) { return []; } }
   function lsMarkDone(it, ts) {
     const s = new Set(lsDoneSet(it)); ts.forEach(t => s.add(t)); store.set('lsdone:' + it.id, JSON.stringify([...s]));
@@ -2768,7 +2771,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const onKey = (ev) => { if (ev.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
     const items = [];   // 풀 문제들: { test, n, ans }
-    if (book) L.sets.forEach(st => { const key = (book.keys || {})[String(st.test)]; if (!key) return; (st.only && st.only.length ? st.only : key.map((_, i) => i + 1)).forEach(n => items.push({ test: st.test, n, ans: key[n - 1] })); });
+    let looping = false, round = 0;
+    if (book) L.sets.forEach(st => { const key = (book.keys || {})[String(st.test)]; if (!key) return; const pd = lsPend(it, st.test);
+      if (pd && pd.wrong && pd.wrong.length) { looping = true; round = Math.max(round, (pd.round || 0) + 1); pd.wrong.forEach(n => { if (key[n - 1]) items.push({ test: st.test, n, ans: key[n - 1] }); }); return; }
+      (st.only && st.only.length ? st.only : key.map((_, i) => i + 1)).forEach(n => items.push({ test: st.test, n, ans: key[n - 1] })); });
     if (!items.length) {
       box.innerHTML = `<h2>듣기</h2><p>이 회차의 정답표가 아직 없어요. 선생님께 알려 주세요.</p><button class="ls-btn primary" id="lsX">닫기</button>`;
       box.querySelector('#lsX').onclick = close; return;
@@ -2778,7 +2784,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const pick = {}; let idx = 0, mode = 'start', playing = false, plays = 0, speed = +store.get('ls:speed') || 1, sent = 'no';
     const SK = 'lsprog:' + it.id + (onlyTest ? ':' + onlyTest : ''); let saved = null; try { saved = JSON.parse(store.get(SK) || 'null'); } catch (e) {}
     if (saved && !(saved.pick && Object.keys(saved.pick).length)) saved = null;
-    let looping = false, round = 0; const ALLN = items.length;   /* 틀린 문제 다시 풀기 중에는 진행 저장을 하지 않아요 */
+    if (looping) saved = null; const ALLN = items.length;   /* 틀린 문제 다시 풀기 중에는 진행 저장을 하지 않아요 */
     const saveP = () => { if (!looping) store.set(SK, JSON.stringify({ pick, idx })); };
     if (![1, 1.2, 1.5].includes(speed)) speed = 1;
     const C = ['①', '②', '③', '④', '⑤'];
@@ -2821,9 +2827,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       const title = looping ? '틀린 문제 다시 풀기 · ' + round + '번째' : L.retake ? '틀린 문제 다시 듣기' : '듣기 ' + [...new Set(items.map(x => x.test))].join('·') + '회';
       const head = `<div class="ls-top"><h2>${title}</h2><button class="ls-btn" id="lsX">닫기</button></div>`;
       if (mode === 'start') {
-        box.innerHTML = head + `<p>${items.length}문제 · 한 문제씩 듣고 답을 골라요. 문제지(책)를 옆에 두세요.</p>
+        box.innerHTML = head + (looping ? `<p><b>지난번에 틀린 ${items.length}문제</b>만 다시 풀어요. 맞힌 문제는 나오지 않아요.</p><p>정답은 알려 주지 않아요. 다시 듣고 골라 보세요. 모두 맞힐 때까지 틀린 문제만 계속 나와요.</p><button class="ls-btn primary" id="lsGo">틀린 문제 다시 풀기 시작</button>` : '') + (looping ? '' : `<p>${items.length}문제 · 한 문제씩 듣고 답을 골라요. 문제지(책)를 옆에 두세요.</p>
           <p>다음 문제로 넘어가면 소리가 자동으로 나와요. 멈추기, 속도(1 · 1.2 · 1.5배), 다시 듣기도 할 수 있어요.</p>
-          ${saved ? `<button class="ls-btn primary" id="lsResume">이어서 풀기 (${Object.keys(saved.pick).length}/${items.length}문제 푼 상태)</button>` : ''}<button class="ls-btn${saved ? '' : ' primary'}" id="lsGo">${saved ? '처음부터 다시 시작' : lab(items[0]) + '부터 시작하기'}</button>`;
+          ${saved ? `<button class="ls-btn primary" id="lsResume">이어서 풀기 (${Object.keys(saved.pick).length}/${items.length}문제 푼 상태)</button>` : ''}<button class="ls-btn${saved ? '' : ' primary'}" id="lsGo">${saved ? '처음부터 다시 시작' : lab(items[0]) + '부터 시작하기'}</button>`);
         Q('#lsGo').onclick = () => { Object.keys(pick).forEach(k => delete pick[k]); store.set(SK, ''); mode = 'quiz'; go(0); }; if (Q('#lsResume')) Q('#lsResume').onclick = () => { Object.assign(pick, saved.pick); mode = 'quiz'; go(Math.min(saved.idx || 0, items.length - 1)); };
       } else if (mode === 'quiz') {
         const x = items[idx], last = idx === items.length - 1;
@@ -2855,6 +2861,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       }
     }
     /* 틀린 문제만 다시 풀기: 정답은 알려 주지 않고, 다 맞힐 때까지 틀린 문제만 계속 나와요 */
+    function savePend() {   /* 지금 틀린 문제를 회차별로 기억해요 */
+      [...new Set(items.map(x => x.test))].forEach(t => lsPendSet(it, t, { round, wrong: items.filter((x, i) => x.test === t && pick[i] !== x.ans).map(x => x.n) }));
+    }
     function startLoop() {
       const wr = items.filter((x, i) => pick[i] !== x.ans);
       looping = true; round++; items.length = 0; wr.forEach(x => items.push(x));
@@ -2862,6 +2871,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     }
     function loopResult() {
       const wrongI = items.map((x, i) => i).filter(i => pick[i] !== items[i].ans);
+      savePend(); if (!wrongI.length) lsMarkDone(it, [...new Set(items.map(x => x.test))]);
       if (!wrongI.length) { try { window.dispatchEvent(new CustomEvent('alrim:lsdone', { detail: { id: it.id, total: ALLN, wrong: [], retake: !!L.retake, loop: true } })); } catch (e) {} }
       box.innerHTML = `<div class="ls-top"><h2>${wrongI.length ? '다시 채점 결과' : '모두 맞혔어요! 🎉'}</h2><button class="ls-btn" id="lsX">닫기</button></div>
         <div class="ls-score">${items.length - wrongI.length} / ${items.length}</div>${chips(true)}
@@ -2872,6 +2882,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     async function finish() {
       if (looping) { loopResult(); return; }
       const wrongI = items.map((x, i) => i).filter(i => pick[i] !== items[i].ans);
+      store.set(SK, ''); savePend();   /* 다시 열면 틀린 문제만 나와요 */
       try { window.dispatchEvent(new CustomEvent('alrim:lsdone', { detail: { id: it.id, total: items.length, wrong: wrongI.map(i => ({ test: items[i].test, n: items[i].n })), retake: !!L.retake } })); } catch (e) {}
       const rows = [...new Set(items.map(x => x.test))].map(t => {
         const ix = items.map((x, i) => i).filter(i => items[i].test === t), wr = ix.filter(i => pick[i] !== items[i].ans);
@@ -2890,7 +2901,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         if (Q('#lsLoop')) Q('#lsLoop').onclick = startLoop;
       };
       sent = 'no'; paint(); await send(rows);
-      if (sent === 'ok') { lsMarkDone(it, items.map(x => x.test)); store.set(SK, ''); }
+      if (!looping) { const ts = [...new Set(items.map(x => x.test))], okT = ts.filter(t => !wrongI.some(i => items[i].test === t)); if (okT.length) lsMarkDone(it, okT); }
       paint();
     }
     render();
@@ -3773,9 +3784,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           const L0 = listenOf(it);
           if (!L0.retake && L0.sets.length > 1) {
             act.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none';
-            L0.sets.forEach(st => { const dn = d || lsDoneSet(it).includes(st.test); const b2 = el('button', 'nb-btn' + (dn ? ' ghost' : ''), st.test + '회 ' + (dn ? '다시 듣기' : '풀기')); b2.type = 'button'; b2.onclick = () => openListening(it, st.test); act.append(b2); });
+            L0.sets.forEach(st => { const pw = lsPend(it, st.test), dn = !pw && (d || lsDoneSet(it).includes(st.test)); const b2 = el('button', 'nb-btn' + (dn ? ' ghost' : ''), st.test + '회 ' + (pw ? '틀린 ' + pw.wrong.length + '문제 다시 풀기' : dn ? '다시 듣기' : '풀기')); b2.type = 'button'; b2.onclick = () => openListening(it, st.test); act.append(b2); });
           } else {
-            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
+            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (L0.sets.some(st => lsPend(it, st.test)) ? '틀린 ' + L0.sets.reduce((a, st) => a + ((lsPend(it, st.test) || {}).wrong || []).length, 0) + '문제 다시 풀기' : d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
             lb.onclick = () => openListening(it); act.append(lb);
           }
         } else {
@@ -6229,7 +6240,7 @@ var sx=null;pic.addEventListener('touchstart',function(e){if(e.touches.length===
 pic.addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60)show(i+(dx<0?1:-1))},{passive:true});
 document.addEventListener('keydown',function(e){if(ov.style.display!=='flex')return;if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1);if(e.key==='Escape')ov.style.display='none';});})();</script>
 <script>/* 새 버전이 올라오면 위에 알려 줘요 (브라우저에 남은 예전 화면 방지) */
-(function(){var me=(document.querySelector('meta[name="build"]')||{}).content||'';function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="([^"]*)"/);if(!m||m[1]===me||document.getElementById('newVer'))return;var b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';b.textContent='🔄 새 버전이 있어요 · 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})}setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
+(function(){var me=(document.querySelector('meta[name="build"]')||{}).content||'';function chk(){fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/name="build" content="20261214-2"]*)"/);if(!m||m[1]===me||document.getElementById('newVer'))return;var b=document.createElement('div');b.id='newVer';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100000;background:#dc2626;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';b.textContent='🔄 새 버전이 있어요 · 눌러서 새로고침';b.onclick=function(){location.replace(location.pathname+'?v='+Date.now()+location.hash)};document.body.appendChild(b)}).catch(function(){})}setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
 <style id="simpleCss">
 html.simple header.top, html.simple .tnav, html.simple .tnav-float, html.simple aside.preview, html.simple .gsplit, html.simple #importBox, html.simple #cycleBox,
 html.simple #fLesson, html.simple #stuNow, html.simple .sfold-btn, html.simple .ffold, html.simple #h2sec .fsave, html.simple #h2sec .ssave, html.simple #h2sec:not(.editing-on) #fAdd { display: none !important; }

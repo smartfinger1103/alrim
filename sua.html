@@ -1,10 +1,10 @@
 <!doctype html><html><head>
-<meta name="build" content="20261209-6"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261214-2"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
 function busy(){if(document.querySelector('#quiz:not([hidden]),.sheet:not([hidden]),#skPanel'))return true;var e=document.querySelectorAll('body > div');for(var i=0;i<e.length;i++){var s=getComputedStyle(e[i]);if(s.position==='fixed'&&e[i].id!=='skStk'&&s.display!=='none'&&s.visibility!=='hidden'&&e[i].offsetHeight>window.innerHeight*0.6)return true}return false}
-function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="([^"]*)">/);if(!x||x[1]===m.content||busy())return;var k='rl'+x[1],n=+sessionStorage.getItem(k)||0;if(n>=2)return;sessionStorage.setItem(k,n+1);var q=location.search.replace(/([?&])nc=\d+&?/g,'$1').replace(/[?&]$/,'');location.replace(location.pathname+q+(q?'&':'?')+'nc='+Date.now()+location.hash)}).catch(function(){})}
+function chk(){fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var x=t.match(/<meta name="build" content="20261214-2"]*)">/);if(!x||x[1]===m.content||busy())return;var k='rl'+x[1],n=+sessionStorage.getItem(k)||0;if(n>=2)return;sessionStorage.setItem(k,n+1);var q=location.search.replace(/([?&])nc=\d+&?/g,'$1').replace(/[?&]$/,'');location.replace(location.pathname+q+(q?'&':'?')+'nc='+Date.now()+location.hash)}).catch(function(){})}
 chk();document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})}catch(e){}})();</script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}.nb-carry { display: block; color: #B0570B; font-weight: 600; }
 .wtime { margin: 6px 0 10px; padding: 10px 14px; border-radius: 12px; background: #FFF6E5; border: 1px solid #F3D9A4; color: #6B4A12; font-size: 0.92rem; line-height: 1.5; }
@@ -1322,6 +1322,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
 .ls-wrong{display:grid;gap:4px}.ls-wrong div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#DCE3DE)}`;
     document.head.append(st);
   }
+  /* 회차마다 아직 못 맞힌 문제 번호를 기억해요. 다시 열면 그 문제만 나와요 (정답은 보여 주지 않아요) */
+  function lsPend(it, t) { try { return JSON.parse(store.get('lsloop:' + it.id + ':' + t) || 'null'); } catch (e) { return null; } }
+  function lsPendSet(it, t, v) { store.set('lsloop:' + it.id + ':' + t, v && v.wrong && v.wrong.length ? JSON.stringify(v) : ''); }
   function lsDoneSet(it) { try { return JSON.parse(store.get('lsdone:' + it.id) || '[]'); } catch (e) { return []; } }
   function lsMarkDone(it, ts) {
     const s = new Set(lsDoneSet(it)); ts.forEach(t => s.add(t)); store.set('lsdone:' + it.id, JSON.stringify([...s]));
@@ -1467,7 +1470,10 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const onKey = (ev) => { if (ev.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
     const items = [];   // 풀 문제들: { test, n, ans }
-    if (book) L.sets.forEach(st => { const key = (book.keys || {})[String(st.test)]; if (!key) return; (st.only && st.only.length ? st.only : key.map((_, i) => i + 1)).forEach(n => items.push({ test: st.test, n, ans: key[n - 1] })); });
+    let looping = false, round = 0;
+    if (book) L.sets.forEach(st => { const key = (book.keys || {})[String(st.test)]; if (!key) return; const pd = lsPend(it, st.test);
+      if (pd && pd.wrong && pd.wrong.length) { looping = true; round = Math.max(round, (pd.round || 0) + 1); pd.wrong.forEach(n => { if (key[n - 1]) items.push({ test: st.test, n, ans: key[n - 1] }); }); return; }
+      (st.only && st.only.length ? st.only : key.map((_, i) => i + 1)).forEach(n => items.push({ test: st.test, n, ans: key[n - 1] })); });
     if (!items.length) {
       box.innerHTML = `<h2>듣기</h2><p>이 회차의 정답표가 아직 없어요. 선생님께 알려 주세요.</p><button class="ls-btn primary" id="lsX">닫기</button>`;
       box.querySelector('#lsX').onclick = close; return;
@@ -1477,7 +1483,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const pick = {}; let idx = 0, mode = 'start', playing = false, plays = 0, speed = +store.get('ls:speed') || 1, sent = 'no';
     const SK = 'lsprog:' + it.id + (onlyTest ? ':' + onlyTest : ''); let saved = null; try { saved = JSON.parse(store.get(SK) || 'null'); } catch (e) {}
     if (saved && !(saved.pick && Object.keys(saved.pick).length)) saved = null;
-    let looping = false, round = 0; const ALLN = items.length;   /* 틀린 문제 다시 풀기 중에는 진행 저장을 하지 않아요 */
+    if (looping) saved = null; const ALLN = items.length;   /* 틀린 문제 다시 풀기 중에는 진행 저장을 하지 않아요 */
     const saveP = () => { if (!looping) store.set(SK, JSON.stringify({ pick, idx })); };
     if (![1, 1.2, 1.5].includes(speed)) speed = 1;
     const C = ['①', '②', '③', '④', '⑤'];
@@ -1520,9 +1526,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       const title = looping ? '틀린 문제 다시 풀기 · ' + round + '번째' : L.retake ? '틀린 문제 다시 듣기' : '듣기 ' + [...new Set(items.map(x => x.test))].join('·') + '회';
       const head = `<div class="ls-top"><h2>${title}</h2><button class="ls-btn" id="lsX">닫기</button></div>`;
       if (mode === 'start') {
-        box.innerHTML = head + `<p>${items.length}문제 · 한 문제씩 듣고 답을 골라요. 문제지(책)를 옆에 두세요.</p>
+        box.innerHTML = head + (looping ? `<p><b>지난번에 틀린 ${items.length}문제</b>만 다시 풀어요. 맞힌 문제는 나오지 않아요.</p><p>정답은 알려 주지 않아요. 다시 듣고 골라 보세요. 모두 맞힐 때까지 틀린 문제만 계속 나와요.</p><button class="ls-btn primary" id="lsGo">틀린 문제 다시 풀기 시작</button>` : '') + (looping ? '' : `<p>${items.length}문제 · 한 문제씩 듣고 답을 골라요. 문제지(책)를 옆에 두세요.</p>
           <p>다음 문제로 넘어가면 소리가 자동으로 나와요. 멈추기, 속도(1 · 1.2 · 1.5배), 다시 듣기도 할 수 있어요.</p>
-          ${saved ? `<button class="ls-btn primary" id="lsResume">이어서 풀기 (${Object.keys(saved.pick).length}/${items.length}문제 푼 상태)</button>` : ''}<button class="ls-btn${saved ? '' : ' primary'}" id="lsGo">${saved ? '처음부터 다시 시작' : lab(items[0]) + '부터 시작하기'}</button>`;
+          ${saved ? `<button class="ls-btn primary" id="lsResume">이어서 풀기 (${Object.keys(saved.pick).length}/${items.length}문제 푼 상태)</button>` : ''}<button class="ls-btn${saved ? '' : ' primary'}" id="lsGo">${saved ? '처음부터 다시 시작' : lab(items[0]) + '부터 시작하기'}</button>`);
         Q('#lsGo').onclick = () => { Object.keys(pick).forEach(k => delete pick[k]); store.set(SK, ''); mode = 'quiz'; go(0); }; if (Q('#lsResume')) Q('#lsResume').onclick = () => { Object.assign(pick, saved.pick); mode = 'quiz'; go(Math.min(saved.idx || 0, items.length - 1)); };
       } else if (mode === 'quiz') {
         const x = items[idx], last = idx === items.length - 1;
@@ -1554,6 +1560,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       }
     }
     /* 틀린 문제만 다시 풀기: 정답은 알려 주지 않고, 다 맞힐 때까지 틀린 문제만 계속 나와요 */
+    function savePend() {   /* 지금 틀린 문제를 회차별로 기억해요 */
+      [...new Set(items.map(x => x.test))].forEach(t => lsPendSet(it, t, { round, wrong: items.filter((x, i) => x.test === t && pick[i] !== x.ans).map(x => x.n) }));
+    }
     function startLoop() {
       const wr = items.filter((x, i) => pick[i] !== x.ans);
       looping = true; round++; items.length = 0; wr.forEach(x => items.push(x));
@@ -1561,6 +1570,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     }
     function loopResult() {
       const wrongI = items.map((x, i) => i).filter(i => pick[i] !== items[i].ans);
+      savePend(); if (!wrongI.length) lsMarkDone(it, [...new Set(items.map(x => x.test))]);
       if (!wrongI.length) { try { window.dispatchEvent(new CustomEvent('alrim:lsdone', { detail: { id: it.id, total: ALLN, wrong: [], retake: !!L.retake, loop: true } })); } catch (e) {} }
       box.innerHTML = `<div class="ls-top"><h2>${wrongI.length ? '다시 채점 결과' : '모두 맞혔어요! 🎉'}</h2><button class="ls-btn" id="lsX">닫기</button></div>
         <div class="ls-score">${items.length - wrongI.length} / ${items.length}</div>${chips(true)}
@@ -1571,6 +1581,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     async function finish() {
       if (looping) { loopResult(); return; }
       const wrongI = items.map((x, i) => i).filter(i => pick[i] !== items[i].ans);
+      store.set(SK, ''); savePend();   /* 다시 열면 틀린 문제만 나와요 */
       try { window.dispatchEvent(new CustomEvent('alrim:lsdone', { detail: { id: it.id, total: items.length, wrong: wrongI.map(i => ({ test: items[i].test, n: items[i].n })), retake: !!L.retake } })); } catch (e) {}
       const rows = [...new Set(items.map(x => x.test))].map(t => {
         const ix = items.map((x, i) => i).filter(i => items[i].test === t), wr = ix.filter(i => pick[i] !== items[i].ans);
@@ -1589,7 +1600,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         if (Q('#lsLoop')) Q('#lsLoop').onclick = startLoop;
       };
       sent = 'no'; paint(); await send(rows);
-      if (sent === 'ok') { lsMarkDone(it, items.map(x => x.test)); store.set(SK, ''); }
+      if (!looping) { const ts = [...new Set(items.map(x => x.test))], okT = ts.filter(t => !wrongI.some(i => items[i].test === t)); if (okT.length) lsMarkDone(it, okT); }
       paint();
     }
     render();
@@ -1938,9 +1949,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           const L0 = listenOf(it);
           if (!L0.retake && L0.sets.length > 1) {
             act.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none';
-            L0.sets.forEach(st => { const dn = d || lsDoneSet(it).includes(st.test); const b2 = el('button', 'nb-btn' + (dn ? ' ghost' : ''), st.test + '회 ' + (dn ? '다시 듣기' : '풀기')); b2.type = 'button'; b2.onclick = () => openListening(it, st.test); act.append(b2); });
+            L0.sets.forEach(st => { const pw = lsPend(it, st.test), dn = !pw && (d || lsDoneSet(it).includes(st.test)); const b2 = el('button', 'nb-btn' + (dn ? ' ghost' : ''), st.test + '회 ' + (pw ? '틀린 ' + pw.wrong.length + '문제 다시 풀기' : dn ? '다시 듣기' : '풀기')); b2.type = 'button'; b2.onclick = () => openListening(it, st.test); act.append(b2); });
           } else {
-            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
+            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (L0.sets.some(st => lsPend(it, st.test)) ? '틀린 ' + L0.sets.reduce((a, st) => a + ((lsPend(it, st.test) || {}).wrong || []).length, 0) + '문제 다시 풀기' : d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
             lb.onclick = () => openListening(it); act.append(lb);
           }
         } else {
