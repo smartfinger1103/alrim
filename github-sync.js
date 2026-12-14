@@ -102,9 +102,14 @@ const barTx=document.createElement('span'); const barBt=document.createElement('
 const dlBt=document.createElement('button'); dlBt.type='button'; dlBt.textContent='📥 지금 과제를 파일로 받기'; dlBt.style.cssText=barBt.style.cssText; dlBt.title='이 브라우저에 있는 과제를 파일로 내려받아요 (선생님께 보낼 때 써요)';
 dlBt.onclick=()=>{ try{ const out={at:new Date().toISOString(),draft:localStorage.getItem('alrim2:draft'),snapshot:app.snapshot()}; const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='alrim-homework-'+out.at.slice(0,10)+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); dlBt.textContent='✅ 받았어요 (다운로드 폴더)'; }catch(e){ dlBt.textContent='❌ 받지 못했어요'; } };
 bar.append(barTx,barBt); document.getElementById('teacherView').prepend(bar);
-dlBt.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99999;padding:12px 16px;border-radius:12px;border:2px solid #e2c044;background:#fff3b0;color:#1D2A26;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer'; document.body.appendChild(dlBt);
+dlBt.id='dlBt'; dlBt.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99999;padding:12px 16px;border-radius:12px;border:2px solid #e2c044;background:#fff3b0;color:#1D2A26;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer'; document.body.appendChild(dlBt);
 const kt=iso=>{ try{ const d=new Date(iso); return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }catch(_){ return '?'; } };
+const pubMap={};
+/* 왼쪽 학생 카드에 '올림 12/9 20:50' 또는 '이 날짜 과제 안 올림'을 보여 줘요 (읽기만 해요) */
+function pubApply(){ const d=(document.getElementById('fDate')||{}).value||''; for(const id of Object.keys(roster)){ const b=document.querySelector('#stuTabs .stab[data-stu="'+id+'"]'), m=pubMap[id]; if(!b||!m) continue; const ok=!d||m.last>=d, t=ok?'올림 '+m.at:'이 날짜 과제 안 올림'; if(b.dataset.pub!==t) b.dataset.pub=t; if(b.classList.contains('no')===ok) b.classList.toggle('no',!ok); } }
+setInterval(pubApply,1000);
 function barShow(body,note){ const last=id=>{ try{ const ds=JSON.parse(body.students[id].data).entries.map(e=>e.date).sort(); const t=ds.pop(); return t?(+t.slice(5,7))+'/'+(+t.slice(8,10)):'-'; }catch(_){ return '-'; } };
+  try{ for(const id of Object.keys(roster)){ if(!body.students[id]) continue; const es=JSON.parse(body.students[id].data).entries.map(e=>e.date).sort(); pubMap[id]={at:kt(body.students[id].updated),last:es.pop()||''}; } pubApply(); }catch(_){}
   barTx.textContent='저장소 과제 · '+Object.entries(roster).map(([id,name])=>name.slice(1)+' 마지막 과제 '+last(id)+' (저장 '+kt(body.students[id].updated)+')').join(' · ')+(note?' · '+note:''); }
 let fromPages=false;
 async function loadRemote(force){
