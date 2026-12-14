@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261214-4">
+<meta name="build" content="20261214-5">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -4784,7 +4784,11 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           let r = await fetch(REPO + 'data/homework.json?ref=main&t=' + Date.now(), { cache: 'no-store', headers: hh });
           if (!r.ok && tk) r = await fetch(REPO + 'data/homework.json?ref=main&t=' + Date.now(), { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw' } });
           if (!r.ok) r = await fetch(new URL('data/homework.json', location.href).href + '?t=' + Date.now(), { cache: 'no-store' });
-          if (!r.ok) throw 0; remote = await r.json(); } catch (e) { remoteErr = true; }
+          if (!r.ok) throw 0; remote = await r.json();
+          /* 방금 저장했으면 GitHub가 새 내용을 돌려주기까지 몇 초 걸려요: 화면과 다르면 잠깐 기다렸다 다시 읽어요 */
+          const same = (rm) => Object.entries(RO).every(([id, nm]) => { let rd = null; try { rd = JSON.parse(((rm.students || {})[id] || {}).data); } catch (e) {} if (!rd) return true; const a = new Map((rd.entries || []).map(e => [e.id, sig(e)])); const mine = D.entries.filter(e => !e.who || e.who === nm); return mine.length === a.size && mine.every(e => a.get(e.id) === sig(e)); });
+          for (let k = 0; k < 4 && !same(remote); k++) { await sleep(2500); const r2 = await fetch(REPO + 'data/homework.json?ref=main&t=' + Date.now(), { cache: 'no-store', headers: hh }); if (r2.ok) remote = await r2.json(); }
+        } catch (e) { remoteErr = true; }
         const unsaved = new Set();
         if (remote) for (const [id, nm] of Object.entries(RO)) { let rd = null; try { rd = JSON.parse(((remote.students || {})[id] || {}).data); } catch (e) {} if (!rd) continue;
           const rm = new Map((rd.entries || []).map(e => [e.id, e])); D.entries.filter(e => !e.who || e.who === nm).forEach(e => { if (!rm.has(e.id) || sig(rm.get(e.id)) !== sig(e)) unsaved.add(e.id); }); }
@@ -4815,7 +4819,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           const mine = D.entries.filter(e => !e.who || e.who === nm), rm = new Map((rd.entries || []).map(e => [e.id, e])), lm = new Map(mine.map(e => [e.id, e]));
           const miss = mine.filter(e => !rm.has(e.id)), diff = mine.filter(e => rm.has(e.id) && sig(rm.get(e.id)) !== sig(e)), gone = (rd.entries || []).filter(e => !lm.has(e.id));
           if (!miss.length && !diff.length && !gone.length) line('ok', nm + ': 과제 ' + mine.length + '개가 화면과 똑같이 저장돼 있어요.', '마지막 저장 ' + String(st.updated || '').slice(0, 16).replace('T', ' ') + ' (세계 표준시)');
-          else { pending += miss.length + diff.length + gone.length; line('info', nm + ': 저장하면 올라갈 변경이 있어요.', [miss.length ? '아직 저장 안 된 과제 ' + miss.length + '개: ' + few(miss) : '', diff.length ? '고쳤는데 저장 안 된 과제 ' + diff.length + '개: ' + few(diff) : '', gone.length ? '화면에는 없는데 저장본에 남은 과제 ' + gone.length + '개: ' + few(gone) : ''].filter(Boolean).join('\n')); }
+          else { pending += miss.length + diff.length + gone.length; line('info', nm + ': 아직 올리지 않은 변경이 있어요 (오류 아님). 올리기를 누르면 올라가요.', [miss.length ? '아직 저장 안 된 과제 ' + miss.length + '개: ' + few(miss) : '', diff.length ? '고쳤는데 저장 안 된 과제 ' + diff.length + '개: ' + few(diff) : '', gone.length ? '화면에는 없는데 저장본에 남은 과제 ' + gone.length + '개: ' + few(gone) : ''].filter(Boolean).join('\n')); }
         }
         /* 3. 학생 화면 */
         head('③ 학생 화면 (학생 링크)');
