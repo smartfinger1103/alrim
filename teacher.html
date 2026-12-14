@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261214-3">
+<meta name="build" content="20261214-4">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -1693,13 +1693,20 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       const fixed = autoFixWordsBox(true);
       await ensureSP(); { const sp = fixSpellList($('fWords').value); if (sp.fixes.length) { $('fWords').value = sp.text; fixed.push(...sp.fixes.map(x => '철자 ' + x)); } }
       { const hk = healKo($('fWords').value); if (hk.fixes.length) { $('fWords').value = hk.text; fixed.push(...hk.fixes.map(x => '뜻 ' + x)); } }
-      const words = $('fWords').value.trim(), chap = ($('fWChap') ? $('fWChap').value : '').trim(), book = ($('fWBook') ? $('fWBook').value : '').trim();
+      let words = $('fWords').value.trim(); const chap = ($('fWChap') ? $('fWChap').value : '').trim(), book = ($('fWBook') ? $('fWBook').value : '').trim();
       if (book) { try { localStorage.setItem('alrim.wbook', book); } catch (_) {} }
       if (!words && $('fWords').dataset.loaded) { const h0 = D.entries.find(x => x.id === $('fWords').dataset.loaded); if (h0) { D.entries = D.entries.filter(x => x !== h0); delete $('fWords').dataset.loaded; fMsg(`${kShort(date)} 외울 단어를 모두 지웠어요.`); state.date = date; changed(); return; } }
       if (!words) { const h = wordHit(date, who);   /* 단어 없이 교재명·챕터만 고치기 */
         if (h && (chap !== (h.chap || '') || book !== (h.book || ''))) { if (chap) h.chap = chap; else delete h.chap; if (book) h.book = book; else delete h.book; fixWordTask(h); fMsg(`${kShort(date)} 외울 단어를 "${[book, chap].filter(Boolean).join(' ') || '교재 없음'}"으로 고쳤어요.`); state.date = date; changed(); loadWChap(); return; }
         fMsg('외울 단어 칸이 비어 있어요.'); return; }
       const edE = (state.editing && D.entries.find(x => x.id === state.editing && x.subject === '단어' && !isPronE(x))) || wordHit(date, who);   /* 칸에 그날 단어가 불러와져 있으니 칸 내용으로 바꿔요 */
+      if (edE) {   /* 기존 단어가 빠지는지 확인해요 */
+        const fromBox = $('fWords').dataset.loaded === edE.id || state.editing === edE.id;
+        const now = new Set(parseWords(words, '').map(w => w.en.toLowerCase())), lost = parseWords(edE.words || '', '').filter(w => !now.has(w.en.toLowerCase()));
+        if (lost.length && (!fromBox || !confirm(`${kShort(date)} 외울 단어 중 ${lost.length}개가 빠져요.\n(${lost.slice(0, 8).map(w => w.en).join(', ')}${lost.length > 8 ? ' …' : ''})\n\n[확인] 빼고 저장  /  [취소] 빼지 않고 새 단어만 더하기`))) {   /* 칸에 그날 단어가 없었거나 [취소]: 기존 단어는 그대로 두고 더해요 */
+          const keep = String(edE.words || '').split('\n').filter(l => l.trim() && !now.has((parseWords(l, '')[0] || { en: '' }).en.toLowerCase())).join('\n'); words = (keep ? keep + '\n' : '') + words; }
+        try { localStorage.setItem('alrim:wbackup:' + edE.id, edE.words || ''); } catch (e) {}
+      }
       const r = edE ? (() => { const b0 = wordCount(edE); edE.words = words; edE.date = date; edE.who = who; return { e: edE, added: wordCount(edE) - b0, merged: true, replaced: true }; })() : mergeWords('w', date, who, words);
       if (state.editing) stopEdit();
       if (chap) r.e.chap = chap; else if (r.e.chap && !r.merged) delete r.e.chap;
@@ -2094,9 +2101,16 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     try { loadWChap(); } catch (e) {}
     const prevLoaded = ta.dataset.loaded ? (D.entries.find(x => x.id === ta.dataset.loaded) || {}).words || '' : '';
     const sameWho = (ta.dataset.key || '').split('|')[1] === who;   /* 학생이 바뀌면 칸을 그 학생 것으로 꼭 바꿔요 */
-    if (sameWho && ta.value.trim() && ta.value.trim() !== String(prevLoaded).trim() && ta.dataset.key) return;   /* 같은 학생에서 새로 적는 중이면 덮어쓰지 않아요 */
+    const unsaved = ta.value.trim() && ta.value.trim() !== String(prevLoaded).trim();
+    if (sameWho && unsaved && ta.dataset.key) return;   /* 같은 학생에서 새로 적는 중이면 덮어쓰지 않아요 */
+    if (unsaved && ta.dataset.key) { try { localStorage.setItem('alrim:wdraft:' + ta.dataset.key, ta.value); } catch (e) {} }   /* 저장 안 한 단어는 보관해요 */
     const h = date ? wordHit(date, who) : null;
-    ta.value = h ? (h.words || '') : ''; ta.dataset.key = key; if (h) ta.dataset.loaded = h.id; else delete ta.dataset.loaded; fwCount();
+    ta.value = h ? (h.words || '') : ''; ta.dataset.key = key; if (h) ta.dataset.loaded = h.id; else delete ta.dataset.loaded;
+    { let dr = ''; try { dr = localStorage.getItem('alrim:wdraft:' + key) || ''; } catch (e) {}
+      if (dr.trim() && dr.trim() !== ta.value.trim()) { const have = new Set(parseWords(ta.value, '').map(w => w.en.toLowerCase())); const add = parseWords(dr, '').filter(w => !have.has(w.en.toLowerCase()));
+        if (add.length) { ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + add.map(w => w.en + ' - ' + w.ko).join('\n'); fMsg(`저장하지 않았던 단어 ${add.length}개를 되살렸어요. 확인하고 저장해 주세요.`); } }
+      try { localStorage.removeItem('alrim:wdraft:' + key); } catch (e) {} }
+    fwCount();
   }
   ['change', 'input'].forEach(ev => { $('fDate').addEventListener(ev, () => loadWordsBox()); $('fWho').addEventListener(ev, () => loadWordsBox()); });
   setTimeout(() => loadWordsBox(true), 1500); setInterval(() => loadWordsBox(), 400);   /* 학생 탭·날짜를 바꾸면 바로 그 학생·날짜 단어로 */
