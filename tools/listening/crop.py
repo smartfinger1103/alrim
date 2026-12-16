@@ -5,12 +5,12 @@ def qboxes(x,bk,first):
     H,W=x.shape[:2]
     if bk in ('17','18') and first and W>1500: x=x[:,:W//2]
     b,g,r=x[:,:,0].astype(int),x[:,:,1].astype(int),x[:,:,2].astype(int)
-    m=((r>185)&(g<130)&(b<170)&(r-g>90)&((b>85) if bk in ('17','18') else True)).astype(np.uint8);m[:,270 if bk=='16' else 215]=0 if False else 0;m[:,(270 if bk=='16' else 215):]=0
+    m=(((r>185)&(g<130)&(b<170)&(r-g>90)&((b>85) if bk in ('17','18') else True)) | ((b>160)&(r<110)&(g>80)&(g<170)&(b-r>90))).astype(np.uint8);m[:,270 if bk=='16' else 215]=0 if False else 0;m[:,(270 if bk=='16' else 215):]=0
     if bk in ('17','18') and first: m[:300,:]=0
     if bk=='16' and first: m[:300,:]=0
     n,l,st,c=cv2.connectedComponentsWithStats(cv2.dilate(m,np.ones((5,17),np.uint8)),8)
     ys=sorted(st[i,1] for i in range(1,n) if st[i,3]>=30 and st[i,2]>=18 and st[i,4]>250)
-    ml=((r>185)&(g<130)&(b<170)&(r-g>90)&((b>85) if bk in ('17','18') else True)).astype(np.uint8);ml[:,270:]=0
+    ml=(((r>185)&(g<130)&(b<170)&(r-g>90)&((b>85) if bk in ('17','18') else True)) | ((b>160)&(r<110)&(g>80)&(g<170)&(b-r>90))).astype(np.uint8);ml[:,270:]=0
     if bk in ('17','18') and first: ml[:300,:]=0
     if bk=='16' and first: ml[:300,:]=0
     n2,l2,st2,c2=cv2.connectedComponentsWithStats(cv2.dilate(ml,np.ones((7,25),np.uint8)),8)
