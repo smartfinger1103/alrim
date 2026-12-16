@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-10">
+<meta name="build" content="20261216-13">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -2090,14 +2090,37 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     $('fRange').value = e.range; $('fDue').value = e.due; $('fNote').value = e.note; $('fWords').value = isPronE(e) ? '' : (e.words || ''); if ($('fPron')) { $('fPron').value = isPronE(e) ? (e.words || '') : ''; fpCount(); } if ($('fSents')) $('fSents').value = e.sents || ''; fwCount();
     $$('.fbox.folded').forEach(b => setFold(b, false)); { const sc = $('form').closest('section'); if (sc) setSFold(sc, false); }
     $('fAdd').textContent = '수정 저장'; $('fCancel').hidden = false; $('fLesson').hidden = true;
-    $('form').classList.add('editing'); fMsg('위에서 고친 뒤 "수정 저장"을 누르세요.');
+    $('form').classList.add('editing'); emOpen(e); fMsg('고친 뒤 아래 "' + $('fAdd').textContent + '"을 누르세요. 닫으면 고친 내용은 저장되지 않아요.');
     renderEntries(); renderOverview();
     /* 고칠 칸으로 정확히 올라가요: 단어 과제는 외울 단어 칸, 발음 과제는 발음 단어 칸, 문장 과제는 문장 칸, 그 밖에는 과제 내용 칸 */
     const fld = isPronE(e) && $('fPron') ? $('fPron') : e.words ? $('fWords') : (e.sents && $('fSents')) ? $('fSents') : $('fTask');
     const tgt = (fld.closest('.fbox') || fld);
-    setTimeout(() => { try { fld.focus({ preventScroll: true }); } catch (x) {} const y = tgt.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); tgt.style.outline = '3px solid #f59e0b'; setTimeout(() => { tgt.style.outline = ''; }, 2200); }, 80);
+    setTimeout(() => { try { fld.focus({ preventScroll: true }); } catch (x) {} try { tgt.scrollIntoView({ block: 'start' }); } catch (x) {} tgt.style.outline = '3px solid #f59e0b'; setTimeout(() => { tgt.style.outline = ''; }, 2200); }, 80);
+  }
+  /* 지난 과제 수정은 화면 가운데 팝업에서만 해요: 왼쪽 칸은 늘 오늘 과제 칸으로 남아서 헷갈리지 않아요 */
+  const EM = { ph: [] };
+  function emOpen(e) {
+    let ov = $('editOv');
+    if (!ov) { ov = el('div'); ov.id = 'editOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'editTitle');
+      const dlg = el('div'); dlg.id = 'editDlg'; const hd = el('div'); hd.id = 'editHd'; const t = el('h2'); t.id = 'editTitle'; const x = el('button', 'small', '✕ 닫기'); x.type = 'button'; x.onclick = () => $('fCancel').click();
+      hd.append(t, x); const bd = el('div'); bd.id = 'editBody'; dlg.append(hd, bd); ov.append(dlg); document.body.append(ov);
+      ov.addEventListener('mousedown', ev => { if (ev.target === ov) ov.dataset.down = '1'; }); ov.addEventListener('click', ev => { if (ev.target === ov && ov.dataset.down) { delete ov.dataset.down; $('fCancel').click(); } });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('editOv').hidden && state.editing) $('fCancel').click(); }); }
+    $('editTitle').textContent = '✏️ ' + kShort(e.date) + ' ' + (e.who || '') + ' 과제 수정 중 · 오늘 과제 칸이 아니에요';
+    if (!EM.ph.length) [$('form'), $('fAdd').parentNode, $('fMsg')].forEach(n => { if (!n) return; const ph = document.createComment('edit-ph'); n.parentNode.insertBefore(ph, n); EM.ph.push([ph, n]); $('editBody').append(n); });
+    $('fAdd').textContent = kShort(e.date) + ' 과제 수정 저장';
+    /* 고치는 과제의 칸만 보여요 (단어 → 외울 단어 칸, 발음 → 발음 칸, 문장 → 문장 칸) */
+    $$('#editBody .em-keep').forEach(b => b.classList.remove('em-keep'));
+    const f0 = isPronE(e) && $('fPron') ? $('fPron') : e.words ? $('fWords') : e.sents ? $('fSents') : null;
+    const kb = f0 && f0.closest('.fbox'); $('editBody').classList.toggle('em-one', !!kb); if (kb) kb.classList.add('em-keep');
+    ov.hidden = false; document.body.classList.add('editmodal');
+  }
+  function emClose() {
+    EM.ph.forEach(([ph, n]) => { ph.parentNode.insertBefore(n, ph); ph.remove(); }); EM.ph = [];
+    const ov = $('editOv'); if (ov) ov.hidden = true; document.body.classList.remove('editmodal');
   }
   function stopEdit() {
+    emClose();
     state.editing = null;
     if (state.prevDate) { $('fDate').value = state.prevDate; state.prevDate = ''; }
     $('fAdd').textContent = '전체 한꺼번에 저장'; $('fCancel').hidden = true; $('fLesson').hidden = false;
@@ -2158,6 +2181,19 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   }
   const isPronE = (e) => !!e && (/발음/.test(e.subject || '') || /^\s*\[발음\]|발음\s*연습/.test(e.task || ''));
   const wordCount = (e) => (e.words ? (isPronE(e) ? pronWords(e.words) : parseWords(e.words, '')).length : 0);
+  function inlineRow(e) {   /* 지난 과제 목록 안에서 바로 고치기 */
+    const r = el('div', 'erow einline'), I = state.inline;
+    const ta = el('textarea'); ta.value = I.task; ta.rows = Math.min(8, Math.max(2, I.task.split('\n').length + 1)); ta.setAttribute('aria-label', '과제 내용'); ta.oninput = () => { I.task = ta.value; };
+    const rg = el('input'); rg.type = 'text'; rg.value = I.range; rg.placeholder = '범위 (선택)'; rg.setAttribute('aria-label', '범위'); rg.oninput = () => { I.range = rg.value; };
+    const sv = el('button', 'small primary', '저장'); sv.type = 'button';
+    sv.onclick = () => { const t = ta.value.trim(); if (!t) { ta.focus(); fMsg('과제 내용이 비어 있어요.'); return; } e.task = t; e.range = rg.value.trim(); state.inline = null; changed(); fMsg(kShort(e.date) + ' ' + (e.subject || '') + ' 과제를 고쳤어요. "학생 화면에 올리기"를 눌러야 학생에게 반영돼요.'); };
+    const cc = el('button', 'small', '취소'); cc.type = 'button'; cc.onclick = () => { state.inline = null; renderEntries(); };
+    ta.addEventListener('keydown', ev => { if (ev.key === 'Escape') cc.click(); });
+    const bt = el('div', 'eacts'); bt.append(sv, cc);
+    r.append(el('small', 'einl-h', '✏️ ' + kShort(e.date) + ' ' + (e.subject || '') + ' 고치는 중'), ta, rg, bt);
+    setTimeout(() => { if (document.activeElement !== rg && document.activeElement !== ta) { try { ta.focus({ preventScroll: true }); } catch (x) {} } }, 0);
+    return r;
+  }
   function entryRow(e, noSubject) {
     const r = el('div', 'erow');
     const tx = el('div', 'etext');
@@ -2168,7 +2204,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       if (meta) tx.append(el('small', null, meta));
     } else tx.append(el('small', null, '수업만 기록 (과제 없음)'));
     const acts = el('div', 'eacts');
-    if (e.task) { const ed = el('button', 'small', '수정'); ed.type = 'button'; ed.onclick = () => startEdit(e); acts.append(ed); }
+    /* 단어·발음·문장 과제는 팝업에서, 나머지는 이 자리에서 바로 고쳐요 (왼쪽 칸은 늘 오늘 과제 칸) */
+    const popEdit = !!(e.words || e.sents || e.exam);
+    if (e.task && !popEdit && state.inline && state.inline.id === e.id) return inlineRow(e);
+    if (e.task) { const ed = el('button', 'small', '수정'); ed.type = 'button'; ed.onclick = () => { if (popEdit) startEdit(e); else { state.inline = { id: e.id, task: e.task, range: e.range || '' }; renderEntries(); } }; acts.append(ed); }
     if (e.exam) { const rs = el('button', 'small', '초기화'); rs.type = 'button'; rs.dataset.confirm = '정말 초기화?'; rs.title = '풀이 기록을 없애고 학생이 처음부터 다시 풀게 해요 (맨 아래 저장을 눌러야 반영)';
       armDelete(rs, () => { e.id = uid(); delete e.chk; fMsg('시험을 초기화했어요. 맨 아래 저장 버튼을 눌러야 학생 화면에서 다시 풀 수 있어요.'); changed(); }); acts.append(rs); }
     const dl = el('button', 'small danger', '삭제'); dl.type = 'button';
@@ -6539,6 +6578,26 @@ html.simple #stuTabs .gtab[aria-selected="true"] { color: #7A4FB8 !important; bo
 .sac-ko { padding: 5px 9px; border-radius: 8px; border: 1px dashed #BFC8D5; background: #fff; }
 .sac-memo { margin-top: 6px; font-size: .9rem; color: #A5231A; }
 #saRaw summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
+</style>
+<style>
+#entryList .einline { display: flex !important; flex-direction: column; gap: 6px; background: #FFF8EE; border: 2px solid #E08A00; border-radius: 10px; padding: 8px; }
+#entryList .einline textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .95rem; line-height: 1.55; padding: 6px 8px; border-radius: 8px; border: 1px solid #D9B77A; resize: vertical; }
+#entryList .einline input { font: inherit; font-size: .9rem; padding: 5px 8px; border-radius: 8px; border: 1px solid #D9B77A; }
+#entryList .einline .einl-h { font-weight: 700; color: #8A4B00; }
+#editOv { position: fixed; inset: 0; z-index: 100001; background: rgba(23, 32, 43, .55); display: flex; align-items: flex-start; justify-content: center; padding: 3vh 16px; box-sizing: border-box; }
+#editOv[hidden] { display: none; }
+#editDlg { width: min(1040px, 100%); max-height: 94vh; display: flex; flex-direction: column; background: #FFF8EE; border: 4px solid #E08A00; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow: hidden; }
+#editHd { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #E08A00; color: #fff; }
+#editHd h2 { margin: 0; flex: 1; font-size: 1.15rem; color: #fff; }
+#editHd button { background: #fff; color: #8A4B00; border: 0; font-weight: 700; }
+#editBody { overflow-y: auto; padding: 14px 18px 18px; }
+#editBody #fAdd { background: #E08A00 !important; border-color: #E08A00 !important; color: #fff !important; font-weight: 700; }
+#editBody > .row { position: sticky; bottom: -18px; background: #FFF8EE; padding: 10px 0; margin: 0; border-top: 1px solid #F0C98A; }
+body.editmodal { overflow: hidden; }
+#editBody.em-one .fbox:not(.em-keep) { display: none !important; }
+#editBody.em-one #simpleChips, #editBody .fsave, #editBody .wsv, #editBody #fLesson { display: none !important; }
+#editBody.em-one .em-keep { display: block !important; }
+#editBody.em-one .em-keep textarea { min-height: 360px; }
 </style>
 <style id="simpleCss2">
 /* ===== 새 디자인 (하는 일은 그대로, 보이는 모양과 자리만 바꿨어요) =====
