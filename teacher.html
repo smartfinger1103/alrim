@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-9">
+<meta name="build" content="20261216-10">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -1007,8 +1007,17 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           <div class="sa-in fbox" id="fSentsBox">
             <div class="fhead"><b>✍️ 문장 연습 (선택)</b><span class="fsum" id="fsSents"></span><span class="fsp"></span><button type="button" class="small primary fsave" data-kind="s">저장</button><button type="button" class="small ffold" aria-expanded="true">접기 ▲</button></div>
             <div class="fbody">
+          <div id="saAi">
+            <ol class="sa-steps"><li id="saSt1" class="on"><span>1</span>지문 넣기</li><li id="saSt2"><span>2</span>AI 분석 확인</li><li id="saSt3"><span>3</span>학생 과제로 저장</li></ol>
+            <textarea id="saSrc" rows="5" spellcheck="false" aria-label="분석할 지문" placeholder="지문을 그대로 붙여넣으세요. 끊기·괄호·해석은 AI가 넣고, 아래에서 확인해요."></textarea>
+            <div class="row" style="align-items:center"><button type="button" class="primary" id="saAiGo">✨ 분석 만들기</button><button type="button" class="small" id="saAiCopy" title="API 키 없이: 요청문을 복사해 Claude 채팅에 붙여넣고, 받은 결과를 아래 칸에 붙여넣어요">📋 요청문 복사</button><span class="hint" id="saAiMsg" role="status"></span></div>
+            <div id="saCards"></div>
+            <div class="row" id="saSaveRow" hidden style="align-items:center"><button type="button" class="primary" id="saAiSave">학생 과제로 저장</button><span class="hint" id="saAiSum"></span></div>
+            <details id="saRaw"><summary>분석 글 직접 고치기 (형식: # 형식 · / 끊기 · = 해석 · ! 메모)</summary>
           <textarea class="mono" id="fSents" spellcheck="false" rows="7" placeholder="# 2형식&#10;&lt;Although they / are often depicted / as pure white&gt;, / their skin / is / a soft reddish-brown / [that turns light pink / &lt;when wet&gt;].&#10;= 비록 그것들은 / 흔히 묘사되지만 / 순백색으로 / 그 피부는 / ~이다 / 부드러운 적갈색 / 연분홍색으로 변하는 / 젖으면&#10;! that은 a soft reddish-brown을 꾸미는 주격 관계대명사&#10;&#10;다음 문장은 한 줄 비우고 이어서 써요."></textarea>
           <p class="hint"><b>입력 방법</b> (문장마다 한 덩어리, 문장 사이는 한 줄 비우기)<br><b># 2형식</b> 줄: 문장 형식 (주절 기준, 정답이 둘이면 # 2|3)<br><b>영어 줄</b>: <b>/</b> 로 끊고 괄호를 넣어요 — <b>&lt; &gt; 접속사절 · [ ] 관계사절 · ( ) 분사구문</b> (이 세 괄호는 이 뜻으로만 써요)<br><b>=</b> 줄: 끊은 블록 수만큼 <b>/</b> 로 뜻 (뜻이 여러 가지면 <b>|</b> 로: 옆집에 사는|이웃에 사는)<br><b>!</b> 줄: 핵심 메모 (채점 뒤 빨간 펜으로 보여요)<br><b>끊는 규칙</b>: ① 절·관계사절·분사구문은 괄호의 시작과 끝에서 <b>무조건 끊어요</b> (앱이 자동으로 끊음) ② to부정사는 <b>부사적 용법</b>(~하기 위해·~해서·~하기에)일 때만 to 앞에서 끊어요 (in order to · so as to 는 자동) ③ want to · have to · be able to · used to · look forward to 같은 <b>숙어</b>와 명사적·형용사적 용법은 to 앞에서 끊지 않아요 ④ 나머지는 주어 / 동사 / 목적어·보어 / 수식어 단위로 끊어요.<br>학생은 <b>문장 형식 → 괄호 치기 → 구문 해석 쓰기·채점 → 단어 끌어다 문장 맞추기</b> 순서로 해요. 형식과 괄호는 다 맞아야 넘어가요.</p>
+            </details>
+          </div>
           <div class="row"><button type="button" class="small primary" id="fSentsAuto">👀 학생 화면 미리 보기 (4단계)</button></div>
           <div id="fSentsPv" class="sa-pv"></div>
             </div>
@@ -4572,6 +4581,79 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   $('fWords').addEventListener('paste', () => setTimeout(() => autoFixWordsBox(), 0));
   function fpCount() { const c = $('fpCount'); if (!c || !$('fPron')) return; const n = $('fPron').value.split('\n').filter(x => x.trim()).length; c.textContent = n ? n + '개' : ''; }
   if ($('fPron')) $('fPron').addEventListener('input', fpCount);
+  /* ---------- 문장 분석: 지문 넣기 → AI가 끊기·괄호·형식·해석 → 선생님 확인 → 학생 과제로 저장 ---------- */
+  const SA_RULES = `영어 지문을 한국 중고등학생 "문장 분석 연습" 과제 형식으로 바꿔 주세요. 문장마다 한 덩어리, 문장 사이는 빈 줄 하나.
+한 덩어리 형식 (이 형식 말고 다른 글은 쓰지 마세요. 머리말·설명·코드블록 없이):
+# 2형식            ← 주절 기준 문장 형식 숫자. 정답이 둘이면 # 2|3
+영어 문장           ← 원문 그대로, 단어를 바꾸지 말고 / 로 끊고 괄호 넣기
+= 해석 / 해석 / …   ← 끊은 블록 수와 똑같은 수만큼 / 로. 뜻이 여러 가지면 | 로 (옆집에 사는|이웃에 사는)
+! 핵심 메모         ← 학생이 꼭 알아야 할 문법 한 줄 (없으면 생략)
+괄호: < > 접속사절(부사절·명사절), [ ] 관계사절, ( ) 분사구문. 이 세 괄호는 이 뜻으로만 씁니다.
+끊는 규칙: ① 괄호의 시작과 끝은 자동으로 끊기므로 블록 수에 포함해 = 줄을 맞춥니다 ② to부정사는 부사적 용법(~하기 위해·~해서·~하기에)일 때만 to 앞에서 끊어요 ③ want to·have to·be able to·used to·look forward to 같은 숙어와 명사적·형용사적 용법은 끊지 않아요 ④ 나머지는 주어 / 동사 / 목적어·보어 / 수식어 단위로 끊어요.
+해석은 끊은 블록마다 짧고 자연스러운 우리말로, 순서는 영어 블록 순서 그대로.
+예시:
+# 2형식
+<Although they / are often depicted / as pure white>, / their skin / is / a soft reddish-brown / [that turns light pink / <when wet>].
+= 비록 그것들은 / 흔히 묘사되지만 / 순백색으로 / 그 피부는 / ~이다 / 부드러운 적갈색 / 연분홍색으로 변하는 / 젖으면
+! that은 a soft reddish-brown을 꾸미는 주격 관계대명사`;
+  const saBlocks = () => String($('fSents').value || '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  let saOk = new Set();
+  function saStep(n) { [1, 2, 3].forEach(k => { const li = $('saSt' + k); if (li) { li.classList.toggle('on', k === n); li.classList.toggle('done', k < n); } }); }
+  async function saAiAsk(src) {
+    const key = aiKey(); if (!key) throw new Error('NOKEY');
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: localStorage.getItem(AIM) || 'claude-opus-5-5', max_tokens: 8000, messages: [{ role: 'user', content: SA_RULES + '\n\n지문:\n' + src }] }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status === 401 ? 'API 키가 맞지 않아요. AI 연결 설정을 확인해 주세요.' : r.status === 429 ? 'AI 사용량이 잠시 몰렸어요. 조금 뒤 다시 눌러 주세요.' : 'AI 오류: ' + ((j.error && j.error.message) || r.status));
+    return (j.content || []).map(c => c.text || '').join('').replace(/^```[a-z]*\n?|```$/gm, '').trim();
+  }
+  function saCardsDraw() {
+    const box = $('saCards'); if (!box) return; box.textContent = '';
+    const bl = saBlocks(); $('saSaveRow').hidden = !bl.length; if (!bl.length) { saStep(1); return; }
+    saStep(2); let warnN = 0;
+    bl.forEach((b, i) => {
+      const q = saParse(b)[0]; if (!q) return;
+      const W = []; if (q.err) W.push(q.err); if (q.bad) W.push(`블록 ${q.chunks.length}개, 해석 ${q.bad}개`); if (!q.form.length) W.push('형식 없음'); if (!q.kos && !q.ko) W.push('해석 없음');
+      const ok = saOk.has(b), c = el('section', 'sac' + (ok ? ' ok' : W.length ? ' warn' : '')); if (W.length && !ok) warnN++;
+      const h = el('div', 'sac-h'); h.append(el('span', 'sac-no', String(i + 1)));
+      if (q.form.length) h.append(el('span', 'sac-tag', q.form.join('·') + '형식'));
+      W.forEach(w => h.append(el('span', 'sac-w', '확인 필요: ' + w)));
+      h.append(el('span', 'sp'));
+      const re = el('button', 'small', '다시 만들기'); re.type = 'button'; re.title = '이 문장만 AI가 다시 분석해요';
+      re.onclick = async () => { re.disabled = true; re.textContent = '만드는 중…'; try { const src = q.toks.map(o => o.w).join(' ').replace(/[<>\[\]()]/g, ''); const nb = await saAiAsk(src); const all = saBlocks(); all[i] = nb.split(/\n\s*\n/)[0].trim(); $('fSents').value = all.join('\n\n'); $('fSents').dispatchEvent(new Event('input')); } catch (e) { re.disabled = false; re.textContent = '다시 만들기'; $('saAiMsg').textContent = e.message === 'NOKEY' ? 'API 키가 없어서 다시 만들 수 없어요. 아래 "분석 글 직접 고치기"에서 고쳐 주세요.' : '❌ ' + e.message; } };
+      const ed = el('button', 'small', '고치기'); ed.type = 'button'; ed.title = '아래 분석 글에서 이 문장을 골라 줘요';
+      ed.onclick = () => { const d = $('saRaw'); d.open = true; const ta = $('fSents'), st = ta.value.indexOf(b); ta.focus(); if (st >= 0) { ta.setSelectionRange(st, st + b.length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20; ta.scrollTop = ta.value.slice(0, st).split('\n').length * lh - 20; } };
+      const okb = el('button', 'small' + (ok ? ' primary' : ''), ok ? '✓ 확인함' : '확인'); okb.type = 'button';
+      okb.onclick = () => { if (ok) saOk.delete(b); else saOk.add(b); saCardsDraw(); };
+      h.append(re, ed, okb); c.append(h);
+      const g = el('div', 'sac-row');   /* 워크시트처럼 끊은 덩어리 바로 아래에 그 해석 */
+      q.chunks.forEach((x, k) => { const col = el('div', 'sac-col'); col.append(el('span', 'sac-en', x), el('span', 'sac-ko', q.kos ? q.kos[k].join(' | ') : '')); g.append(col); });
+      c.append(g); if (!q.kos && q.ko) c.append(el('div', 'sac-ko', '해석: ' + q.ko));
+      if (q.memo) c.append(el('div', 'sac-memo', '✏ ' + q.memo));
+      box.append(c);
+    });
+    const n = bl.filter(b => saOk.has(b)).length;
+    $('saAiSum').textContent = `확인한 문장 ${n} / ${bl.length}` + (warnN ? ` · 확인이 필요한 문장 ${warnN}개` : '');
+  }
+  let saT = 0; $('fSents').addEventListener('input', () => { clearTimeout(saT); saT = setTimeout(saCardsDraw, 300); });
+  $('saAiGo').onclick = async () => {
+    const src = $('saSrc').value.trim(), m = $('saAiMsg');
+    if (!src) { m.textContent = '먼저 지문을 붙여넣어 주세요.'; $('saSrc').focus(); return; }
+    if ($('fSents').value.trim() && !confirm('아래에 있는 분석을 새 분석으로 바꿀까요?')) return;
+    $('saAiGo').disabled = true; m.textContent = '분석하는 중이에요… (문장이 많으면 30초쯤 걸려요)';
+    try { const out = await saAiAsk(src); saOk = new Set(); $('fSents').value = out; $('fSents').dispatchEvent(new Event('input')); saCardsDraw(); m.textContent = '✅ 분석했어요. 문장마다 보고 "확인"을 눌러 주세요. 고칠 곳은 "고치기"로 고쳐요.'; }
+    catch (e) { m.textContent = e.message === 'NOKEY' ? 'AI 연결(API 키)이 없어요. "📋 요청문 복사"를 눌러 Claude 채팅에 붙여넣고, 받은 결과를 아래 "분석 글 직접 고치기" 칸에 붙여넣으면 똑같이 확인할 수 있어요. (API 키는 "시험 만들기 → AI 연결 설정")' : '❌ ' + e.message; }
+    finally { $('saAiGo').disabled = false; }
+  };
+  $('saAiCopy').onclick = async () => { const src = $('saSrc').value.trim(), m = $('saAiMsg'); if (!src) { m.textContent = '먼저 지문을 붙여넣어 주세요.'; return; }
+    try { await navigator.clipboard.writeText(SA_RULES + '\n\n지문:\n' + src); $('saRaw').open = true; m.textContent = '요청문을 복사했어요. Claude 채팅에 붙여넣고, 받은 결과를 아래 "분석 글 직접 고치기" 칸에 붙여넣어 주세요.'; } catch (e) { m.textContent = '복사하지 못했어요. 다시 눌러 주세요.'; } };
+  $('saAiSave').onclick = () => {
+    const bl = saBlocks(); if (!bl.length) return;
+    const left = bl.filter(b => !saOk.has(b)).length;
+    if (left && !confirm(`아직 확인하지 않은 문장이 ${left}개 있어요. 그래도 학생 과제로 저장할까요?`)) return;
+    const sv = document.querySelector('#fSentsBox .fsave'); if (!sv) return; sv.click();
+    saStep(3); $('saAiSum').textContent = '✅ 학생 과제로 저장했어요. 다른 과제까지 넣은 뒤 "학생 화면에 올리기"를 눌러 주세요.';
+  };
+  setTimeout(saCardsDraw, 1500);
   if ($('fSentsAuto')) $('fSentsAuto').onclick = () => { if (!$('fSents').value.trim()) { fMsg('문장을 먼저 적어 주세요.'); return; } saPvOpen = true; saPreview(); if ($('fSentsPv').firstChild) $('fSentsPv').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   if ($('fSentsRC')) $('fSentsRC').onclick = () => { const v = $('fSents').value; if (!v.trim()) { fMsg('문장을 먼저 적어 주세요.'); return; } const nv = saMarkRC(v); $('fSents').value = nv; $('fSents').dispatchEvent(new Event('input')); fMsg(nv === v ? '새로 표시할 관계대명사·접속사가 없어요. (that · when · since 등은 [R that] [C when] 처럼 직접 적어 주세요)' : '관계대명사·접속사를 표시했어요. 맞는지 확인하고 고쳐 주세요. (that · when · since 등은 직접 적어 주세요)'); };
   // 캡처 이미지를 붙여넣거나 끌어다 놓으면 단어를 찾아 넣어요
@@ -6432,6 +6514,31 @@ html.simple #stuTabs .gtab { --stc: #7A4FB8; }
 html.simple #stuTabs .gtab[aria-selected="true"] { color: #7A4FB8 !important; border-bottom-color: #7A4FB8 !important; }
 
 #simpleOld { position: fixed; left: 12px; bottom: 12px; z-index: 60; font-size: .8rem; padding: 6px 12px; border-radius: 999px; opacity: .85; }
+</style>
+<style>
+#saAi .sa-steps { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#saAi .sa-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; font-weight: 600; font-size: .92rem; color: #4A5667; }
+#saAi .sa-steps li span { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #E4E9F0; font-size: .8rem; }
+#saAi .sa-steps li.on { background: #FBE7F0; color: #8E2556; } #saAi .sa-steps li.on span { background: #B8326E; color: #fff; }
+#saAi .sa-steps li.done span { background: #1B8A4B; color: #fff; }
+#saSrc { width: 100%; box-sizing: border-box; font-size: 1rem; line-height: 1.7; }
+#saCards { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.sac { background: #fff; border: 1px solid #D2D9E3; border-radius: 12px; padding: 12px 14px; }
+.sac.ok { border: 2px solid #1B8A4B; } .sac.warn { border: 2px solid #E2A33A; }
+.sac-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sac-no { width: 26px; height: 26px; border-radius: 50%; background: #17202B; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }
+.sac-tag { font-size: .82rem; font-weight: 700; border-radius: 999px; padding: 1px 10px; background: #FBE7F0; color: #8E2556; }
+.sac-w { font-size: .82rem; font-weight: 700; border-radius: 999px; padding: 1px 10px; background: #FFF1D6; color: #7A4300; }
+.sac-h .sp { flex: 1; }
+.sac-g { display: grid; grid-template-columns: 44px 1fr; gap: 4px 8px; align-items: start; }
+.sac-g > b { font-size: .78rem; color: #4A5667; padding-top: 6px; }
+.sac-row { display: flex; flex-wrap: wrap; gap: 8px 4px; }
+.sac-col { display: flex; flex-direction: column; gap: 3px; }
+.sac-col .sac-ko { font-size: .92rem; }
+.sac-en { padding: 5px 9px; border-radius: 8px 8px 0 0; background: #F4F6F9; border-bottom: 2px solid #17202B; font-weight: 600; }
+.sac-ko { padding: 5px 9px; border-radius: 8px; border: 1px dashed #BFC8D5; background: #fff; }
+.sac-memo { margin-top: 6px; font-size: .9rem; color: #A5231A; }
+#saRaw summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
 </style>
 <style id="simpleCss2">
 /* ===== 새 디자인 (하는 일은 그대로, 보이는 모양과 자리만 바꿨어요) =====
