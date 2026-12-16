@@ -1,5 +1,7 @@
 <!doctype html><html><head>
-<meta name="build" content="20261214-3"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
+<meta name="build" content="20261216-19"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}.wno { display: inline-block; min-width: 1.9em; margin-right: 6px; padding: 0 6px; border-radius: 99px; background: var(--soft); color: var(--accent); font-size: .78em; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; vertical-align: .1em; }
+.wno-big { font-size: 1rem; font-weight: 700; color: var(--accent); }
+</style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 화면을 열 때(처음 열기 · 앱으로 돌아올 때) 새 버전이 있으면 자동으로 새로 불러와요. 공부 중에는 건드리지 않아요. */
 (function(){try{var m=document.querySelector('meta[name=build]');if(!m||!location.protocol.startsWith('http'))return;
@@ -1181,7 +1183,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const last = before[before.length - 1]; if (!last) return { date: '', words: [] };
     const map = new Map();
     D.entries.filter(e => e.words && forWho(e.who, who) && e.date === last).forEach(e => parseWords(e.words, '').forEach(w => map.set(wkey(w), w)));
-    return { date: last, words: [...map.values()] };
+    return { date: last, words: [...map.values()].map((w, i) => Object.assign({}, w, { no: i + 1 })) };
   }
   function wtSources(who) {
     const out = [];
@@ -1219,7 +1221,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       const cb = el('input'); cb.type = 'checkbox'; cb.id = 'wt' + i; cb.checked = bad;
       cb.setAttribute('aria-label', w.en + ' 못 외움');
       cb.onchange = () => { cb.checked ? WT.wrong.add(k) : WT.wrong.delete(k); renderWT(); };
-      const tx = el('span'); tx.append(el('b', null, w.en), el('small', null, w.ko + (lv ? ' · ' + LV_TXT[lv] : '')));
+      const tx = el('span'); tx.append(el('span', 'wno', w.no || (i + 1))); tx.append(el('b', null, w.en), el('small', null, w.ko + (lv ? ' · ' + LV_TXT[lv] : '')));
       row.append(cb, tx); g.append(row);
     });
     const nw = cur.words.filter(w => WT.wrong.has(wkey(w))).length;
@@ -2771,7 +2773,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   function parseWords(text, who) {
     const out = []; let unit = '', col = null;
     String(text || '').split(/\r?\n/).forEach(line => {
-      const t = line.trim(); if (!t) return;
+      let t = line.trim(); if (!t) return;
+      if (/^\d{1,4}\t/.test(line.trim())) { line = line.trim().replace(/^\d{1,4}\t+/, ''); t = line.trim(); }
+      else t = t.replace(/^\d{1,4}\s*[.)]?\s+(?=[A-Za-z])/, '');
       const h = t.match(/^#+\s*(.*)$/); if (h) { unit = h[1].trim(); return; }
       let en = '', ko = '', u = unit;
       if (line.includes('\t')) {
@@ -2788,7 +2792,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         if (m.length >= 2) { en = m[0]; ko = m.slice(1).join(' - '); }
         else { const mm = t.match(/^([A-Za-z][A-Za-z'’.\-\/ ]*?)\s+([^A-Za-z].*)$/); if (mm) { en = mm[1]; ko = mm[2]; } }
       }
-      if (en.trim() && ko.trim()) out.push({ en: en.trim(), ko: ko.trim(), unit: u, who });
+      if (en.trim() && ko.trim()) out.push({ en: en.trim(), ko: ko.trim(), unit: u, who, no: out.length + 1 });
     });
     return out;
   }
@@ -2822,6 +2826,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     dates.forEach(d => { const g = items().filter(it => it.date === d && forMe(it) && it.words && !isPron(it)); if (g.length < 2) return;
       const seen = new Set(), ws = []; g.forEach(it => parseWords(it.words, it.cls).forEach(w => { const k = wkey(w); if (!seen.has(k)) { seen.add(k); ws.push(Object.assign(w, { unit: '' })); } }));
       const key = 'd:' + d; DSETS[key] = g.map(it => 't:' + it.id);
+      ws.forEach((w, i) => { w.no = i + 1; });
       sets.unshift({ key, label: kShort(d) + ' 단어 모두 (' + g.length + '개 과제)', title: '단어 공부 · ' + g.length + '개 과제 모두', words: ws, task: g[0], tasks: g }); });
     const units = [...new Set(quiz.words.map(w => w.unit))];
     units.forEach(u => sets.push({ key: 'u:' + u, label: u || '단어장', words: quiz.words.filter(w => w.unit === u) }));
@@ -3325,6 +3330,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       const en = el('b', lv ? 'lv' + lv : null, w.en); if (triOf(state.cls, w)) { en.textContent = '△ ' + w.en; en.style.color = 'var(--lv1,#1E5BD8)'; } en.style.display = 'block'; en.style.overflowWrap = 'anywhere';
       const ko = el('span', null, hideKo ? '(눌러서 뜻 보기)' : w.ko); ko.style.color = 'var(--muted)'; ko.style.fontSize = '0.9rem'; ko.style.display = 'block';
       if (hideKo) { ko.style.cursor = 'pointer'; ko.onclick = () => { ko.textContent = w.ko; ko.onclick = null; }; }
+      if (w.no) en.prepend(el('span', 'wno', w.no));
       tx.append(en, ko);
       if (lv) { const tg = el('small', 'lv-tag lv' + lv, LV_TXT[lv]); tx.append(tg); }
       const ac = el('div'); ac.style.display = 'flex'; ac.style.gap = '6px'; ac.style.flex = 'none';
@@ -3370,6 +3376,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const top = el('div', hideKo ? 'st-ko' : 'st-en' + lc, hideKo ? w.ko : w.en);
     const bot = el('div', hideKo ? 'st-en' + lc : 'st-ko', hideKo ? w.en : w.ko);
     if (lv) card.append(el('div', 'lv-tag lv' + lv, LV_TXT[lv]));
+    if (w.no) card.append(el('div', 'wno-big', w.no + '번'));
     card.append(top, bot); triTag(card, w);
     b.append(card);
     if (canSpeak) { const sp = el('button', 'q-say', '발음 듣기'); sp.type = 'button'; sp.onclick = () => speak(w.en); b.append(sp); }
@@ -3431,6 +3438,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const k = el('div', 'q-back', back); k.hidden = true;
     const tipText = '눌러서 ' + (quiz.dir === 'en' ? '뜻' : '영어') + ' 보기';
     const tip = el('div', 'q-tip', tipText);
+    if (w.no) card.append(el('div', 'wno-big', w.no + '번'));
     if (w.unit) card.append(el('div', 'q-unit', w.unit));
     const lv = missLv(state.cls, w);
     if (lv) { card.append(el('div', 'lv-tag lv' + lv, LV_TXT[lv])); if (quiz.dir !== 'en') k.classList.add('lv' + lv); }
@@ -3480,7 +3488,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     b.append(el('p', 'hint', hard.length ? '여러 번 본 단어예요. 자기 전에 한 번 더 보면 오래 기억나요.' : '한 번에 다 외웠어요. 정말 잘했어요!'));
     if (hard.length) {
       const ul = el('ul', 'q-wrong');
-      hard.forEach(([w, n]) => { const li = el('li'); li.append(el('b', null, w.en + ' · ' + w.ko), el('span', null, (n + 1) + '번 봤어요')); ul.append(li); });
+      hard.forEach(([w, n]) => { const li = el('li'); li.append(el('b', null, (w.no ? w.no + '. ' : '') + w.en + ' · ' + w.ko), el('span', null, (n + 1) + '번 봤어요')); ul.append(li); });
       b.append(ul);
     }
     const row = el('div', 'row');

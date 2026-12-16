@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-18">
+<meta name="build" content="20261216-19">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -2392,7 +2392,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const last = before[before.length - 1]; if (!last) return { date: '', words: [] };
     const map = new Map();
     D.entries.filter(e => e.words && forWho(e.who, who) && e.date === last).forEach(e => parseWords(e.words, '').forEach(w => map.set(wkey(w), w)));
-    return { date: last, words: [...map.values()] };
+    return { date: last, words: [...map.values()].map((w, i) => Object.assign({}, w, { no: i + 1 })) };
   }
   function wtSources(who) {
     const out = [];
@@ -2442,7 +2442,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       const cb = el('button', 'wt-mk', bad ? '✕' : half ? '△' : ''); cb.type = 'button'; cb.id = 'wt' + i;
       cb.setAttribute('aria-label', w.en + (bad ? ' 틀림' : half ? ' 반만 맞음' : ' 맞음') + ' (누를 때마다 ✕ → △ → 없음)');
       row.onclick = () => { if (bad) { WT.wrong.delete(k); WT.half.add(k); } else if (half) WT.half.delete(k); else WT.wrong.add(k); wtKeep(); renderWT(); };
-      const tx = el('span'); if (half) tx.append(el('span', 'wt-tri', '△')); tx.append(el('b', null, w.en), ...(ipaOf(w.en) ? [el('small', 'ipa', ipaOf(w.en))] : []), el('small', null, (/뜻 확인/.test(w.ko) ? '' : w.ko) + (lv ? ' · ' + LV_TXT[lv] : '')));
+      const tx = el('span'); if (half) tx.append(el('span', 'wt-tri', '△')); tx.append(el('span', 'wno', w.no || (i + 1))); tx.append(el('b', null, w.en), ...(ipaOf(w.en) ? [el('small', 'ipa', ipaOf(w.en))] : []), el('small', null, (/뜻 확인/.test(w.ko) ? '' : w.ko) + (lv ? ' · ' + LV_TXT[lv] : '')));
       row.append(cb, tx); g.append(row);
     });
     const nx = cur.words.filter(w => WT.wrong.has(wkey(w))).length, nh = cur.words.filter(w => WT.half.has(wkey(w))).length, nw = nx + nh;
@@ -2450,7 +2450,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     $('wtGo').disabled = false; $('wtGo').textContent = '💾 저장하기';
     /* 아래 요약: 누를 때마다 바로 바뀌어요 */
     const S = $('wtSum'); S.textContent = '';
-    const part = (cls, title, list) => { const d = el('div', 'wts ' + cls); d.append(el('b', null, title + ' ' + list.length + '개')); const ul = el('div', 'wts-l'); list.forEach(w => ul.append(el('span', null, w.en + (w.ko && !/뜻 확인/.test(w.ko) ? ' ' + w.ko.split(/[,;\/]/)[0] : '')))); if (!list.length) ul.append(el('small', null, '없음')); d.append(ul); S.append(d); };
+    const part = (cls, title, list) => { const d = el('div', 'wts ' + cls); d.append(el('b', null, title + ' ' + list.length + '개')); const ul = el('div', 'wts-l'); list.forEach(w => ul.append(el('span', null, (w.no ? w.no + '. ' : '') + w.en + (w.ko && !/뜻 확인/.test(w.ko) ? ' ' + w.ko.split(/[,;\/]/)[0] : '')))); if (!list.length) ul.append(el('small', null, '없음')); d.append(ul); S.append(d); };
     part('x', '✕ 틀린 단어', cur.words.filter(w => WT.wrong.has(wkey(w))));
     part('h', '△ 반만 맞은 단어', cur.words.filter(w => WT.half.has(wkey(w))));
     part('o', '○ 맞은 단어', cur.words.filter(w => !WT.wrong.has(wkey(w)) && !WT.half.has(wkey(w))));
@@ -4671,9 +4671,14 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     return out.filter(Boolean);
   }
   function fwCount(msg) {
-    const n = parseWords($('fWords').value, '').length;
-    $('fwCount').textContent = msg || (n ? `단어 ${n}개` : '');
+    const ws = parseWords($('fWords').value, ''), n = ws.length;
+    $('fwCount').textContent = msg || (n ? `단어 ${n}개 (1~${n}번)` : '');
+    let L = $('fwList');
+    if (!L) { L = document.createElement('div'); L.id = 'fwList'; L.setAttribute('aria-label', '번호 붙은 단어 미리보기'); $('fWords').after(L); }
+    L.textContent = ''; L.hidden = !n;
+    ws.forEach(w => { const r = el('div', 'fwl'); r.append(el('span', 'wno', w.no), el('b', null, w.en), el('span', null, ' - ' + w.ko)); L.append(r); });
   }
+  { let last = null; setInterval(() => { const v = $('fWords') && $('fWords').value; if (v !== last) { last = v; try { fwCount(); } catch (e) {} } }, 700); }
   $('fWords').addEventListener('input', () => fwCount());
   $('fWords').addEventListener('blur', () => autoFixWordsBox());
   $('fWords').addEventListener('paste', () => setTimeout(() => autoFixWordsBox(), 0));
@@ -5212,7 +5217,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   function parseWords(text, who) {
     const out = []; let unit = '', col = null;
     String(text || '').split(/\r?\n/).forEach(line => {
-      const t = line.trim(); if (!t) return;
+      let t = line.trim(); if (!t) return;
+      if (/^\d{1,4}\t/.test(line.trim())) { line = line.trim().replace(/^\d{1,4}\t+/, ''); t = line.trim(); }
+      else t = t.replace(/^\d{1,4}\s*[.)]?\s+(?=[A-Za-z])/, '');
       const h = t.match(/^#+\s*(.*)$/); if (h) { unit = h[1].trim(); return; }
       let en = '', ko = '', u = unit;
       if (line.includes('\t')) {
@@ -5229,7 +5236,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         if (m.length >= 2) { en = m[0]; ko = m.slice(1).join(' - '); }
         else { const mm = t.match(/^([A-Za-z][A-Za-z'’.\-\/ ]*?)\s+([^A-Za-z].*)$/); if (mm) { en = mm[1]; ko = mm[2]; } }
       }
-      if (en.trim() && ko.trim()) out.push({ en: en.trim(), ko: ko.trim(), unit: u, who });
+      if (en.trim() && ko.trim()) out.push({ en: en.trim(), ko: ko.trim(), unit: u, who, no: out.length + 1 });
     });
     return out;
   }
@@ -5263,6 +5270,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     dates.forEach(d => { const g = items().filter(it => it.date === d && forMe(it) && it.words && !isPron(it)); if (g.length < 2) return;
       const seen = new Set(), ws = []; g.forEach(it => parseWords(it.words, it.cls).forEach(w => { const k = wkey(w); if (!seen.has(k)) { seen.add(k); ws.push(Object.assign(w, { unit: '' })); } }));
       const key = 'd:' + d; DSETS[key] = g.map(it => 't:' + it.id);
+      ws.forEach((w, i) => { w.no = i + 1; });
       sets.unshift({ key, label: kShort(d) + ' 단어 모두 (' + g.length + '개 과제)', title: '단어 공부 · ' + g.length + '개 과제 모두', words: ws, task: g[0], tasks: g }); });
     const units = [...new Set(quiz.words.map(w => w.unit))];
     units.forEach(u => sets.push({ key: 'u:' + u, label: u || '단어장', words: quiz.words.filter(w => w.unit === u) }));
@@ -5739,6 +5747,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       const en = el('b', lv ? 'lv' + lv : null, w.en); if (triOf(state.cls, w)) { en.textContent = '△ ' + w.en; en.style.color = 'var(--lv1,#1E5BD8)'; } en.style.display = 'block'; en.style.overflowWrap = 'anywhere';
       const ko = el('span', null, hideKo ? '(눌러서 뜻 보기)' : w.ko); ko.style.color = 'var(--muted)'; ko.style.fontSize = '0.9rem'; ko.style.display = 'block';
       if (hideKo) { ko.style.cursor = 'pointer'; ko.onclick = () => { ko.textContent = w.ko; ko.onclick = null; }; }
+      if (w.no) en.prepend(el('span', 'wno', w.no));
       tx.append(en, ko);
       if (lv) { const tg = el('small', 'lv-tag lv' + lv, LV_TXT[lv]); tx.append(tg); }
       const ac = el('div'); ac.style.display = 'flex'; ac.style.gap = '6px'; ac.style.flex = 'none';
@@ -5784,6 +5793,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const top = el('div', hideKo ? 'st-ko' : 'st-en' + lc, hideKo ? w.ko : w.en);
     const bot = el('div', hideKo ? 'st-en' + lc : 'st-ko', hideKo ? w.en : w.ko);
     if (lv) card.append(el('div', 'lv-tag lv' + lv, LV_TXT[lv]));
+    if (w.no) card.append(el('div', 'wno-big', w.no + '번'));
     card.append(top, bot); triTag(card, w);
     b.append(card);
     if (canSpeak) { const sp = el('button', 'q-say', '발음 듣기'); sp.type = 'button'; sp.onclick = () => speak(w.en); b.append(sp); }
@@ -5845,6 +5855,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const k = el('div', 'q-back', back); k.hidden = true;
     const tipText = '눌러서 ' + (quiz.dir === 'en' ? '뜻' : '영어') + ' 보기';
     const tip = el('div', 'q-tip', tipText);
+    if (w.no) card.append(el('div', 'wno-big', w.no + '번'));
     if (w.unit) card.append(el('div', 'q-unit', w.unit));
     const lv = missLv(state.cls, w);
     if (lv) { card.append(el('div', 'lv-tag lv' + lv, LV_TXT[lv])); if (quiz.dir !== 'en') k.classList.add('lv' + lv); }
@@ -5894,7 +5905,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     b.append(el('p', 'hint', hard.length ? '여러 번 본 단어예요. 자기 전에 한 번 더 보면 오래 기억나요.' : '한 번에 다 외웠어요. 정말 잘했어요!'));
     if (hard.length) {
       const ul = el('ul', 'q-wrong');
-      hard.forEach(([w, n]) => { const li = el('li'); li.append(el('b', null, w.en + ' · ' + w.ko), el('span', null, (n + 1) + '번 봤어요')); ul.append(li); });
+      hard.forEach(([w, n]) => { const li = el('li'); li.append(el('b', null, (w.no ? w.no + '. ' : '') + w.en + ' · ' + w.ko), el('span', null, (n + 1) + '번 봤어요')); ul.append(li); });
       b.append(ul);
     }
     const row = el('div', 'row');
@@ -6779,6 +6790,11 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
 }
 /* 파일 받기 버튼은 올리기 줄 위로 */
 html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8px 12px !important; font-size: 13px !important; border-width: 1px !important; }
+.wno { display: inline-block; min-width: 1.9em; margin-right: 6px; padding: 0 6px; border-radius: 99px; background: var(--soft); color: var(--accent); font-size: .78em; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; vertical-align: .1em; }
+.wno-big { font-size: 1rem; font-weight: 700; color: var(--accent); }
+#fwList { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; background: var(--panel); display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; font-size: .86rem; }
+#fwList .fwl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fwList .fwl span:last-child { color: var(--muted); }
 </style>
 <script>
 /* 단순 화면: 탭 4개(과제 내기 · 수업 중 단어 테스트 · 숙제 검사 · 학생 결과) + 위 한 줄(학생 · 날짜 · 검증하기 · 학생 화면에 올리기) */
