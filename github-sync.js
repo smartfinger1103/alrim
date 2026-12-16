@@ -14,13 +14,13 @@ const encode = value => { let s=''; for(const b of new TextEncoder().encode(JSON
 function validate(body) {
   for (const [id,name] of Object.entries(roster)) {
     const s=body.students && body.students[id], d=s && JSON.parse(s.data);
-    if (!s) { if (!teacher && location.pathname.split('/').pop().replace('.html','')===id) throw new Error('과제 자료 형식이 맞지 않아요.'); continue; }
+    if (!s) { if (!teacher && (window.ALRIM_ID||location.pathname.split('/').pop().replace('.html',''))===id) throw new Error('과제 자료 형식이 맞지 않아요.'); continue; }
     if (!d || s.fixed!==name || !d.students.some(x=>x.name===name)) throw new Error('과제 자료 형식이 맞지 않아요.');
   }
   return body;
 }
 if (!teacher) {
-  const id=location.pathname.split('/').pop().replace('.html','');
+  const id=(window.ALRIM_ID||location.pathname.split('/').pop().replace('.html',''));
   document.getElementById('studentView').append(status);
   let last=JSON.parse(document.getElementById('seed').textContent).updated, busy=false, n=0;
   async function refresh() {
