@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-2">
+<meta name="build" content="20261216-4">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -3239,6 +3239,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     $('qClose').focus({ preventScroll: true });
   }
   $('moreEntries').onclick = () => { state.showAll = !state.showAll; renderEntries(); };
+  /* 지난 과제 목록 높이: 끌어서 바꾼 높이를 기억해요 */
+  (function () { const L = $('entryList'); if (!L || !window.ResizeObserver) return; const K = 'alrim:entryListH';
+    try { const h = +localStorage.getItem(K); if (h >= 200) L.style.setProperty('--elH', h + 'px'); } catch (e) {}
+    let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (!L.style.height) return; const h = Math.round(L.getBoundingClientRect().height); if (h >= 200) try { localStorage.setItem(K, h); L.style.setProperty('--elH', h + 'px'); L.style.height = ''; } catch (e) {} }, 400); }).observe(L); })();
 
   /* ---------- 전체 갱신 ---------- */
   /* 같은 날 같은 학생의 '외울 단어' / '발음연습' 과제가 여러 개면 하나로 합침 (단어 중복 제외) */
@@ -6475,7 +6479,7 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
   html.simple #h2sec > .row { grid-column: 1; grid-row: 3; }
   html.simple #h2sec > #fMsg { grid-column: 1; grid-row: 4; }
   html.simple #h2sec > #hPast { grid-column: 2; grid-row: 1; margin: 0; }
-  html.simple #h2sec > #entryList { grid-column: 2; grid-row: 2 / span 3; max-height: 640px; overflow-y: auto; padding-right: 4px; }
+  html.simple #h2sec > #entryList { grid-column: 2; grid-row: 2 / span 3; align-self: start; position: sticky; top: 12px; height: var(--elH, calc(100vh - 330px)); min-height: 200px; max-height: none !important; overflow-y: auto; padding-right: 4px; resize: vertical; border-bottom: 3px double #C5CDD9; }   /* 처음엔 화면 높이에 맞추고, 아래 모서리를 끌어 높이를 바꿀 수 있어요 (바꾼 높이는 기억해요) */
   html.simple #h2sec > #moreEntries { grid-column: 2; grid-row: 5; justify-self: start; }
   html.simple #h2sec > #entryList > * { flex-shrink: 0; }   /* 목록 칸 안에서 날짜 묶음이 눌려 잘리지 않게: 길면 칸 안에서 스크롤 */
   html.simple #h2sec > :not(h2):not(#form):not(.row):not(#fMsg):not(#hPast):not(#entryList):not(#moreEntries) { grid-column: 1 / -1; }
