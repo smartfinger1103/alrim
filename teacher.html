@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261214-5">
+<meta name="build" content="20261216-1">
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* 새 버전 자동 확인: 예전 화면이 캐시에 남아 있으면 한 번 새로 불러와요 */
@@ -6477,6 +6477,7 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
   html.simple #h2sec > #hPast { grid-column: 2; grid-row: 1; margin: 0; }
   html.simple #h2sec > #entryList { grid-column: 2; grid-row: 2 / span 3; max-height: 640px; overflow-y: auto; padding-right: 4px; }
   html.simple #h2sec > #moreEntries { grid-column: 2; grid-row: 5; justify-self: start; }
+  html.simple #h2sec > #entryList > * { flex-shrink: 0; }   /* 목록 칸 안에서 날짜 묶음이 눌려 잘리지 않게: 길면 칸 안에서 스크롤 */
   html.simple #h2sec > :not(h2):not(#form):not(.row):not(#fMsg):not(#hPast):not(#entryList):not(#moreEntries) { grid-column: 1 / -1; }
   html.simple #ghBar { position: static; }
   html.simple #tkBar { margin-left: 0; }
