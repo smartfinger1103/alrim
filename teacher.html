@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-13">
+<meta name="build" content="20261216-14">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -3292,6 +3292,17 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     $('qClose').focus({ preventScroll: true });
   }
   $('moreEntries').onclick = () => { state.showAll = !state.showAll; renderEntries(); };
+  /* 지난 과제 목록 폭: 왼쪽 세로줄을 좌우로 끌어 넓히거나 좁혀요 (바꾼 폭은 기억해요) */
+  (function elW() { const H = $('h2sec'); if (!H) { setTimeout(elW, 400); return; } if ($('elGrip')) return; const K = 'alrim:entryListW';
+    try { const w = +localStorage.getItem(K); if (w >= 280) H.style.setProperty('--elW', w + 'px'); } catch (e) {}
+    const g = el('div'); g.id = 'elGrip'; g.title = '좌우로 끌어서 목록 폭 바꾸기'; g.setAttribute('role', 'separator'); g.setAttribute('aria-orientation', 'vertical'); g.setAttribute('aria-label', '지난 과제 목록 폭 조절'); g.tabIndex = 0; H.append(g);
+    const cur = () => { const L = $('entryList'); return L ? L.getBoundingClientRect().width : 360; };
+    const setW = (w) => { const max = Math.max(320, H.getBoundingClientRect().width - 360); w = Math.round(Math.min(max, Math.max(280, w))); H.style.setProperty('--elW', w + 'px'); try { localStorage.setItem(K, w); } catch (e) {} };
+    g.addEventListener('pointerdown', ev => { ev.preventDefault(); const x0 = ev.clientX, w0 = cur(); g.classList.add('drag'); g.setPointerCapture(ev.pointerId);
+      const mv = e2 => setW(w0 - (e2.clientX - x0)); const up = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); };
+      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); });
+    g.addEventListener('keydown', ev => { if (ev.key === 'ArrowLeft') { setW(cur() + 30); ev.preventDefault(); } if (ev.key === 'ArrowRight') { setW(cur() - 30); ev.preventDefault(); } });
+    g.addEventListener('dblclick', () => setW(cur() < 500 ? 560 : 360)); })();
   /* 지난 과제 목록 높이: 끌어서 바꾼 높이를 기억해요 */
   (function () { const L = $('entryList'); if (!L || !window.ResizeObserver) return; const K = 'alrim:entryListH';
     try { const h = +localStorage.getItem(K); if (h >= 200) L.style.setProperty('--elH', h + 'px'); } catch (e) {}
@@ -6644,7 +6655,7 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
   html.simple #ghBar { max-width: none !important; margin: 0 32px !important; width: auto !important; }
   html.simple .wrap { padding-left: 0 !important; padding-right: 0 !important; }
   /* 가운데는 쓰기, 오른쪽은 적은 과제 목록 */
-  html.simple #h2sec { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 24px; align-items: start; }
+  html.simple #h2sec { display: grid !important; grid-template-columns: minmax(0, 1fr) var(--elW, 360px); position: relative; column-gap: 24px; align-items: start; }
   html.simple #h2sec > h2 { grid-column: 1; grid-row: 1; }
   html.simple #h2sec > #form { grid-column: 1; grid-row: 2; }
   html.simple #h2sec > .row { grid-column: 1; grid-row: 3; }
@@ -6652,8 +6663,11 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
   html.simple #h2sec > #hPast { grid-column: 2; grid-row: 1; margin: 0; }
   html.simple #h2sec > #entryList { grid-column: 2; grid-row: 2 / span 3; align-self: start; position: sticky; top: 12px; height: var(--elH, calc(100vh - 330px)); min-height: 200px; max-height: none !important; overflow-y: auto; padding-right: 4px; resize: vertical; border-bottom: 3px double #C5CDD9; }   /* 처음엔 화면 높이에 맞추고, 아래 모서리를 끌어 높이를 바꿀 수 있어요 (바꾼 높이는 기억해요) */
   html.simple #h2sec > #moreEntries { grid-column: 2; grid-row: 5; justify-self: start; }
-  html.simple #h2sec > #entryList > * { flex-shrink: 0; }   /* 목록 칸 안에서 날짜 묶음이 눌려 잘리지 않게: 길면 칸 안에서 스크롤 */
-  html.simple #h2sec > :not(h2):not(#form):not(.row):not(#fMsg):not(#hPast):not(#entryList):not(#moreEntries) { grid-column: 1 / -1; }
+  html.simple #h2sec > #entryList > * { flex-shrink: 0; }
+  html.simple #h2sec > #elGrip { grid-column: 2; grid-row: 1 / span 5; justify-self: start; align-self: stretch; width: 14px; margin-left: -19px; cursor: col-resize; border-radius: 7px; position: relative; z-index: 2; touch-action: none; }
+  html.simple #h2sec > #elGrip::after { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #D2D9E3; }
+  html.simple #h2sec > #elGrip:hover::after, html.simple #h2sec > #elGrip.drag::after { background: #7A889B; }   /* 목록 칸 안에서 날짜 묶음이 눌려 잘리지 않게: 길면 칸 안에서 스크롤 */
+  html.simple #h2sec > :not(h2):not(#form):not(.row):not(#fMsg):not(#hPast):not(#entryList):not(#moreEntries):not(#elGrip) { grid-column: 1 / -1; }
   html.simple #ghBar { position: static; }
   html.simple #tkBar { margin-left: 0; }
   html.simple #simpleOld { bottom: 84px; left: 300px; }
