@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-15">
+<meta name="build" content="20261216-16">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -6150,14 +6150,14 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       const ss = para.match(/[^.!?]+[.!?]+["”'’)]*|[^.!?]+$/g) || [para];
       ss.forEach((st) => {
         st = st.trim(); if (!st) return;
-        const blk = el('div', 'tg-sent'), ko = el('div', 'tg-ko', '…'), p = el('div', 'tg-en');
+        const blk = el('div', 'tg-sent'), ko = el('div', 'tg-ko', '…'), p = el('div', 'tg-en'), sr = [];
         st.split(/([A-Za-z][A-Za-z'’-]*)/).forEach(tok => {
           if (/^[A-Za-z]/.test(tok)) {
             const lw = tok.toLowerCase().replace(/’/g, "'"), base = lw.replace(/'s$/, '');
             const own = dicOwn(base), big = base.length >= 4 && !DIC_STOP.has(base);
             const sp = el('span', 'w', tok); if (own) sp.classList.add('own'); { const ip = dicIpa(base), tt = [ip, own ? own.join(' / ') : ''].filter(Boolean).join('  '); if (tt) sp.title = tt; }
             sp.onclick = () => { $('dicQ').value = base; dicSearch(base); };
-            if (big) { const rb = document.createElement('ruby'); const rt = document.createElement('rt'); rt.textContent = gl(base); (rts.get(base) || rts.set(base, []).get(base)).push(rt); rb.append(sp, rt); p.append(rb); }
+            if (big) { const rb = document.createElement('ruby'); const rt = document.createElement('rt'); rt.textContent = gl(base); (rts.get(base) || rts.set(base, []).get(base)).push(rt); sr.push({ base, rt }); rb.append(sp, rt); p.append(rb); }
             else p.append(sp);
             if (big && !seen.has(base)) { seen.set(base, tok); order.push(base); }
           } else p.append(document.createTextNode(tok));
@@ -6165,10 +6165,11 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         blk.append(ko, p);
         const g = gram(st);
         if (g.length) { const gb = el('div', 'tg-gr'); g.forEach(([ti, ex, mt]) => { const row = el('div', 'tg-gr-i'); row.append(el('b', null, '▶ ' + ti), el('span', 'tg-m', ' “' + mt.trim() + '”'), el('div', null, ex)); gb.append(row); }); blk.append(gb); }
-        pass.append(blk); sents.push({ st, ko });
+        pass.append(blk); sents.push({ st, ko, sr });
       });
     });
     out.append(pass);
+    const ctxP = aiKey() ? dicCtx(sents).catch(e => ({ err: e })) : null;   /* 문장 해석과 그 해석에 쓴 단어 뜻을 AI가 한 번에 맞춰요 */
     const tbl = el('table', 'dic-tbl'); const th = el('tr'); ['단어', '발음', '뜻'].forEach(t => th.append(el('th', null, t))); tbl.append(th);
     const rows = [];
     order.forEach(w => {
@@ -6190,10 +6191,32 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     msg.textContent = '문장 해석(핑크)을 가져오는 중이에요…';
     const q = sents.slice(); const wk2 = async () => { while (q.length) { const x = q.shift(); const t = await dicSent(x.st); x.ko.textContent = t || '(해석을 가져오지 못했어요)'; } };
     await Promise.all([wk2(), wk2(), wk2()]);
-    msg.textContent = `교사용 해설 완료 · 핑크: 해석 / 파랑: 문법. 자동 번역·문법 감지는 참고용이니 수업 전에 한 번 확인하세요.`;
+    if (!ctxP) { msg.textContent = `교사용 해설 완료 · 핑크: 해석 / 파랑: 문법. 단어 뜻은 사전 뜻이라 문장 해석과 다를 수 있어요. (AI 연결 설정에 API 키를 넣으면 문장 해석에 맞춘 뜻으로 바꿔 줘요)`; return; }
+    msg.textContent = '문장 해석에 맞춘 단어 뜻으로 맞추는 중이에요… (AI · 20초쯤)';
+    const res = await ctxP;
+    if (!Array.isArray(res)) { msg.textContent = '교사용 해설 완료 · 문맥 뜻 맞추기는 실패했어요 (' + ((res && res.err && res.err.message) || '응답 오류') + '). 지금 뜻은 사전 뜻이에요.'; return; }
+    const ctx = new Map();
+    res.forEach(r => { const x = sents[r.i]; if (!x) return; if (r.ko) x.ko.textContent = r.ko; const W = r.w || {};
+      x.sr.forEach(({ base, rt }) => { const m = String(W[base] || W[base.toLowerCase()] || '').trim(); if (!m) return; rt.textContent = m; (ctx.get(base) || ctx.set(base, new Set()).get(base)).add(m); }); });
+    rows.forEach(r => { const ms = ctx.get(r.w); if (!ms) return; const t = [...ms].join(' / '); r.ko.textContent = ''; r.ko.append(el('span', 'dic-tag', '문맥'), document.createTextNode(t));
+      if (r.own) r.ko.append(el('small', null, '  (내 단어장: ' + r.own.join(' / ') + ')')); r.tr.dataset.ctx = [...ms].join(', '); });
+    msg.textContent = `교사용 해설 완료 · 핑크 해석과 단어 위·표의 뜻을 같은 해석 기준으로 맞췄어요 (AI 참고용). 수업 전에 한 번 확인하세요.`;
+  }
+  async function dicCtx(sents) {   /* 문장마다 자연스러운 해석 + 그 해석에 실제로 쓴 단어 뜻 */
+    const key = aiKey(); if (!key) throw new Error('API 키 없음');
+    const items = sents.map((x, i) => ({ i, en: x.st, words: [...new Set(x.sr.map(o => o.base))] }));
+    const prompt = `한국 중고등학생용 영어 지문 해설이에요. 문장마다 (1) 자연스러운 우리말 해석을 쓰고, (2) words에 있는 단어마다 "바로 그 해석에서 그 단어를 옮긴 뜻"을 짧게(1~6글자, 기본형) 적어 주세요. 사전의 첫 뜻이 아니라 이 문장의 문맥에 맞는 뜻이어야 하고, 해석에 쓴 표현과 같아야 해요. 고유명사는 그대로 적어요.
+JSON 배열만 답하세요 (설명·코드블록 없이): [{"i":0,"ko":"해석","w":{"word":"뜻"}}]
+문장들:
+${JSON.stringify(items)}`;
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: localStorage.getItem(AIM) || 'claude-opus-5-5', max_tokens: 12000, messages: [{ role: 'user', content: prompt }] }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status === 401 ? 'API 키가 맞지 않아요' : r.status === 429 ? 'AI 사용량이 몰렸어요' : 'AI 오류 ' + r.status);
+    const t = (j.content || []).map(c => c.text || '').join(''); const a = t.indexOf('['), b = t.lastIndexOf(']');
+    return JSON.parse(t.slice(a, b + 1));
   }
   function dicCopy() {
-    const rows = ($('dicOut')._rows || []).map(r => `${r.w} - ${r.own ? r.own.join(' / ') : (r.tr.dataset.auto || '')}`).join('\n');
+    const rows = ($('dicOut')._rows || []).map(r => `${r.w} - ${r.tr.dataset.ctx || (r.own ? r.own.join(' / ') : (r.tr.dataset.auto || ''))}`).join('\n');
     if (!rows) { $('dicMsg').textContent = '먼저 해설을 만들어 주세요.'; return; }
     (navigator.clipboard ? navigator.clipboard.writeText(rows) : Promise.reject()).then(() => { $('dicMsg').textContent = '단어표를 복사했어요. 단어 입력 칸에 붙여넣으면 돼요.'; }, () => { $('dicMsg').textContent = '복사하지 못했어요.'; });
   }
