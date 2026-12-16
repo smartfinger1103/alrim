@@ -31,8 +31,7 @@ PATCHES = [
     ("""    $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';""",
      """    $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';
     if (window.ALRIM_PARENT) { const cd = studentDates().cur, ps = (state.cls && cd) ? sessionAt(state.cls, cd) : null; let pw = $('pWhen'); if (!pw) { pw = el('p', 'p-when'); pw.id = 'pWhen'; $('sTitle').after(pw); }
-      pw.textContent = cd ? '수업 날짜 ' + kLong(cd) + (ps ? ' (' + ps.k + '회차)' : '') : '아직 수업 기록이 없어요';
-      if (ps) pw.append(el('small', null, ps.n + '번째 수업')); $('sTitle').textContent = (state.cls ? state.cls + ' ' : '') + '과제 · 학부모용'; }"""),
+      pw.textContent = cd ? '수업 날짜 ' + kLong(cd) + (ps ? ' (' + ps.k + '/' + CYCLE + ')' : '') : '아직 수업 기록이 없어요'; $('sTitle').textContent = (state.cls ? state.cls + ' ' : '') + '과제 · 학부모용'; }"""),
     # 날짜는 늘 가장 최근 수업의 과제로 고정 (앞으로의 과제는 안 보여요)
     ("""  function setDate(d, auto) { state.date = d;""",
      """  function setDate(d, auto) { if (window.ALRIM_PARENT) { d = studentDates().cur || todayStr(); auto = true; } state.date = d;"""),
