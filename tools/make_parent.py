@@ -56,9 +56,9 @@ PATCHES = [
      """const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
         if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const L = ({ done: ['✅ 했음', '#15803d'], part: ['🔶 일부만 했음', '#b45309'], no: ['❌ 안 했음', '#dc2626'], skip: ['➖ 검사에서 제외', '#6b7280'] })[pChk(it)] || ['· 검사 표시 없음', '#6b7280']; const ck = el('small', 'p-chk', L[0]); ck.style.cssText = 'display:block;font-weight:700;color:' + L[1]; tx.append(ck); }
         if (window.ALRIM_PARENT && it.wtR && it.wtR[state.cls]) { const wr = it.wtR[state.cls], wx = el('small', 'p-wt', '📝 수업 단어 시험 ' + wr.n + '개 중 틀림 ' + wr.x + '개' + (wr.h ? ' · △ ' + wr.h + '개' : '') + (wr.x || wr.h ? '' : ' · 모두 맞힘')); wx.style.cssText = 'display:block;font-weight:700;color:' + (wr.x ? '#dc2626' : '#15803d'); tx.append(wx); }"""),
-    # 단어 학습 시간: 선생님이 검사 저장한 그때의 시간 (실시간 아님)
+    # 단어 학습 시간: 학생 앱과 같은 계산 (구간 끝 = 선생님이 숙제 검사를 저장한 때)
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
-     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { const fz = pW(state.date).pop(); if (!fz) { x.hidden = true; return; } x.hidden = false; const ok = fz.ws >= WT_MIN; x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '단어 학습 ' + wtFmtS(fz.ws) + (ok ? ' · 최소 30분 채움' : ' / 최소 30분') + ' (검사 때 기록)'; return; }
+     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { if (!pW(x.dataset.from || '').length) { x.hidden = true; return; } x.hidden = false; }   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;"""),
 ]
 

@@ -3058,6 +3058,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   function classT0(who, date) { if (!date) return 0; const ds = new Date(date + 'T00:00').getTime(); let t = Infinity;
     (D.entries || []).forEach(e => { if (e && e.date === date && forWho(e.who, who) && e.id) { const v = parseInt(String(e.id).slice(0, -4), 36); if (v > 1.6e12 && v < Date.now() + 864e5) t = Math.min(t, v); } });
     return Math.max(ds, t === Infinity ? ds : t); }
+  /* 단어 학습 시간 구간 (교사·학생·학부모 모두 같은 규칙): 그 과제를 저장한 때부터 다음 과제를 저장하기 전까지, 단 선생님이 그 숙제를 검사·저장했으면 그때까지 */
+  function wNext(who, from) { return [...new Set(D.entries.filter(e => e && e.date && forWho(e.who, who)).map(e => e.date))].sort().find(d => d > from) || ''; }
+  function wEnd(who, from) { const nx = wNext(who, from); let t = nx ? classT0(who, nx) : Infinity; D.entries.forEach(e => { const w = e && e.chkW && e.chkW[who]; if (w && w.d === from && w.at) t = Math.min(t, w.at); }); return t; }
   const rowMs = (r) => tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0);
   { const st = document.createElement('style'); st.textContent = '.ls-head,.ls-row{display:grid;grid-template-columns:96px 110px 70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ls-head{font-size:.8rem;color:var(--muted);padding:2px 0}.ls-d{font-size:.85rem;color:var(--muted)}.ls-sc{font-variant-numeric:tabular-nums}.ls-sc.bad,.ls-w{color:#B4532A}.ls-ok{color:#2E6B57;font-size:.9rem}'; document.head.appendChild(st); }
   let LSROWS = [], LSTAB = null, HWC = { date: '', rep: false };
@@ -3120,7 +3123,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       sb.disabled = true; sb.textContent = '저장하는 중…';
       /* 학부모 앱: 검사 결과와 '지금까지' 단어 학습 시간을 함께 남겨요 (실시간이 아니라 저장한 그때 값) */
       const freeze = async () => { let R = LSROWS || []; if (!R.length) { try { R = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1).filter(r => (r[1] || '').trim() === who); LSROWS = R; } catch (er) { R = []; } }
-        const T0 = classT0(who, HWC.date), T1 = next ? classT0(who, next) : Infinity; let ws = 0; R.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const t = rowMs(r); if (t >= T0 && t < T1) ws += parseInt(r[3]) || 0; } });
+        const T0 = classT0(who, HWC.date), nx = wNext(who, HWC.date), T1 = nx ? classT0(who, nx) : Infinity; let ws = 0; R.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const t = rowMs(r); if (t >= T0 && t < T1) ws += parseInt(r[3]) || 0; } });
         const at = Date.now(); tasks.forEach(e => { e.chkW = e.chkW || {}; e.chkW[who] = { d: HWC.date, ws, at }; }); saveDraft(); };
       Promise.resolve(freeze()).then(() => { pvParent(); return window.alrimSaveOne(sid); }).then((stx) => { sb.disabled = false; sb.textContent = '💾 저장'; sm.textContent = /^✅/.test(stx || '') ? '✅ 저장했어요. 숙제 검사 결과가 다른 기기에도 남아요.' : (stx || '저장하지 못했어요. 아래 저장 칸을 확인해 주세요.'); }); };
     act.append(sb, rb, sm);
@@ -3130,7 +3133,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (HWC.rep) {
       const fm = sec => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), x = sec % 60; return m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초'; };
       let wsec = 0; const wdays = {};
-      const hT0 = classT0(who, HWC.date), hT1 = next ? classT0(who, next) : Infinity; R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(), t = rowMs(r); if (t >= hT0 && t < hT1) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
+      const hT0 = classT0(who, HWC.date), hT1 = wEnd(who, HWC.date); R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(), t = rowMs(r); if (t >= hT0 && t < hT1) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
       const cnt = { done: 0, part: 0, no: 0, skip: 0, '': 0 }; tasks.forEach(e => cnt[stOf(e)]++);
       const lab = { done: '✅ 했음', part: '🔶 일부', no: '❌ 안 함', skip: '➖ 제외(앱 오류 등)', '': '· 미확인' };
       const lines = [`[${who} 과제 결과 리포트]`, `숙제 낸 날: ${kShort(HWC.date)}${next ? '  →  검사: ' + kShort(next) : ''}`, ''];
@@ -3182,9 +3185,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       wn.forEach(w => {
         const ld = [...new Set(D.entries.filter(e => forWho(e.who, w)).map(e => e.date))].sort();
         const st = ld.filter(d => d <= wd).pop() || '', en = ld.find(d => d > (st || wd)) || '';
-        const T0 = classT0(w, st), T1 = en ? classT0(w, en) : Infinity, d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(), tot = w === '유혜나' ? rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= d6) ? (parseInt(r[3]) || 0) : 0), 0) : rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= T0 && rowMs(r) < T1) ? (parseInt(r[3]) || 0) : 0), 0);
+        const T0 = classT0(w, st), T1 = st ? wEnd(w, st) : (en ? classT0(w, en) : Infinity), d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(), tot = w === '유혜나' ? rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= d6) ? (parseInt(r[3]) || 0) : 0), 0) : rows.reduce((a, r) => a + (((r[1] || '').trim() === w && (r[2] || '').trim() === '단어' && rowMs(r) >= T0 && rowMs(r) < T1) ? (parseInt(r[3]) || 0) : 0), 0);
         const tm = (t) => `<b class="tm">${t}</b>`;
-        const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(아침 6시부터)' : (st ? st.slice(5) + ' 과제 저장 후' : '처음부터') + ' ~ ' + (en ? en.slice(5) + ' 과제 저장 전' : '지금')}: 총 ${tm(fm(tot))}`;
+        const line = el('div'); line.innerHTML = `<b>${w}</b> · ${w === '유혜나' ? '오늘(아침 6시부터)' : (st ? st.slice(5) + ' 과제 저장 후' : '처음부터') + ' ~ ' + (T1 < (en ? classT0(w, en) : Infinity) ? '숙제 검사 저장 때' : en ? en.slice(5) + ' 과제 저장 전' : '지금')}: 총 ${tm(fm(tot))}`;
         { const sm = el('small'); sm.innerHTML = ` · ${wd.slice(5)} 하루 ${tm(fm(wsum[w].day[wd] || 0))}`; line.append(sm); }
         wb.append(line);
         const wday = {}; rows.forEach(r => { if ((r[1] || '').trim() !== w || (r[2] || '').trim() !== '단어') return; const t = rowMs(r), ok = w === '유혜나' ? t >= d6 : (t >= T0 && t < T1); if (!ok) return; const d = (r[5] || '').trim(); wday[d] = (wday[d] || 0) + (parseInt(r[3]) || 0); });   /* 날짜별도 위 총합과 같은 구간만 (수업 중 공부는 빼요) */
