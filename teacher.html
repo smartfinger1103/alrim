@@ -2559,10 +2559,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       while ((t = rx.exec(m[1]))) { const a1 = +t[1], z = t[2] ? +t[2] : a1; for (let k = a1; k <= Math.max(a1, Math.min(z, a1 + 5)); k++) if (k >= 1 && k <= 24 && !ts.includes(k)) ts.push(k); } }
     return ts.length ? { retake: false, sets: ts.map(t => ({ test: t })) } : null;
   }
-  let lsData = null;
+  let lsData = null, lsDataAt = 0;
   async function lsLoadData() {
-    if (lsData) return lsData;
-    try { lsData = await (await fetch(new URL('data/listening.json', location.href).href + '?_=' + Date.now())).json(); } catch (e) { lsData = {}; }
+    if (lsData && Date.now() - lsDataAt < 60000) return lsData;   /* 1분 지나면 다시 읽어요 (새로 올린 문제 그림이 바로 반영되게) */
+    try { lsData = await (await fetch(new URL('data/listening.json', location.href).href + '?_=' + Date.now())).json(); lsDataAt = Date.now(); } catch (e) { lsData = lsData || {}; }
     return lsData;
   }
   function lsBook(J, who) { const st0 = (D.students || []).find(x => x.name === who); const id = (st0 && st0.lbook && st0.lbook.id) || (J.students || {})[who] || ''; const b = (J.books || {})[id]; return b ? { ...b, id } : null; }
