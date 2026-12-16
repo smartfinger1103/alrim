@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-19"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}.wno { display: inline-block; min-width: 1.9em; margin-right: 6px; padding: 0 6px; border-radius: 99px; background: var(--soft); color: var(--accent); font-size: .78em; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; vertical-align: .1em; }
+<meta name="build" content="20261216-20"><style id="skPre">html:not(.sk) #studentView{visibility:hidden}.wno { display: inline-block; min-width: 1.9em; margin-right: 6px; padding: 0 6px; border-radius: 99px; background: var(--soft); color: var(--accent); font-size: .78em; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; vertical-align: .1em; }
 .wno-big { font-size: 1rem; font-weight: 700; color: var(--accent); }
 </style><script>setTimeout(function(){var e=document.getElementById("skPre");if(e)e.remove()},4500)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1841,7 +1841,18 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   function setDone(list, v) {
     list.forEach(it => { if (v) DONE[doneKey(it)] = 1; else delete DONE[doneKey(it)]; });
     store.set('done', JSON.stringify(DONE));
+    doneSend(list, v);
     refresh();
+  }
+  /* 학부모 앱: 과제 완료/취소를 결과 시트로 보내요 (종류 '완료', 점수칸 1=완료 0=취소, 틀린칸=과제id|과목|과제) */
+  function doneSend(list, v) {
+    if (state.mode === 'teacher' || !state.cls) return;
+    try { const cfg = lsCfg(), f = cfg.f;
+      list.forEach(it => { if (!it || !it.id) return; const fd = new URLSearchParams();
+        fd.set(f.who, state.cls); fd.set(f.test, '완료'); fd.set(f.score, v ? '1' : '0');
+        fd.set(f.wrong, (it.id + '|' + (it.subject || '') + '|' + String(it.task || '').split('\n')[0]).slice(0, 160)); fd.set(f.picks, todayStr());
+        fetch(cfg.form, { method: 'POST', mode: 'no-cors', body: fd, keepalive: true }).catch(() => {}); });
+    } catch (e) {}
   }
   const CHUNK = 20;
   let MEM = {}; try { MEM = JSON.parse(store.get('mem') || '{}') || {}; } catch (e) { MEM = {}; }

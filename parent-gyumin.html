@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>김규민 학부모 알림장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{--bg:#F3F5F1;--panel:#fff;--ink:#1D2A26;--muted:#5E6D67;--line:#DCE3DE;--accent:#2E6B57;--soft:#E6EFEA;--warn:#B4532A;--ok:#2E6B57}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:16.5px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px}
+h1{font-family:Jua,sans-serif;font-weight:400;font-size:1.9rem;margin:0}
+.upd{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.upd button{font:inherit;font-size:.9rem;padding:6px 12px;border-radius:99px;border:1.5px solid var(--accent);background:var(--panel);color:var(--accent);cursor:pointer}
+.upd button:disabled{opacity:.5}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+h2{margin:0;font-family:Jua,sans-serif;font-weight:400;font-size:1.3rem;color:var(--accent)}
+.hint{color:var(--muted);font-size:.88rem;margin:0}
+.cycle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(min-width:520px){.cycle{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.slot{border:1px solid var(--line);border-radius:9px;padding:6px 4px;text-align:center;font-size:.78rem;color:var(--muted)}
+.slot b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:1rem;color:var(--ink)}
+.slot.done{background:var(--soft);border-color:var(--accent);color:var(--ink)}
+.slot.cur{background:var(--accent);border-color:var(--accent);color:#fff}.slot.cur b{color:#fff}
+.slot.plan{border-style:dashed;border-color:var(--accent)}
+.big{font-family:Jua,sans-serif;font-size:1.15rem}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task .ic{font-size:1.25rem}
+.task .t{min-width:0;overflow-wrap:anywhere}.task .t small{display:block;color:var(--muted);font-size:.8rem}
+.pill{font-size:.8rem;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--accent);color:#fff}.pill.no{background:var(--soft);color:var(--muted)}
+.tm{color:var(--accent)}
+.ls-row{display:grid;grid-template-columns:92px 72px 64px minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:.92rem}
+.ls-head{font-size:.78rem;color:var(--muted);border-top:0}
+.ls-d{color:var(--muted);font-size:.84rem}.bad{color:var(--warn)}.good{color:var(--ok)}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.feed li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.feed li.new{background:#FFF6DA}
+.feed small{display:block;color:var(--muted);font-size:.78rem}
+.err{color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>김규민 학부모 알림장</h1>
+    <div class="upd"><span id="upd">불러오는 중…</span><button type="button" id="rf">새로고침</button></div>
+  </header>
+  <section><h2>수업 회차</h2><div id="cyc"></div><p class="hint" id="cycTxt"></p></section>
+  <section><h2>🔔 최근 알림</h2><ul class="feed" id="feed"></ul></section>
+  <section><h2>📒 이번 과제</h2><div id="tasks"></div></section>
+  <section><h2>📖 단어 학습 시간</h2><div id="words"></div></section>
+  <section><h2>🎧 듣기 문제 점수</h2><div id="listen"></div></section>
+  <section id="prSec" hidden><h2>🎤 발음 연습 · ✍️ 문장 분석</h2><div id="pr"></div></section>
+  <p class="hint">이 화면은 1시간마다 저절로 새로 고쳐져요. 바로 보고 싶으면 ‘새로고침’을 눌러 주세요.</p>
+</div>
+<script>
+(function(){
+const WHO='김규민', ID='gyumin', CYCLE=8;
+const CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vRLxPMv8ZjsjgjtdfT2nVmMCzd7zo8nMvgE2ZN4R9GxWeL5VxPucJHH8QyFY31YThBVQbCXzIrWntJZ/pub?gid=1047918653&single=true&output=csv';
+const API='https://api.github.com/repos/smartfinger1103/alrim/contents/data/homework.json?ref=main';
+const RAW='https://raw.githubusercontent.com/smartfinger1103/alrim/main/data/homework.json';
+const PAGES=new URL('data/homework.json',location.href).href;
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;};
+const WD='일월화수목금토', pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>ymd(new Date());
+const toDate=s=>{const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d);};
+const kShort=s=>{const d=toDate(s); return (d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')';};
+let D={students:[],entries:[]};
+/* ---- 교사 앱과 같은 계산 (teacher.html 그대로) ---- */
+const studentOf=n=>D.students.find(s=>s.name===n);
+const forWho=(who,name)=>!who||who===name;
+function lessonDates(name){ const st=(studentOf(name)||{}).start||''; return [...new Set(D.entries.filter(e=>forWho(e.who,name)&&e.date>=st).map(e=>e.date))].sort(); }
+function sessionAt(name,date){ const ds=lessonDates(name); const c=ds.filter(d=>d<=date).length; if(!c) return null; const n=((studentOf(name)||{}).startN||1)-1+c; return {n,k:((n-1)%CYCLE)+1,round:Math.ceil(n/CYCLE),isLesson:ds.includes(date)}; }
+function cycleGrid(name){ const st=studentOf(name)||{}; const ds=lessonDates(name); if(!ds.length) return null; const base=(st.startN||1)-1, t=todayStr();
+  const pastN=base+ds.filter(d=>d<=t).length; const round=Math.max(1,Math.ceil(pastN/CYCLE)); const slots=Array(CYCLE).fill('');
+  ds.forEach((d,i)=>{ const n=base+i+1; if(Math.ceil(n/CYCLE)===round) slots[(n-1)%CYCLE]=d; });
+  const lastPast=ds.filter(d=>d<=t).pop(); const g=el('div','cycle'); const curIdx=slots.indexOf(lastPast);
+  slots.forEach((d,i)=>{ const before=!d&&i<curIdx; const c=el('div','slot'+(d?(d===lastPast?' cur':d>t?' plan':' done'):before?' done':''));
+    c.append(el('b',null,(i+1)+'회'),document.createTextNode(d?kShort(d)+(d>t?' 예정':''):before?'완료':'—')); g.append(c); });
+  return g; }
+function csvParse(t){ const rows=[]; let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){ const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===','){r.push(f);f='';}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n') i++; r.push(f); f=''; rows.push(r); r=[]; } else f+=c; }
+  if(f||r.length){r.push(f);rows.push(r);} return rows; }
+function tsMs(s){ s=String(s||''); let m=s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if(m){ let h=+m[5]; if(m[4]==='오후'&&h<12) h+=12; if(m[4]==='오전'&&h===12) h=0; return new Date(+m[1],m[2]-1,+m[3],h,+m[6],+(m[7]||0)).getTime(); }
+  m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/); if(m) return new Date(+m[3],m[1]-1,+m[2],+m[4],+m[5],+(m[6]||0)).getTime();
+  const t=Date.parse(s); return isNaN(t)?0:t; }
+function classT0(who,date){ if(!date) return 0; const ds=new Date(date+'T00:00').getTime(); let t=Infinity;
+  (D.entries||[]).forEach(e=>{ if(e&&e.date===date&&forWho(e.who,who)&&e.id){ const v=parseInt(String(e.id).slice(0,-4),36); if(v>1.6e12&&v<Date.now()+864e5) t=Math.min(t,v); } });
+  return Math.max(ds,t===Infinity?ds:t); }
+const rowMs=r=>tsMs(r[0])||((r[5]||'').trim()?new Date((r[5]||'').trim()+'T12:00').getTime():0);
+const fm=sec=>{ sec=Math.max(0,Math.round(sec)); const m=Math.floor(sec/60),x=sec%60; return m?m+'분'+(x?' '+x+'초':''):x+'초'; };
+const hm=ms=>{ const d=new Date(ms); return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes()); };
+/* ---- 불러오기 ---- */
+async function loadHW(){
+  const dec=b64=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+  const tries=[async()=>{const r=await fetch(API+'&t='+Date.now(),{cache:'no-store',headers:{Accept:'application/vnd.github+json'}}); if(!r.ok) throw 0; return dec((await r.json()).content);},
+    async()=>{const r=await fetch(RAW+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw 0; return r.json();},
+    async()=>{const r=await fetch(PAGES+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw 0; return r.json();}];
+  for(const f of tries){ try{ const j=await f(); const s=j.students[ID]; const d=JSON.parse(s.data); return {students:d.students||[],entries:d.entries||[]}; }catch(e){} }
+  throw new Error('hw'); }
+async function loadCSV(){ const r=await fetch(CSV+'&_='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('csv'); return csvParse(await r.text()).slice(1); }
+/* ---- 그리기 ---- */
+function render(rows){
+  const W=WHO, t=todayStr();
+  rows=rows.filter(r=>(r[1]||'').trim()===W);
+  // 회차
+  const cy=$('cyc'); cy.textContent=''; const g=cycleGrid(W); if(g) cy.append(g);
+  const s=sessionAt(W,t); $('cycTxt').textContent=s?`지금까지 ${s.n}번째 수업 · 이번 묶음 ${s.k}/${CYCLE}회차`:'';
+  // 과제와 완료 표시
+  const DN={}; rows.forEach(r=>{ if((r[2]||'').trim()!=='완료') return; const id=(r[4]||'').split('|')[0]; const ms=rowMs(r); if(!DN[id]||ms>=DN[id].ms) DN[id]={v:(r[3]||'').trim()==='1',ms}; });
+  const tb=$('tasks'); tb.textContent='';
+  const dates=[...new Set(D.entries.filter(e=>e.task&&forWho(e.who,W)&&e.date<=t).map(e=>e.date))].sort();
+  const show=dates.slice(-2).reverse();
+  if(!show.length) tb.append(el('p','hint','아직 과제가 없어요.'));
+  show.forEach((d,j)=>{ const h=el('div','big',(j?'지난 과제 · ':'')+kShort(d)+' 수업 과제'); h.style.marginTop=j?'10px':'0'; tb.append(h);
+    D.entries.filter(e=>e.task&&forWho(e.who,W)&&e.date===d).forEach(e=>{ const st=DN[e.id], ok=st&&st.v;
+      const row=el('div','task'); row.append(el('span','ic',ok?'✅':'⬜'));
+      const tx=el('div','t'); tx.append(el('span',null,(e.subject?'['+e.subject+'] ':'')+String(e.task).split('\n')[0]));
+      if(e.range) tx.append(el('small',null,e.range)); if(ok) tx.append(el('small',null,hm(st.ms)+' 완료'));
+      row.append(tx, el('span','pill '+(ok?'ok':'no'),ok?'했어요':'아직')); tb.append(row); }); });
+  // 단어 학습 시간 (교사 앱 계산과 같음)
+  const wb=$('words'); wb.textContent='';
+  const wd=t, ld=[...new Set(D.entries.filter(e=>forWho(e.who,W)).map(e=>e.date))].sort();
+  const st=ld.filter(d=>d<=wd).pop()||'', en=ld.find(d=>d>(st||wd))||'';
+  const T0=classT0(W,st), T1=en?classT0(W,en):Infinity;
+  const isW=r=>(r[1]||'').trim()===W&&(r[2]||'').trim()==='단어';
+  const tot=rows.reduce((a,r)=>a+((isW(r)&&rowMs(r)>=T0&&rowMs(r)<T1)?(parseInt(r[3])||0):0),0);
+  const day={}; rows.forEach(r=>{ if(isW(r)){ const d=(r[5]||'').trim(); day[d]=(day[d]||0)+(parseInt(r[3])||0); } });
+  const l1=el('div'); l1.innerHTML=`${st?kShort(st)+' 과제 이후':'처음부터'} ~ ${en?kShort(en)+' 과제 전':'지금'}: 총 <b class="tm">${fm(tot)}</b>`; wb.append(l1);
+  const l2=el('div'); l2.innerHTML=`오늘(${kShort(wd)}) 하루: <b class="tm">${fm(day[wd]||0)}</b>`; wb.append(l2);
+  const wday={}; rows.forEach(r=>{ if(!isW(r)) return; const tt=rowMs(r); if(!(tt>=T0&&tt<T1)) return; const d=(r[5]||'').trim(); wday[d]=(wday[d]||0)+(parseInt(r[3])||0); });
+  const days=Object.keys(wday).filter(Boolean).sort(); if(days.length){ const l3=el('small','hint'); l3.textContent='날짜별: '+days.map(d=>`${kShort(d)} ${fm(wday[d])}`).join(' · '); wb.append(l3); }
+  // 듣기 점수 (교사 앱과 같은 방식: 같은 회차는 다시 풀기까지 합친 최종 점수)
+  const list=rows.map(r=>({ts:(r[0]||'').trim(),who:(r[1]||'').trim(),test:(r[2]||'').trim(),score:(r[3]||'').trim(),wrong:(r[4]||'').trim(),picks:(r[5]||'').trim()})).filter(r=>r.who&&parseInt(r.test)>0);
+  { const G=new Map(); list.forEach(r=>{ const k=r.who+'|'+parseInt(r.test), retake=/재/.test(r.test), wr=r.wrong?r.wrong.split(',').map(Number).filter(Boolean):[];
+      let g=G.get(k); if(!retake){ const tot=parseInt(String(r.score).split('/')[1])||20; g={...r,test:String(parseInt(r.test)),tot,wrongSet:wr,retook:false}; G.delete(k); G.set(k,g); }
+      else if(g){ g.wrongSet=wr; g.retook=true; g.ts=r.ts; G.delete(k); G.set(k,g); } });
+    list.length=0; [...G.values()].forEach(g=>{ g.wrong=g.wrongSet.join(','); g.score=(g.tot-g.wrongSet.length)+'/'+g.tot+(g.retook?' (다시 풀기 포함)':''); list.push(g); });
+    list.reverse(); list.splice(40); }
+  const lb=$('listen'); lb.textContent='';
+  if(!list.length) lb.append(el('p','hint','아직 푼 듣기 문제가 없어요.'));
+  else { const hd=el('div','ls-row ls-head'); hd.innerHTML='<span>날짜</span><span>회차</span><span>점수</span><span>틀린 번호</span>'; lb.append(hd);
+    list.forEach(r=>{ const only=r.wrong?r.wrong.split(',').map(Number).filter(Boolean):[], tms=tsMs(r.ts); const row=el('div','ls-row');
+      row.append(el('span','ls-d',tms?hm(tms):r.ts), el('b',null,`듣기 ${parseInt(r.test)}회`), el('b',only.length?'bad':'good',r.score), el('span',only.length?'bad':'good',only.length?only.join(', ')+'번':'모두 맞음')); lb.append(row); }); }
+  // 발음·문장
+  const prs={}; rows.forEach(r=>{ const ty=(r[2]||'').trim(); if(ty==='발음'||ty==='문장') prs[ty+'|'+(r[4]||'').trim()+'|'+(r[5]||'').trim()]=(r[3]||'').trim(); });
+  const pk=Object.keys(prs).slice(-12), pb=$('pr'); pb.textContent=''; $('prSec').hidden=!pk.length;
+  pk.forEach(k=>{ const [ty,task,d]=k.split('|'), sc=prs[k], [a,b]=sc.split('/').map(Number); pb.append(el('div',null,`${ty==='문장'?'✍️':'🎤'} ${d?kShort(d):''} ${task} · ${a>=b?'✅ 완성':'진행 중 '+sc}`)); });
+  // 알림
+  const ev=[];
+  rows.forEach(r=>{ const ty=(r[2]||'').trim(), ms=rowMs(r); if(!ms) return;
+    if(ty==='완료'&&(r[3]||'').trim()==='1'){ const p=(r[4]||'').split('|'); ev.push({ms,ic:'✅',tx:`과제 완료: ${p[1]?'['+p[1]+'] ':''}${p.slice(2).join('|')}`}); }
+    else if(ty==='단어'){ ev.push({ms,ic:'📖',tx:`단어 학습 ${fm(parseInt(r[3])||0)}`}); }
+    else if(parseInt(ty)>0){ { const re=/재/.test(ty), w=(r[4]||'').split(',').map(Number).filter(Boolean); ev.push({ms,ic:'🎧',tx:re?`듣기 ${parseInt(ty)}회 틀린 문제 다시 풀기 · ${w.length?'아직 틀린 번호 '+w.join(', ')+'번':'모두 맞음'}`:`듣기 ${parseInt(ty)}회 · ${(r[3]||'').trim()}`}); } }
+    else if(ty==='발음'||ty==='문장'){ const [a,b]=(r[3]||'').split('/').map(Number); if(a>=b) ev.push({ms,ic:ty==='문장'?'✍️':'🎤',tx:`${ty==='문장'?'문장 분석':'발음 연습'} 완성: ${(r[4]||'').trim()}`}); }
+    else if(ty==='시험'){ ev.push({ms,ic:'📝',tx:`시험 제출: ${String(r[4]||'').split('|').pop()}`}); } });
+  ev.sort((a,b)=>b.ms-a.ms);
+  // 단어 학습은 같은 날 하나로 합쳐 보여요
+  const merged=[]; const seenW={};
+  ev.forEach(e=>{ if(e.ic!=='📖'){ merged.push(e); return; } const d=ymd(new Date(e.ms)); if(seenW[d]) return; seenW[d]=1; merged.push({ms:e.ms,ic:'📖',tx:`단어 학습 · ${kShort(d)} 하루 ${fm(day[d]||0)}`}); });
+  const fd=$('feed'); fd.textContent=''; const last=+(localStorage.getItem('par:'+ID+':seen')||0);
+  merged.slice(0,15).forEach(e=>{ const li=el('li',e.ms>last&&last?'new':''); li.append(el('span',null,e.ic)); const d=el('div'); d.append(el('span',null,e.tx), el('small',null,hm(e.ms))); li.append(d); fd.append(li); });
+  if(!merged.length) fd.append(el('li',null,'아직 알림이 없어요.'));
+  try{ if(merged[0]) localStorage.setItem('par:'+ID+':seen',String(merged[0].ms)); }catch(e){}
+}
+let busy=false;
+async function update(){
+  if(busy) return; busy=true; $('rf').disabled=true; $('upd').textContent='불러오는 중…';
+  try{ const [hw,rows]=await Promise.all([loadHW(),loadCSV()]); D=hw; render(rows);
+    const n=new Date(); $('upd').textContent='마지막 업데이트 '+pad(n.getHours())+':'+pad(n.getMinutes()); $('upd').classList.remove('err'); }
+  catch(e){ $('upd').textContent='불러오지 못했어요. 잠시 후 새로고침을 눌러 주세요.'; $('upd').classList.add('err'); }
+  busy=false; $('rf').disabled=false; }
+$('rf').onclick=update;
+update(); setInterval(update,3600e3);
+})();
+</script>
+</body>
+</html>
