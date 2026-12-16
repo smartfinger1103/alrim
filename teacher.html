@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-16">
+<meta name="build" content="20261216-17">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -2130,6 +2130,44 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   }
   $('fCancel').onclick = () => { stopEdit(); fMsg(''); renderEntries(); };
   $('fDate').addEventListener('change', () => renderEntries());
+  /* 수업 날짜 달력: 이 학생이 수업한 날(초록)과 빠진 날(월·수인데 기록 없음, 빨강)을 색으로 보여 줘요 */
+  (function () { const fd = $('fDate'); if (!fd) return;
+    const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    let cal = null, view = null;
+    const close = () => { if (cal) { cal.remove(); cal = null; } };
+    function draw() {
+      const who = state.tab || ''; const mine = D && Array.isArray(D.entries) ? D.entries.filter(e => e.date && (!who || e.who === who)) : [];
+      const done = new Set(mine.map(e => e.date)), first = [...done].sort()[0] || '', today = todayStr(), sel = fd.value;
+      cal.textContent = '';
+      const hd = el('div', 'fc-hd'); const pv = el('button', 'fc-nav', '‹'), nx = el('button', 'fc-nav', '›'); pv.type = nx.type = 'button'; pv.setAttribute('aria-label', '이전 달'); nx.setAttribute('aria-label', '다음 달');
+      pv.onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); }; nx.onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); };
+      const x = el('button', 'fc-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '달력 닫기'); x.onclick = close;
+      hd.append(pv, el('b', null, view.getFullYear() + '년 ' + (view.getMonth() + 1) + '월'), nx, x); cal.append(hd); if (who) cal.append(el('div', 'fc-who', who + ' 수업 기록'));
+      const g = el('div', 'fc-g'); '일월화수목금토'.split('').forEach(w => g.append(el('span', 'fc-w', w)));
+      const st = new Date(view.getFullYear(), view.getMonth(), 1); st.setDate(1 - st.getDay());
+      for (let i = 0; i < 42; i++) { const d = new Date(st.getFullYear(), st.getMonth(), st.getDate() + i), k = ymd(d), dw = d.getDay();
+        const b = el('button', 'fc-d', String(d.getDate())); b.type = 'button';
+        if (d.getMonth() !== view.getMonth()) b.classList.add('out');
+        let tip = '';
+        if (done.has(k)) { b.classList.add('done'); tip = '수업한 날'; }
+        else if ((dw === 1 || dw === 3) && first && k >= first && k < today) { b.classList.add('miss'); tip = '빠진 날 (월·수인데 기록 없음)'; }
+        else if ((dw === 1 || dw === 3) && k >= today) { b.classList.add('plan'); tip = '수업 요일'; }
+        if (k === today) b.classList.add('today'); if (k === sel) b.classList.add('sel');
+        b.title = k + (tip ? ' · ' + tip : ''); b.setAttribute('aria-label', b.title);
+        b.onclick = () => { fd.value = k; fd.dispatchEvent(new Event('input', { bubbles: true })); fd.dispatchEvent(new Event('change', { bubbles: true })); close(); };
+        g.append(b); }
+      cal.append(g);
+      const lg = el('div', 'fc-lg'); lg.innerHTML = '<span><i class="done"></i>수업한 날</span><span><i class="miss"></i>빠진 날</span><span><i class="plan"></i>수업 요일(월·수)</span>';
+      const tb = el('button', 'fc-today', '오늘'); tb.type = 'button'; tb.onclick = () => { fd.value = today; fd.dispatchEvent(new Event('input', { bubbles: true })); fd.dispatchEvent(new Event('change', { bubbles: true })); close(); };
+      lg.append(tb); cal.append(lg);
+    }
+    function open(ev) { if (ev) ev.preventDefault(); if (cal) { close(); return; }
+      const v = fd.value ? new Date(fd.value + 'T00:00:00') : new Date(); view = new Date(v.getFullYear(), v.getMonth(), 1);
+      cal = el('div', 'fcal'); cal.setAttribute('role', 'dialog'); cal.setAttribute('aria-label', '수업 날짜 고르기'); fd.after(cal); draw(); }
+    fd.addEventListener('click', open); fd.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') open(ev); if (ev.key === 'Escape') close(); });
+    fd.addEventListener('mousedown', ev => { ev.preventDefault(); fd.focus(); });   /* 브라우저 기본 달력 대신 이 달력을 열어요 */
+    document.addEventListener('mousedown', ev => { if (cal && !cal.contains(ev.target) && ev.target !== fd) close(); });
+  })();
   /* 외울 단어 칸: 고른 날짜·학생의 저장된 단어를 칸에 불러와서 바로 고치고 저장할 수 있어요 */
   function loadWordsBox(force) {
     const ta = $('fWords'); if (!ta || state.editing) return;
@@ -6632,6 +6670,26 @@ body.editmodal { overflow: hidden; }
 #editBody.em-one #simpleChips, #editBody .fsave, #editBody .wsv, #editBody #fLesson { display: none !important; }
 #editBody.em-one .em-keep { display: block !important; }
 #editBody.em-one .em-keep textarea { min-height: 360px; }
+</style>
+<style>
+.fcal { position: relative; z-index: 60; margin-top: 6px; width: 100%; max-width: 300px; box-sizing: border-box; background: #fff; border: 1px solid #BFC8D5; border-radius: 12px; padding: 10px; box-shadow: 0 6px 18px rgba(23,32,43,.12); font-size: .9rem; color: #17202B; }
+.fc-hd { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; } .fc-hd b { flex: 1; text-align: center; font-size: .92rem; }
+.fc-nav, .fc-x { border: 0; background: #EEF1F5; border-radius: 8px; min-width: 30px; min-height: 30px; font-size: 1rem; cursor: pointer; }
+.fc-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.fc-who { text-align: center; font-size: .78rem; font-weight: 700; color: #4A5667; margin: -2px 0 4px; }
+.fc-w { text-align: center; font-size: .75rem; color: #4A5667; padding: 2px 0; }
+.fc-d { border: 1.5px solid transparent; background: transparent; border-radius: 8px; min-height: 32px; font: inherit; cursor: pointer; color: #17202B; padding: 0; }
+.fc-d:hover { background: #EEF1F5; } .fc-d.out { opacity: .4; }
+.fc-d.done { background: #DCF2E3; color: #14532D; font-weight: 700; border-color: #7CC495; }
+.fc-d.miss { background: #FDECEA; color: #A5231A; font-weight: 700; border-color: #E89089; }
+.fc-d.plan { border-style: dashed; border-color: #9AA6B5; }
+.fc-d.today { box-shadow: inset 0 0 0 2px #17202B; }
+.fc-d.sel { background: #2F5BD3 !important; color: #fff !important; border-color: #2F5BD3 !important; }
+.fc-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: .75rem; color: #3B4756; }
+.fc-lg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 1.5px solid transparent; }
+.fc-lg i.done { background: #DCF2E3; border-color: #7CC495; } .fc-lg i.miss { background: #FDECEA; border-color: #E89089; } .fc-lg i.plan { border: 1.5px dashed #9AA6B5; }
+.fc-today { margin-left: auto; border: 1px solid #BFC8D5; background: #fff; border-radius: 8px; padding: 3px 10px; font: inherit; font-size: .8rem; cursor: pointer; }
+#fDate::-webkit-calendar-picker-indicator { pointer-events: none; }
 </style>
 <style id="simpleCss2">
 /* ===== 새 디자인 (하는 일은 그대로, 보이는 모양과 자리만 바꿨어요) =====
