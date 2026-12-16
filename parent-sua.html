@@ -445,13 +445,13 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
 
 <script>
 /* 학부모 앱: 학생 화면과 똑같고 버튼만 없어요. 아무것도 보내지 않아요. */
-window.ALRIM_PARENT = 1; window.ALRIM_ID = 'sua';
+window.ALRIM_PARENT = 1; window.ALRIM_ID = 'sua'; window.ALRIM_PREVIEW = /preview/.test(location.search);
 (function () { var f = window.fetch; window.fetch = function (u, o) { if (o && String(o.method || '').toUpperCase() === 'POST') return Promise.resolve(new Response('')); return f.apply(this, arguments); }; })();
 setInterval(function () { if (!document.hidden) location.reload(); }, 3600000);   /* 매 시간 자동 새로고침 */
 document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - (window.__pt || 0) > 3600000) location.reload(); }); window.__pt = Date.now();
 </script>
 <style>
-#studentView > .row, .skin-row, #skinBox, #calBox, #cycleBox, #toTeacher, #navMsg, .nb-act, .nb-foot, .nb-prog, #mTop, #sCal { display: none !important; }
+#sCal, #skinBtn, .skin-row, #skinBox, #calBox, #cycleBox, #toTeacher, #navMsg, .nb-act, .nb-foot, .nb-prog, #mTop, #sCal { display: none !important; }
 #nb { pointer-events: none; }
 .nb-go::before { content: none !important; }
 .nb-go .t { text-decoration: none !important; }
@@ -881,12 +881,16 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   }
   const allAssignDates = () => [...new Set(items().filter(forMe).map(i => i.date))].sort();
   // 학생은 오늘까지 나온 과제 중 이번 과제와 바로 전 과제만
+  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (!d || w.d === d)); }
+  function pDate() { const sd = studentDates(); return (state.date && [sd.prev, sd.cur].includes(state.date)) ? state.date : (sd.prev || sd.cur || todayStr()); }
   function studentDates() {
+    if (window.ALRIM_PARENT) { const c = pW().map(w => w.d).sort().pop() || '', ps = allAssignDates().filter(d => d <= todayStr()), last = ps[ps.length - 1] || ''; return (c && last > c) ? { prev: c, cur: last } : { prev: '', cur: c || last }; }
     const past = allAssignDates().filter(d => d <= todayStr());
     return { cur: past[past.length - 1] || '', prev: past[past.length - 2] || '' };
   }
   const assignDates = () => state.mode === 'student' ? Object.values(studentDates()).filter(Boolean).sort() : allAssignDates();
   function autoDate() {
+    if (window.ALRIM_PARENT) return pDate();
     if (state.mode === 'student') return studentDates().cur || todayStr();
     const t = todayStr(), ds = assignDates();
     if (!ds.length || ds.includes(t)) return t;
@@ -1794,6 +1798,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
       $('sPrev').classList.toggle('on', !!sd.prev && state.date === sd.prev);
       $('sCur').textContent = '이번 과제' + (sd.cur ? ' · ' + kShort(sd.cur) : '');
       $('sPrev').textContent = '지난 과제' + (sd.prev ? ' · ' + kShort(sd.prev) : '');
+      if (window.ALRIM_PARENT) { if (sd.prev) $('sPrev').textContent = '숙제 검사 결과 · ' + kShort(sd.prev); $('sCur').textContent = (pW(sd.cur).length ? '숙제 검사 결과 · ' : '새로 낸 과제 · ') + kShort(sd.cur); }
     }
     const list = currentItems();
     // 과제가 있는 날짜 칩 (선생님 화면)
@@ -1828,12 +1833,13 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     if (cg) cw.append(cg);
     $('cycleBox').hidden = true;   // 학생 화면에는 회차를 보여주지 않아요
     $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';
-    if (window.ALRIM_PARENT) { const cd = studentDates().cur, ps = (state.cls && cd) ? sessionAt(state.cls, cd) : null; let pw = $('pWhen'); if (!pw) { pw = el('p', 'p-when'); pw.id = 'pWhen'; $('sTitle').after(pw); }
-      pw.textContent = cd ? '수업 날짜 ' + kLong(cd) + (ps ? ' (' + ps.k + '/' + CYCLE + ')' : '') : '아직 수업 기록이 없어요'; $('sTitle').textContent = (state.cls ? state.cls + ' ' : '') + '과제 · 학부모용'; }
+    if (window.ALRIM_PARENT) { const cd = state.date, ps = (state.cls && cd) ? sessionAt(state.cls, cd) : null; let pw = $('pWhen'); if (!pw) { pw = el('p', 'p-when'); pw.id = 'pWhen'; $('sTitle').after(pw); }
+      pw.textContent = cd ? '수업 날짜 ' + kLong(cd) + (ps ? ' (' + ps.k + '/' + CYCLE + ')' : '') : '아직 수업 기록이 없어요'; $('sTitle').textContent = (state.cls ? state.cls + ' ' : '') + '과제 · 학부모용';
+      const at = pW(cd).map(w => w.at).sort().pop(); if (at) $('sSub').textContent = '선생님 숙제 검사 ' + fmtTime(at) + ' 저장'; }
     renderTodo();
     render();
   }
-  function setDate(d, auto) { if (window.ALRIM_PARENT) { d = studentDates().cur || todayStr(); auto = true; } state.date = d; state.auto = auto; state.off.clear(); setupQuiz(); refresh(); }
+  function setDate(d, auto) { if (window.ALRIM_PARENT) { const sd = studentDates(); if (!(d && [sd.prev, sd.cur].includes(d))) d = sd.prev || sd.cur || todayStr(); } state.date = d; state.auto = auto; state.off.clear(); setupQuiz(); refresh(); }
   function navMsg(m) { const n = $('navMsg'); n.textContent = m; n.hidden = false; clearTimeout(navMsg.t); navMsg.t = setTimeout(() => { n.hidden = true; }, 2500); }
   $$('[data-nav]').forEach(b => b.onclick = () => {
     const n = +b.dataset.nav;
@@ -1854,7 +1860,8 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   /* ---------- 학생 완료 표시 (학생 휴대폰에 저장) ---------- */
   const doneKey = (it) => it.id;
   let DONE = {}; try { DONE = JSON.parse(store.get('done') || '{}') || {}; } catch (e) { DONE = {}; }
-  const isDone = (it) => !!DONE[doneKey(it)];
+  const pChk = (it) => (it && it.chk && it.chk[state.cls]) || '';
+  const isDone = (it) => window.ALRIM_PARENT ? pChk(it) === 'done' : !!DONE[doneKey(it)];
   function setDone(list, v) {
     list.forEach(it => { if (v) DONE[doneKey(it)] = 1; else delete DONE[doneKey(it)]; });
     store.set('done', JSON.stringify(DONE));
@@ -1938,6 +1945,8 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
         row.append(el('span', 'nb-dot', d ? '✓' : ''));
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
         const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
+        if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const L = ({ done: ['✅ 했음', '#15803d'], part: ['🔶 일부만 했음', '#b45309'], no: ['❌ 안 했음', '#dc2626'], skip: ['➖ 검사에서 제외', '#6b7280'] })[pChk(it)] || ['· 검사 표시 없음', '#6b7280']; const ck = el('small', 'p-chk', L[0]); ck.style.cssText = 'display:block;font-weight:700;color:' + L[1]; tx.append(ck); }
+        if (window.ALRIM_PARENT && it.wtR && it.wtR[state.cls]) { const wr = it.wtR[state.cls], wx = el('small', 'p-wt', '📝 수업 단어 시험 ' + wr.n + '개 중 틀림 ' + wr.x + '개' + (wr.h ? ' · △ ' + wr.h + '개' : '') + (wr.x || wr.h ? '' : ' · 모두 맞힘')); wx.style.cssText = 'display:block;font-weight:700;color:' + (wr.x ? '#dc2626' : '#15803d'); tx.append(wx); }
         if (it.carry && it.date !== state.date) tx.append(el('small', 'nb-carry', '↪ ' + kShort(it.date) + ' 과제 이월 · 이어서 하기'));
         else if (it.carry) tx.append(el('small', 'nb-carry', '⏳ 기간 연장 · 다음 수업까지 이어서 해요'));
         const mt = [it.range, it.note ? '준비물 ' + it.note : ''].filter(Boolean).join(' · ');
@@ -2947,18 +2956,14 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   function wtWin(from) { const nx = wtNext(from), T0 = classT0(state.cls, from), T1 = nx ? classT0(state.cls, nx) : Infinity; let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const t = tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0); if (t >= T0 && t < T1) sum += parseInt(r[3]) || 0; } }); const now = Date.now(); return (now >= T0 && now < T1) ? sum + WS.sec + (WS.sent || 0) : sum; }
   function wtSince(from) { return wtWin(from || ''); }
   function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { const d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(); let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (tsMs(r[0]) || 0) >= d6) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); }   /* 혜나: 아침 6시부터 하루 */ const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
-  function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
+  function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { const fz = pW(state.date).pop(); if (!fz) { x.hidden = true; return; } x.hidden = false; const ok = fz.ws >= WT_MIN; x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '단어 학습 ' + wtFmtS(fz.ws) + (ok ? ' · 최소 30분 채움' : ' / 최소 30분') + ' (검사 때 기록)'; return; }
+    const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
     x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '단어 학습 ' + wtFmtS(v) + (ok ? ' · 최소 30분 채움' : ' / 최소 30분'); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }
-  function parentDone(rows) {   /* 학부모 앱: 시트의 '완료' 기록(1=완료, 0=취소)을 시간 순서대로 적용 */
-    DONE = {};
-    rows.filter(r => (r[1] || '').trim() === state.cls && (r[2] || '').trim() === '완료').map(r => [tsMs(r[0]), r]).sort((a, b) => a[0] - b[0])
-      .forEach(([, r]) => { const id = String(r[4] || '').split('|')[0].trim(); if (!id) return; if ((r[3] || '').trim() === '0') delete DONE[id]; else DONE[id] = 1; });
-  }
   async function wtLoad() {
     if (state.mode !== 'student') return;
     try { const rows = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1);
-      const old = WT_ROWS ? wtTotal() : null; WT_ROWS = rows; if (window.ALRIM_PARENT) { parentDone(rows); setTimeout(refresh, 0); } if (old !== null && WS.sent) WS.sent = Math.max(0, WS.sent - (wtTotal() - old)); } catch (e) { return; }
+      const old = WT_ROWS ? wtTotal() : null; WT_ROWS = rows; if (old !== null && WS.sent) WS.sent = Math.max(0, WS.sent - (wtTotal() - old)); } catch (e) { return; }
     wtRender();
   }
   window.alrimRows = () => WT_ROWS; window.alrimCfg = lsCfg; window.alrimReload = wtLoad;   /* 수능 카드(단어 진도 함께 쓰기)가 시트 기록을 읽고 보낼 수 있게 */
@@ -3710,7 +3715,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 
 })();
 </script>
-<script src="github-sync.js?v=20261216-p1"></script><script src="suneung.js?v=20261209-2"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
+<script src="github-sync.js?v=20261216-p2"></script><script src="suneung.js?v=20261209-2"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
 <style>#mTop{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;width:48px;height:48px;border-radius:50%;border:none;background:#4f46e5;color:#fff;font-size:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;cursor:pointer}
 #mTop.on{opacity:.92;pointer-events:auto}@media (min-width:821px){#mTop{display:none}}</style>
 <script>(function(){var b=document.getElementById('mTop');function u(){b.classList.toggle('on',(window.scrollY||document.documentElement.scrollTop)>300)}window.addEventListener('scroll',u,{passive:true});u();b.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})}})();</script>

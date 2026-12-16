@@ -805,6 +805,10 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           <button type="button" class="small" id="lsReload">결과 새로고침</button>
         </div>
         <div id="hwCheck" class="hwc"></div>
+        <details id="pvParentBox" class="pv-parent" hidden><summary>👪 학부모 앱 미리보기 <small id="pvParentWho"></small></summary>
+          <p class="hint">학부모가 보는 화면 그대로예요. 위에서 검사 표시를 바꾸면 바로 반영돼요. 단어 학습 시간은 <b>💾 저장</b>을 누른 그때 값으로 학부모에게 보여요.</p>
+          <div class="pv-frame"><iframe id="pvParent" title="학부모 앱 미리보기"></iframe></div></details>
+        <style>.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
         <div class="msg" id="lsMsg" role="status"></div>
       </section>
 
@@ -2478,6 +2482,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const cur = wtSources(WT.who).find(x => x.key === WT.src); if (!cur) return;
     const who = WT.who, mm = (D.miss[who] = D.miss[who] || {});
     const wrong = cur.words.filter(w => WT.wrong.has(wkey(w)) || WT.half.has(wkey(w)));
+    { /* 학부모 앱: 단어 시험 결과(틀린 개수)를 시험 본 단어 과제에 남겨요 */
+      const ks = new Set(cur.words.map(wkey)), r = { n: cur.words.length, x: cur.words.filter(w => WT.wrong.has(wkey(w))).length, h: cur.words.filter(w => WT.half.has(wkey(w))).length, at: Date.now(), d: $('wtDate').value || todayStr() };
+      const due = cur.key === 'due' ? dueWords(who, r.d) : null;
+      D.entries.filter(x => x.words && forWho(x.who, who) && !x.retake && (cur.key === 'e:' + x.id || (due && x.date === due.date))).forEach(x => { x.wtR = x.wtR || {}; x.wtR[who] = r; }); }
     cur.words.forEach(w => { const k = wkey(w); if (WT.wrong.has(k)) mm[k] = (mm[k] || 0) + 1; else if (!WT.half.has(k)) delete mm[k]; if (WT.half.has(k)) mm['△' + k] = 1; else delete mm['△' + k]; });
     if (!wrong.length) { wtDrop(); WT.wrong.clear(); WT.half.clear(); $('wtMsg').textContent = '저장했어요. 모두 맞혀서 이 단어들의 틀린 기록을 지웠어요.'; changed(); return; }
     const date = $('wtDate').value || todayStr();
@@ -3053,6 +3061,22 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   const rowMs = (r) => tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0);
   { const st = document.createElement('style'); st.textContent = '.ls-head,.ls-row{display:grid;grid-template-columns:96px 110px 70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ls-head{font-size:.8rem;color:var(--muted);padding:2px 0}.ls-d{font-size:.85rem;color:var(--muted)}.ls-sc{font-variant-numeric:tabular-nums}.ls-sc.bad,.ls-w{color:#B4532A}.ls-ok{color:#2E6B57;font-size:.9rem}'; document.head.appendChild(st); }
   let LSROWS = [], LSTAB = null, HWC = { date: '', rep: false };
+  /* 숙제 검사 탭: 학부모 앱 미리보기 (학생마다) */
+  const PV_ID = { '김규민': 'gyumin', '조수아': 'sua' };
+  function pvSeed(name) {
+    const snap = snapshot(), d = JSON.parse(snap.data), words = JSON.parse(snap.words || '{}');
+    return Object.assign({}, snap, { fixed: name, updated: new Date().toISOString(),
+      data: JSON.stringify({ students: d.students.filter(x => x.name === name), entries: d.entries.filter(x => !x.who || x.who === name), miss: { [name]: (d.miss || {})[name] || {} }, notes: (d.notes || []).filter(x => !x.who || x.who === name) }),
+      words: JSON.stringify(Object.fromEntries(Object.entries(words).filter(([k]) => !k || k === name))) });
+  }
+  function pvParent() {
+    const box = $('pvParentBox'), fr = $('pvParent'); if (!box || !fr) return;
+    const who = state.tab || names()[0], id = PV_ID[who]; box.hidden = !id; if (!id) return;
+    $('pvParentWho').textContent = '· ' + who;
+    const send = () => { try { const w = fr.contentWindow; if (w && w.alrimSync) w.alrimSync.receive(pvSeed(who)); } catch (e) {} };
+    if (fr.dataset.id !== id) { fr.dataset.id = id; fr.onload = send; fr.src = 'parent-' + id + '.html?preview=1'; return; }
+    clearTimeout(pvParent.t); pvParent.t = setTimeout(send, 200);
+  }
   function renderHwCheck() {
     const box = $('hwCheck'); if (!box || state.mode !== 'teacher') return; box.textContent = '';
     const who = state.tab || names()[0]; if (!who) return;
@@ -3093,10 +3117,16 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const rb = el('button', 'primary small', HWC.rep ? '리포트 닫기' : '📄 과제 결과 리포트 보기'); rb.type = 'button'; rb.onclick = () => { HWC.rep = !HWC.rep; renderHwCheck(); };
     const sb = el('button', 'primary small', '💾 저장'), sm = el('small', 'auto', ''); sb.type = 'button';
     sb.onclick = () => { const sid = ({ '김규민': 'gyumin', '조수아': 'sua', '유혜나': 'hyena' })[state.tab || state.cls]; if (!window.alrimSaveOne || !sid) { sm.textContent = '저장 연결을 불러오지 못했어요. 아래 저장 칸의 ⬆️ 올리기를 눌러 주세요.'; return; }
-      sb.disabled = true; sb.textContent = '저장하는 중…'; Promise.resolve(window.alrimSaveOne(sid)).then((stx) => { sb.disabled = false; sb.textContent = '💾 저장'; sm.textContent = /^✅/.test(stx || '') ? '✅ 저장했어요. 숙제 검사 결과가 다른 기기에도 남아요.' : (stx || '저장하지 못했어요. 아래 저장 칸을 확인해 주세요.'); }); };
+      sb.disabled = true; sb.textContent = '저장하는 중…';
+      /* 학부모 앱: 검사 결과와 '지금까지' 단어 학습 시간을 함께 남겨요 (실시간이 아니라 저장한 그때 값) */
+      const freeze = async () => { let R = LSROWS || []; if (!R.length) { try { R = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1).filter(r => (r[1] || '').trim() === who); LSROWS = R; } catch (er) { R = []; } }
+        const T0 = classT0(who, HWC.date), T1 = next ? classT0(who, next) : Infinity; let ws = 0; R.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const t = rowMs(r); if (t >= T0 && t < T1) ws += parseInt(r[3]) || 0; } });
+        const at = Date.now(); tasks.forEach(e => { e.chkW = e.chkW || {}; e.chkW[who] = { d: HWC.date, ws, at }; }); saveDraft(); };
+      Promise.resolve(freeze()).then(() => { pvParent(); return window.alrimSaveOne(sid); }).then((stx) => { sb.disabled = false; sb.textContent = '💾 저장'; sm.textContent = /^✅/.test(stx || '') ? '✅ 저장했어요. 숙제 검사 결과가 다른 기기에도 남아요.' : (stx || '저장하지 못했어요. 아래 저장 칸을 확인해 주세요.'); }); };
     act.append(sb, rb, sm);
     box.append(act);
     box.append(el('small', 'hint', '빼기 = 앱 오류 등으로 못 한 과제는 수행률 계산에서 빼요. "저장"을 눌러야 다른 기기에도 남아요.'));
+    pvParent();
     if (HWC.rep) {
       const fm = sec => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), x = sec % 60; return m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초'; };
       let wsec = 0; const wdays = {};
@@ -6767,7 +6797,7 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
   html.simple #ghBar { max-width: none !important; margin: 0 32px !important; width: auto !important; }
   html.simple .wrap { padding-left: 0 !important; padding-right: 0 !important; }
   /* 가운데는 쓰기, 오른쪽은 적은 과제 목록 */
-  html.simple #h2sec { display: grid !important; grid-template-columns: minmax(0, 1fr) var(--elW, 360px); position: relative; column-gap: 24px; align-items: start; }
+  html.simple #h2sec { display: grid !important; grid-template-columns: minmax(380px, 1fr) min(var(--elW, 360px), 48%);   /* 창을 줄여도 쓰기 칸이 380px 밑으로 눌리지 않게 */ position: relative; column-gap: 24px; align-items: start; }
   html.simple #h2sec > h2 { grid-column: 1; grid-row: 1; }
   html.simple #h2sec > #form { grid-column: 1; grid-row: 2; }
   html.simple #h2sec > .row { grid-column: 1; grid-row: 3; }
@@ -6787,6 +6817,13 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
 @media (max-width: 999px) {
   html.simple #simpleBar .sbgo { position: sticky; bottom: 0; background: #fff; padding: 8px 12px; z-index: 80; width: 100%; box-sizing: border-box; border-top: 1px solid #C5CDD9; }
   html.simple #simpleBar .stab[data-pub]::after { font-size: .72rem; margin-left: 6px; }
+}
+/* 창이 좁으면(1280px 미만) 적은 과제 목록을 쓰기 칸 아래로 내려서 겹치지 않게 */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  html.simple #h2sec { display: flex !important; flex-direction: column; }
+  html.simple #h2sec > #entryList { position: static; height: auto; max-height: 70vh !important; resize: none; }
+  html.simple #h2sec > #elGrip { display: none !important; }
+  html.simple #h2sec > #hPast { margin: 16px 0 6px !important; }
 }
 /* 파일 받기 버튼은 올리기 줄 위로 */
 html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8px 12px !important; font-size: 13px !important; border-width: 1px !important; }

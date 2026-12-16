@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const app = window.alrimSync;
-if (!app) return;
+if (!app || window.ALRIM_PREVIEW) return;   /* 교사 앱 안의 학부모 미리보기: 교사 앱이 직접 과제를 넣어 줘요 */
 const teacher = location.pathname.endsWith('/teacher.html');
 const endpoint = 'https://api.github.com/repos/smartfinger1103/alrim/contents/data/homework.json';
 const dataUrl = new URL('data/homework.json', location.href);
