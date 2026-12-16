@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-5">
+<meta name="build" content="20261216-7">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -6467,7 +6467,7 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
   html.simple #simpleBar .gtab { min-height: 44px; border-left-width: 1px !important; border-left-color: #C5CDD9 !important; font-size: .95rem !important; font-weight: 600 !important; --c: #5A6675; }
   html.simple #simpleBar .sbdate { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: .9rem; font-weight: 600; color: #3B4756; }
   html.simple #simpleBar .sbdate input { width: 100%; box-sizing: border-box; padding: 9px 12px; font-size: 1rem; border-radius: 10px; border: 1px solid #BFC8D5; background: #fff; }
-  html.simple #simpleBar #navDicQ { flex: none !important; max-width: none !important; width: 100%; box-sizing: border-box; margin-top: auto; padding: 10px 12px !important; font-size: 1rem !important; border-radius: 10px !important; border: 1px solid #BFC8D5 !important; }
+  html.simple #simpleBar #navDicQ { flex: none !important; max-width: none !important; width: 100%; box-sizing: border-box; margin-top: 0; padding: 10px 12px !important; border: 1.5px solid #9AA6B5 !important; font-size: 1rem !important; border-radius: 10px !important; border: 1px solid #BFC8D5 !important; }
   /* 올리기 줄: 화면 아래에 늘 보여요 */
   html.simple #simpleBar .sbgo { position: fixed; left: 288px; right: 0; bottom: 0; z-index: 80; margin: 0; padding: 12px 32px; background: #fff; border-top: 1px solid #C5CDD9; box-shadow: 0 -6px 18px rgba(23, 32, 43, .07); justify-content: flex-end; gap: 12px; }
   html.simple #simpleBar .sbtn { min-height: 48px; padding: 10px 20px; font-size: 1rem; border-radius: 10px !important; }
@@ -6511,7 +6511,7 @@ html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8p
   if (!on) return;
   document.documentElement.classList.add('simple'); { var tt = $('toTeacher'); if (tt) tt.textContent = '← 미리보기 닫고 교사 화면으로'; }
   var sec = function (hid) { var h = $(hid); return h ? h.closest('section') : null; };
-  var TABS = [['write', '과제 내기', ['h2s', 'h6s']], ['test', '수업 중 단어 테스트', ['hWt']], ['check', '숙제 검사', ['hLs']], ['result', '학생 결과', ['hRes']]];
+  var TABS = [['write', '과제 내기', ['h2s', 'h6s']], ['test', '수업 중 단어 테스트', ['hWt']], ['check', '숙제 검사 · 학생 결과', ['hLs', 'hRes']]];   /* 숙제 검사표 바로 아래에 학생 결과가 같이 나와요 */
   var s2 = sec('h2s'); if (s2) s2.id = 'h2sec';
   var h3 = $('h3s'); if (h3) h3.innerHTML = '이번 과제';
   var h6 = $('h6s'); if (h6) { h6.innerHTML = '검증 · 학생 화면에 올리기'; h6.closest('section').id = 'h6sec'; }
@@ -6534,7 +6534,7 @@ html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8p
   var ub = document.createElement('button'); ub.type = 'button'; ub.className = 'sbtn primary'; ub.textContent = '학생 화면에 올리기'; go.appendChild(ub);
   var tabs = document.createElement('nav'); tabs.id = 'simpleTabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '화면'); bar.appendChild(tabs);
   var grid = document.querySelector('.grid'); if (grid) grid.parentNode.insertBefore(bar, grid); if (grid) grid.parentNode.insertBefore(tabs, grid);   /* 화면 탭은 가운데 위로 */
-  var cur = 'write'; try { cur = sessionStorage.getItem('alrim2:stab') || 'write'; } catch (e) {}
+  var cur = 'write'; try { cur = sessionStorage.getItem('alrim2:stab') || 'write'; } catch (e) {} if (cur === 'result') cur = 'check';
   function show(k) {
     cur = k; if (k !== 'guide') try { sessionStorage.setItem('alrim2:stab', k); } catch (e) {}
     var ids = []; TABS.forEach(function (x) { if (x[0] === k) ids = x[2]; }); if (k === 'guide') ids = ['hDic'];
@@ -6641,6 +6641,7 @@ html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8p
   function open() { var h = document.getElementById('hDic'); if (!h) return; var sec = h.closest('section'); if (!sec) return;
     var host = document.getElementById('tgHost'); if (!host) { host = document.createElement('div'); host.id = 'tgHost'; document.body.prepend(host); }
     if (sec.parentNode !== host) host.appendChild(sec);
+    var nq = document.getElementById('navDicQ'); if (nq && nq.parentNode !== sec) { nq.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:11px 14px;font-size:1.05rem;border-radius:10px;border:1.5px solid #9AA6B5;background:#fff'; nq.placeholder = '📖 단어 사전: 영어나 한글 단어를 적고 Enter'; var hh = sec.querySelector('h2'); if (hh) hh.after(nq); else sec.prepend(nq); }
     sec.hidden = false; sec.style.display = ''; sec.style.setProperty('display', 'block', 'important');
     document.documentElement.classList.add('tgwin'); document.title = "Teacher's Guide · 알림장"; }
   open(); document.addEventListener('DOMContentLoaded', open); window.addEventListener('load', function () { open(); setTimeout(open, 1200); setTimeout(open, 3500); });
