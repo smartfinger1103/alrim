@@ -842,6 +842,8 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           <button type="button" class="primary" id="wtGo">💾 저장하기</button>
         </div>
         <div class="msg" id="wtMsg" role="status"></div>
+        <div id="wtHist" class="wt-hist" aria-live="polite"></div>
+        <style>.wt-hist{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:8px}.wt-hist:empty{display:none}.wt-hist .wh-top{font-size:1.02rem}.wt-hist .wh-top b.x{color:#C62828}.wt-hist .wh-top b.h{color:#1E5BD8}.wt-hist .wh-top b.o{color:#2E6B57}.wt-hist .chips{gap:6px}.wt-hist .chip b{color:#C62828}.wt-hist details summary{cursor:pointer;color:var(--muted);font-size:.86rem}.wt-hist .wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 12px;font-size:.86rem;margin-top:4px}</style>
       </section>
 
       <section class="step" aria-labelledby="h2s">
@@ -2421,7 +2423,31 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const parts = ts.map(t => IPA[t] || (IPA[t.replace(/'s$/, '')] || '?'));
     return parts.every(p => p === '?') ? '' : '[' + parts.join(' ') + ']';
   }
+  /* 단어 테스트: 날짜를 고르면 그날 시험에서 틀린 단어 개수 (저장한 기록 / 그날 다시 낸 단어 과제) */
+  function wtDay(who, d) {
+    const rs = []; D.entries.forEach(e => { const r = e && e.wtR && e.wtR[who]; if (r && r.d === d && !rs.some(x => x.at === r.at)) rs.push(r); });
+    const re = D.entries.find(e => e.date === d && e.retake && forWho(e.who, who));
+    const rw = re ? parseWords(re.words, '') : [];
+    return { rs, rw, has: rs.length > 0 || rw.length > 0 };
+  }
+  function wtHist() {
+    const box = $('wtHist'); if (!box) return; box.textContent = '';
+    const who = WT.who; if (!who) return;
+    const d = $('wtDate').value || todayStr(), r = wtDay(who, d);
+    const top = el('div', 'wh-top');
+    if (r.rs.length) { const L = r.rs[r.rs.length - 1]; top.innerHTML = `📅 <b>${kShort(d)}</b> ${who} 단어 테스트: ${L.n}개 중 <b class="x">✕ 틀림 ${L.x}개</b> · <b class="h">△ ${L.h}개</b> · <b class="o">○ ${L.n - L.x - L.h}개</b>` + (r.rs.length > 1 ? ` <small>(이날 ${r.rs.length}번 저장, 마지막 기록)</small>` : ''); }
+    else if (r.rw.length) top.innerHTML = `📅 <b>${kShort(d)}</b> ${who} 단어 테스트: <b class="x">틀린 단어 ${r.rw.length}개</b> <small>(이날 낸 &#39;암기해야 할 단어&#39; 과제 기준 · 직접 더한 단어도 들어 있을 수 있어요. 오늘부터는 저장할 때 정확한 개수가 남아요)</small>`;
+    else top.innerHTML = `📅 <b>${kShort(d)}</b> ${who}: 이 날짜에 저장한 단어 테스트가 없어요.`;
+    box.append(top);
+    if (r.rw.length) { const dt = el('details'); dt.append(el('summary', null, '틀린 단어 보기 (' + r.rw.length + '개)')); const wl = el('div', 'wl'); r.rw.forEach((w, i) => wl.append(el('span', null, (i + 1) + '. ' + w.en + ' - ' + w.ko))); dt.append(wl); box.append(dt); }
+    /* 최근 단어 테스트 날짜: 누르면 그 날짜로 */
+    const ds = [...new Set(D.entries.filter(e => forWho(e.who, who) && ((e.retake && e.words) || (e.wtR && e.wtR[who]))).flatMap(e => [e.retake ? e.date : null, e.wtR && e.wtR[who] ? e.wtR[who].d : null]).filter(Boolean))].sort().reverse().slice(0, 10);
+    if (ds.length) { const ch = el('div', 'chips'); ch.append(el('small', 'hint', '지난 단어 테스트 (*는 그날 과제 단어 수 기준):'));
+      ds.forEach(x => { const q = wtDay(who, x), L = q.rs[q.rs.length - 1], n = L ? L.x + L.h : q.rw.length; const b = el('button', 'chip' + (x === d ? ' cur' : '')); b.type = 'button'; b.innerHTML = kShort(x) + ' · 틀림 <b>' + n + '</b>개' + (L ? '' : '*'); b.onclick = () => { $('wtDate').value = x; WT.lk = ''; renderWT(); }; ch.append(b); });
+      box.append(ch); }
+  }
   function renderWT() {
+    setTimeout(wtHist, 0);
     if (!IPAp) IPAp = fetch('data/ipa.json').then(r => r.json()).then(j => { IPA = j; renderWT(); }).catch(() => { IPA = {}; });
     if (state.mode !== 'teacher') return;
     const ws = $('wtWho'); ws.textContent = '';
