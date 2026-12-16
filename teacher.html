@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-17">
+<meta name="build" content="20261216-18">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -831,10 +831,11 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         </div>
         <div class="wt-legend"><span><i></i>새 단어</span><span><i class="l1"></i>1번 틀린 단어</span><span><i class="l2"></i>2번 틀린 단어</span><span><i class="l3"></i>3번 이상 틀린 단어</span></div>
         <div class="wt-grid" id="wtGrid"></div>
+        <div id="wtSum" aria-live="polite"></div>
         <div class="row">
           <b id="wtCount"></b>
           <label class="lab" style="flex-direction:row;align-items:center;gap:6px">넣을 수업 날짜<input type="date" id="wtDate" style="width:auto"></label>
-          <button type="button" class="primary" id="wtGo">못 외운 단어를 암기해야 할 단어에 넣기</button>
+          <button type="button" class="primary" id="wtGo">💾 저장하기</button>
         </div>
         <div class="msg" id="wtMsg" role="status"></div>
       </section>
@@ -2421,34 +2422,43 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     if (state.mode !== 'teacher') return;
     const ws = $('wtWho'); ws.textContent = '';
     names().forEach(n => ws.append(new Option(n, n)));
-    if (!names().includes(WT.who)) { WT.who = names().includes(OV.who) ? OV.who : (names()[0] || ''); WT.src = ''; WT.wrong.clear(); WT.half.clear(); }
+    if (!names().includes(WT.who)) { WT.who = names().includes(OV.who) ? OV.who : (names()[0] || ''); WT.src = ''; WT.lk = ''; }
     ws.value = WT.who;
     if (!$('wtDate').value) $('wtDate').value = todayStr();
     const srcs = WT.who ? wtSources(WT.who) : [];
     const ss = $('wtSrc'); ss.textContent = '';
     srcs.forEach(x => ss.append(new Option(x.label, x.key)));
-    if (!srcs.some(x => x.key === WT.src)) { WT.src = srcs[0] ? srcs[0].key : ''; WT.wrong.clear(); }
+    if (!srcs.some(x => x.key === WT.src)) { WT.src = srcs[0] ? srcs[0].key : ''; WT.lk = ''; }
     ss.value = WT.src; ss.hidden = !WT.who;
     $('wtPasteBox').hidden = WT.src !== 'paste';
     const g = $('wtGrid'); g.textContent = '';
     const cur = srcs.find(x => x.key === WT.src);
-    if (!cur || !cur.words.length) { g.append(el('p', 'hint', !WT.who ? '학생을 먼저 추가해 주세요.' : WT.src === 'paste' ? '위 칸에 테스트할 단어를 붙여넣거나 파일로 불러오세요. 과제에 "외울 단어"를 넣어 두면 목록에서 바로 고를 수도 있어요.' : '단어가 없어요.')); $('wtCount').textContent = ''; $('wtGo').disabled = true; return; }
+    { const lk = 'alrim:wt:' + WT.who + '|' + WT.src + '|' + ($('wtDate').value || todayStr());   /* 누른 표시는 창을 나갔다 와도 그대로예요 */
+      if (WT.lk !== lk) { WT.lk = lk; WT.wrong.clear(); WT.half.clear(); try { const o = JSON.parse(localStorage.getItem(lk) || 'null'); if (o) { (o.x || []).forEach(k => WT.wrong.add(k)); (o.h || []).forEach(k => WT.half.add(k)); } } catch (e) {} } }
+    if (!cur || !cur.words.length) { $('wtSum').textContent = ''; g.append(el('p', 'hint', !WT.who ? '학생을 먼저 추가해 주세요.' : WT.src === 'paste' ? '위 칸에 테스트할 단어를 붙여넣거나 파일로 불러오세요. 과제에 "외울 단어"를 넣어 두면 목록에서 바로 고를 수도 있어요.' : '단어가 없어요.')); $('wtCount').textContent = ''; $('wtGo').disabled = true; return; }
     cur.words.forEach((w, i) => {
       const k = wkey(w), lv = missLv(WT.who, w), bad = WT.wrong.has(k), half = WT.half.has(k);
       const row = el('div', 'wt-row' + (lv ? ' l' + lv : '') + (bad ? ' bad' : '') + (half ? ' half' : ''));
       const cb = el('button', 'wt-mk', bad ? '✕' : half ? '△' : ''); cb.type = 'button'; cb.id = 'wt' + i;
       cb.setAttribute('aria-label', w.en + (bad ? ' 틀림' : half ? ' 반만 맞음' : ' 맞음') + ' (누를 때마다 ✕ → △ → 없음)');
-      row.onclick = () => { if (bad) { WT.wrong.delete(k); WT.half.add(k); } else if (half) WT.half.delete(k); else WT.wrong.add(k); renderWT(); };
+      row.onclick = () => { if (bad) { WT.wrong.delete(k); WT.half.add(k); } else if (half) WT.half.delete(k); else WT.wrong.add(k); wtKeep(); renderWT(); };
       const tx = el('span'); if (half) tx.append(el('span', 'wt-tri', '△')); tx.append(el('b', null, w.en), ...(ipaOf(w.en) ? [el('small', 'ipa', ipaOf(w.en))] : []), el('small', null, (/뜻 확인/.test(w.ko) ? '' : w.ko) + (lv ? ' · ' + LV_TXT[lv] : '')));
       row.append(cb, tx); g.append(row);
     });
     const nx = cur.words.filter(w => WT.wrong.has(wkey(w))).length, nh = cur.words.filter(w => WT.half.has(wkey(w))).length, nw = nx + nh;
-    $('wtCount').textContent = `틀림 ✕ ${nx}개 · 반만 맞음 △ ${nh}개 / ${cur.words.length}개 (한 번 누르면 ✕, 두 번 누르면 △)`;
-    $('wtGo').disabled = false;
-    $('wtGo').textContent = nw ? `못 외운 단어 ${nw}개를 오늘 과제로 다시 내기` : '모두 외웠어요 · 기록 저장';
+    $('wtCount').textContent = `틀린 단어 ${nw}개 (✕ ${nx} · △ ${nh}) / 전체 ${cur.words.length}개`;
+    $('wtGo').disabled = false; $('wtGo').textContent = '💾 저장하기';
+    /* 아래 요약: 누를 때마다 바로 바뀌어요 */
+    const S = $('wtSum'); S.textContent = '';
+    const part = (cls, title, list) => { const d = el('div', 'wts ' + cls); d.append(el('b', null, title + ' ' + list.length + '개')); const ul = el('div', 'wts-l'); list.forEach(w => ul.append(el('span', null, w.en + (w.ko && !/뜻 확인/.test(w.ko) ? ' ' + w.ko.split(/[,;\/]/)[0] : '')))); if (!list.length) ul.append(el('small', null, '없음')); d.append(ul); S.append(d); };
+    part('x', '✕ 틀린 단어', cur.words.filter(w => WT.wrong.has(wkey(w))));
+    part('h', '△ 반만 맞은 단어', cur.words.filter(w => WT.half.has(wkey(w))));
+    part('o', '○ 맞은 단어', cur.words.filter(w => !WT.wrong.has(wkey(w)) && !WT.half.has(wkey(w))));
   }
-  $('wtWho').onchange = (e) => { WT.who = e.target.value; WT.src = ''; WT.wrong.clear(); WT.half.clear(); $('wtMsg').textContent = ''; renderWT(); };
-  $('wtDate').addEventListener('change', () => { WT.wrong.clear(); WT.half.clear(); renderWT(); });
+  function wtKeep() { if (!WT.lk) return; try { if (WT.wrong.size || WT.half.size) localStorage.setItem(WT.lk, JSON.stringify({ x: [...WT.wrong], h: [...WT.half], at: Date.now() })); else localStorage.removeItem(WT.lk); } catch (e) {} }
+  function wtDrop() { if (WT.lk) try { localStorage.removeItem(WT.lk); } catch (e) {} }
+  $('wtWho').onchange = (e) => { WT.who = e.target.value; WT.src = ''; WT.lk = ''; $('wtMsg').textContent = ''; renderWT(); };
+  $('wtDate').addEventListener('change', () => { WT.lk = ''; renderWT(); });
   let wtT;
   $('wtPaste').addEventListener('input', () => { clearTimeout(wtT); wtT = setTimeout(renderWT, 250); });
   $('wtPaste').addEventListener('paste', () => setTimeout(() => {
@@ -2463,13 +2473,13 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     try { await addWordFiles(files, $('wtPaste'), (t) => { $('wtPasteMsg').textContent = t; }, renderWT); } finally { $('wtFileZone').classList.remove('busy'); }
   };
 
-  $('wtSrc').onchange = (e) => { WT.src = e.target.value; WT.wrong.clear(); WT.half.clear(); $('wtMsg').textContent = ''; renderWT(); };
+  $('wtSrc').onchange = (e) => { WT.src = e.target.value; WT.lk = ''; $('wtMsg').textContent = ''; renderWT(); };
   $('wtGo').onclick = () => {
     const cur = wtSources(WT.who).find(x => x.key === WT.src); if (!cur) return;
     const who = WT.who, mm = (D.miss[who] = D.miss[who] || {});
     const wrong = cur.words.filter(w => WT.wrong.has(wkey(w)) || WT.half.has(wkey(w)));
     cur.words.forEach(w => { const k = wkey(w); if (WT.wrong.has(k)) mm[k] = (mm[k] || 0) + 1; else if (!WT.half.has(k)) delete mm[k]; if (WT.half.has(k)) mm['△' + k] = 1; else delete mm['△' + k]; });
-    if (!wrong.length) { WT.wrong.clear(); WT.half.clear(); $('wtMsg').textContent = '모두 맞혔어요! 이 단어들의 틀린 기록을 지웠어요.'; changed(); return; }
+    if (!wrong.length) { wtDrop(); WT.wrong.clear(); WT.half.clear(); $('wtMsg').textContent = '저장했어요. 모두 맞혀서 이 단어들의 틀린 기록을 지웠어요.'; changed(); return; }
     const date = $('wtDate').value || todayStr();
     let e = D.entries.find(x => x.date === date && x.who === who && x.retake);
     const merged = new Map();
@@ -2487,7 +2497,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     else D.entries.push({ id: uid(), date, who, subject: '단어', task, range: '', due: '', note: '', words: text, retake: true });
     const red = wrong.filter(w => (mm[wkey(w)] || 0) >= 2).length;
     $('wtMsg').textContent = `${who} ${kShort(date)} 과제에 못 외운 단어 ${wrong.length}개를 다시 냈어요` + (red ? ` (그중 ${red}개는 2번 이상 틀린 단어)` : '') + '. 학생 링크에 올리면 학생이 바로 공부할 수 있어요.';
-    WT.wrong.clear(); WT.half.clear();
+    wtDrop(); WT.wrong.clear(); WT.half.clear();
     if (WT.src === 'paste') $('wtPaste').value = '';
     changed();
   };
@@ -6691,6 +6701,16 @@ body.editmodal { overflow: hidden; }
 .fc-today { margin-left: auto; border: 1px solid #BFC8D5; background: #fff; border-radius: 8px; padding: 3px 10px; font: inherit; font-size: .8rem; cursor: pointer; }
 #fDate::-webkit-calendar-picker-indicator { pointer-events: none; }
 </style>
+<style>
+#wtSum { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 10px 0 4px; }
+#wtSum .wts { border-radius: 10px; padding: 8px 10px; border: 1px solid #D2D9E3; background: #fff; }
+#wtSum .wts.x { border-color: #E89089; background: #FDF3F2; } #wtSum .wts.x > b { color: #A5231A; }
+#wtSum .wts.h { border-color: #9DB4E8; background: #F3F6FD; } #wtSum .wts.h > b { color: #1E4BB8; }
+#wtSum .wts.o { border-color: #9BD3AE; background: #F2FAF4; } #wtSum .wts.o > b { color: #14532D; }
+#wtSum .wts-l { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: .88rem; max-height: 180px; overflow: auto; }
+#wtCount { font-size: 1.05rem; color: #A5231A; }
+.row:has(> #wtGo) { position: sticky; bottom: 84px; z-index: 6; background: #fff; border: 1px solid #D2D9E3; border-radius: 12px; padding: 10px 14px; box-shadow: 0 4px 16px rgba(23,32,43,.12); }   /* 틀린 단어 수와 저장하기가 늘 보여요 */
+</style>
 <style id="simpleCss2">
 /* ===== 새 디자인 (하는 일은 그대로, 보이는 모양과 자리만 바꿨어요) =====
    왼쪽: 학생 카드 · 가운데: 쓰기 · 오른쪽: 적은 과제 목록 · 아래: 올리기 줄 */
@@ -6751,7 +6771,7 @@ html.simple #wSplit .wpane > b { font-size: 1rem; }
   html.simple #h2sec > :not(h2):not(#form):not(.row):not(#fMsg):not(#hPast):not(#entryList):not(#moreEntries):not(#elGrip) { grid-column: 1 / -1; }
   html.simple #ghBar { position: static; }
   html.simple #tkBar { margin-left: 0; }
-  html.simple #simpleOld { bottom: 84px; left: 300px; }
+  html.simple #simpleOld { bottom: 16px; left: 16px; }
 }
 @media (max-width: 999px) {
   html.simple #simpleBar .sbgo { position: sticky; bottom: 0; background: #fff; padding: 8px 12px; z-index: 80; width: 100%; box-sizing: border-box; border-top: 1px solid #C5CDD9; }
