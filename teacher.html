@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<meta name="build" content="20261216-14">
+<meta name="build" content="20261216-15">
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
@@ -6269,15 +6269,15 @@ ${text ? '참고용 글이에요 (캡처가 있으면 캡처를 우선으로 보
       const place = () => { fw.style.bottom = (innerWidth <= 560 ? 'calc(96px + env(safe-area-inset-bottom))' : 'calc(16px + env(safe-area-inset-bottom))'); fw.style.display = state.mode === 'teacher' ? '' : 'none'; }; place(); addEventListener('resize', place); setInterval(place, 1500);
       const closePop = () => { if (pop) { pop.remove(); pop = null; } };
       const run = async () => { const q = nq.value.trim(); if (!q) { closePop(); return; } $('dicQ').value = q;
-        closePop(); pop = el('div'); const r = nq.getBoundingClientRect();
-        pop.style.cssText = 'position:fixed;z-index:70;' + (r.top < innerHeight / 2 ? 'right:' + Math.max(8, Math.round(innerWidth - r.right)) + 'px;top:' + Math.round(r.bottom + 8) + 'px;' : 'right:16px;bottom:' + Math.round(innerHeight - r.top + 10) + 'px;') + 'width:min(360px,calc(100vw - 32px));max-height:65vh;overflow:auto;background:var(--panel);color:var(--ink);border:2px solid var(--nv-ac,#3F4FB8);border-radius:14px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)';
-        const x = el('button', 'small', '닫기 ✕'); x.type = 'button'; x.style.cssText = 'float:right'; x.onclick = closePop; const body = el('div', null, '찾는 중…'); pop.append(x, body); document.body.append(pop);
+        closePop(); pop = el('div', 'dic-inline');   /* 팝업 대신 검색칸 바로 아래에 글로 보여요 (창을 좁혀도 안 잘려요) */
+        pop.style.cssText = 'position:relative;box-sizing:border-box;width:100%;margin:6px 0 4px;padding:10px 12px 10px;background:#fff;border:1px solid #BFC8D5;border-radius:10px;font-size:.92rem;line-height:1.55;color:#17202B;max-height:55vh;overflow:auto;overflow-wrap:anywhere;text-align:left';
+        const x = el('button', 'small', '✕'); x.type = 'button'; x.title = '닫기'; x.setAttribute('aria-label', '사전 결과 닫기'); x.style.cssText = 'float:right;margin:0 0 4px 6px;min-width:30px;min-height:30px;padding:0 8px'; x.onclick = closePop; const body = el('div', null, '찾는 중…'); pop.append(x, body); nq.after(pop);
         try { await dicSearch(q); } catch (e) {}
         if (!pop) return; body.textContent = ''; const c = $('dicRes').cloneNode(true); c.removeAttribute('id'); body.append(c);
         const word = q.toLowerCase().replace(/[^a-z' -]/g, '').trim(); c.querySelectorAll('button').forEach(b => { if (b.textContent.includes('🔊')) b.onclick = () => speak(word); else b.remove(); });
         if (!c.textContent.trim()) body.textContent = '"' + q + '"의 뜻을 찾지 못했어요.'; };
       nq.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } if (e.key === 'Escape') { closePop(); nq.blur(); } });
-      document.addEventListener('mousedown', e => { if (pop && !pop.contains(e.target) && e.target !== nq) closePop(); }); }
+      }
     $('dicQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dicSearch($('dicQ').value); } });
     $('dicMake').onclick = dicMake; $('dicCopy').onclick = dicCopy;
     $('dicAnsGo').onclick = () => dicAnswers();
