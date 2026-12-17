@@ -449,7 +449,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
 
 <script>
 /* 학부모 앱: 학생 화면과 똑같고 버튼만 없어요. 아무것도 보내지 않아요. */
-window.ALRIM_PARENT = 1; window.ALRIM_ID = 'sua'; window.ALRIM_PREVIEW = /preview/.test(location.search);
+window.ALRIM_PARENT = 1; (function () { var m = document.querySelector('meta[name=viewport]'); if (m) m.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover'); })(); window.ALRIM_ID = 'sua'; window.ALRIM_PREVIEW = /preview/.test(location.search);
 (function () { var f = window.fetch; window.fetch = function (u, o) { if (o && String(o.method || '').toUpperCase() === 'POST') return Promise.resolve(new Response('')); return f.apply(this, arguments); }; })();
 setInterval(function () { if (!document.hidden) location.reload(); }, 3600000);   /* 매 시간 자동 새로고침 */
 document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - (window.__pt || 0) > 3600000) location.reload(); }); window.__pt = Date.now();
@@ -479,12 +479,51 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     document.body.appendChild(g); document.body.appendChild(box);
   });
 })();
+/* 학부모 앱: 과제 목록 아래 '최신 입시 소식' (data/briefing-ms.json, 매일 갱신) */
+(function () {
+  function mk(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function draw(j) { var nb = document.getElementById('nb'); if (!nb || !j || !(j.items || []).length) return; var old = document.getElementById('pNews'); if (old) old.remove();
+    var sec = mk('section', 'p-news'); sec.id = 'pNews'; sec.setAttribute('aria-labelledby', 'pNewsH');
+    var h = mk('h3', null, '📰 최신 입시 소식'); h.id = 'pNewsH'; sec.appendChild(h);
+    if (j.date) { var dt = new Date(j.date + 'T00:00:00'); sec.appendChild(mk('small', 'p-news-d', (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 소식 · 눌러서 자세히 보기')); }
+    (j.items || []).slice(0, 6).forEach(function (it) { var d = mk('details', 'p-news-it'), sm = mk('summary'); if (it.tag) sm.appendChild(mk('span', 'p-news-tag', it.tag)); sm.appendChild(mk('span', 'p-news-t', it.t || '')); d.appendChild(sm);
+      if (it.s) d.appendChild(mk('p', null, it.s)); var src = mk('small', 'p-news-src', '출처 · ' + (it.src || '')); if (it.url && /^https:/.test(it.url)) { var a = mk('a', null, '기사 보기'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; src.appendChild(document.createTextNode(' · ')); src.appendChild(a); } d.appendChild(src); sec.appendChild(d); });
+    nb.after(sec); }
+  var J = null;
+  document.addEventListener('DOMContentLoaded', function () {
+    fetch('data/briefing-ms.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { J = j; draw(J); }).catch(function () {});
+    setInterval(function () { if (J && !document.getElementById('pNews')) draw(J); }, 1500);
+  });
+})();
 </script>
 <style>
+.p-news { margin: 18px 0 8px; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.7); border: 1px solid var(--pk-ln, #F1DCE2); }
+.p-news h3 { margin: 0 0 2px; font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; color: #2b2b2b; }
+.p-news .p-news-d { display: block; color: #888; font-size: .78rem; margin-bottom: 8px; }
+.p-news-it { border-top: 1px dashed rgba(0,0,0,.14); padding: 8px 0; }
+.p-news-it summary { cursor: pointer; list-style: none; display: flex; gap: 8px; align-items: baseline; line-height: 1.4; }
+.p-news-it summary::-webkit-details-marker { display: none; }
+.p-news-it summary::after { content: "▼"; margin-left: auto; color: #aaa; font-size: .7rem; flex: none; }
+.p-news-it[open] summary::after { content: "▲"; }
+.p-news-tag { flex: none; padding: 0 7px; border-radius: 8px; background: #F8DCE5; color: #8a2f52; font-size: .74rem; }
+.p-news-t { font-weight: 600; font-size: .95rem; color: #222; }
+.p-news-it p { margin: 6px 0 4px; font-size: .92rem; line-height: 1.6; color: #333; }
+.p-news-src { color: #888; font-size: .78rem; } .p-news-src a { color: #b0466a; }
 #pkGear { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; z-index: 50; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); background: #fff !important; color: #555; font-size: 22px; line-height: 1; padding: 0 !important; cursor: pointer; font-family: system-ui, sans-serif !important; }
 #pkBox { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 58px); right: 12px; z-index: 50; width: min(320px, calc(100vw - 24px)); background: #fff; border: 1px solid rgba(0,0,0,.12); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
 html body #sPrev:has(.p-tabst):not(#_a):not(#_b):not(#_c) { white-space: normal !important; line-height: 1.35; padding-top: 4px !important; padding-bottom: 4px !important; }
 html body .p-tabst { display: inline-block; margin: 3px 0 0 4px; white-space: nowrap; padding: 0 5px; border: 1.5px solid #C62828; border-radius: 3px; color: #C62828; font-size: .72rem; font-weight: 700; line-height: 1.45; transform: rotate(-4deg); vertical-align: 1px; background: rgba(255,255,255,.6); }
+/* 줄 간격 좁게 (선생님 요청) */
+html body #nb.nb:not(#_a) { padding-top: 10px !important; padding-bottom: 12px !important; line-height: 1.32; }
+html body #nb .nb-g:not(#_a) { margin-top: 6px !important; padding-top: 0 !important; }
+html body #nb .nb-item:not(#_a) { padding: 1px 0 !important; gap: 6px !important; min-height: 0 !important; line-height: 1.32 !important; }
+html body #nb .nb-item .nb-t small, html body #nb .nb-item small { line-height: 1.25 !important; margin-top: 0 !important; }
+html body #nb .nb-sub:not(#_a) { margin: 0 0 2px !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
+html body #nb .wg-links:not(#_a) { margin: 1px 0 !important; gap: 0 10px !important; } html body #nb .wg-ln { line-height: 1.32; } html body #nb .wg-top:not(#_a) { margin: 0 0 2px !important; }
+html body #nb .wg-links .wg-go:not(#_a) { padding: 0 !important; }
+.p-sum { line-height: 1.5; } .p-sum p { margin: 2px 0 !important; } .p-sum .p-good { margin-top: 4px !important; padding-top: 4px !important; }
+.p-news-it { padding: 5px 0; } .p-news-it p { line-height: 1.5; margin: 4px 0 2px; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 #pkBox[hidden] { display: none; } #pkBox b { font-size: .9rem; color: #333; margin-top: 4px; }
 #pkBox .pk-row { display: flex; flex-wrap: wrap; gap: 6px; }
 #pkBox .pk-row button { padding: 5px 10px; border-radius: 999px; border: 1px solid #ddd; background: #fff; color: #333; font-size: .9rem; cursor: pointer; }
@@ -511,7 +550,7 @@ html body, html.sk body:not(#_p1):not(#_p2):not(#_p3), html.sk body *:not(#_p1):
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
 /* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
 html.sk body, body { background: var(--pk-bg, #FBF2F5) !important; }
-html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #F1DCE2); --p-margin: #E38FA6; background-color: var(--pk-pp, #FFF9FB) !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 33px, var(--pk-ln, #F1DCE2) 33px, var(--pk-ln, #F1DCE2) 34px) !important; }
+html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #F1DCE2); --p-margin: #E38FA6; background-color: var(--pk-pp, #FFF9FB) !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 25px, var(--pk-ln, #F1DCE2) 25px, var(--pk-ln, #F1DCE2) 26px) !important; }
 #nb .nb-g { margin-top: 0; padding-top: 2px; }
 .p-sum { background: transparent; border: 0; border-radius: 0; padding: 4px 2px 6px; color: #2b2b2b; }
 .p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #2b2b2b; }
