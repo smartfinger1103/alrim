@@ -3,6 +3,11 @@
 const app = window.alrimSync;
 if (!app || window.ALRIM_PREVIEW) return;   /* 교사 앱 안의 학부모 미리보기: 교사 앱이 직접 과제를 넣어 줘요 */
 const teacher = location.pathname.endsWith('/teacher.html');
+/* 안전장치: 교사 앱을 열자마자 이 기기의 임시저장본을 따로 보관해요 (최근 8개). 올리지 않은 과제가 사라지지 않게 */
+if (teacher) { try { const now = new Date().toISOString();
+  ['alrim2:draft', 'alrim2:saved'].forEach(k => { const v = localStorage.getItem(k); if (!v) return; const ks = Object.keys(localStorage).filter(x => x.startsWith('alrim2:bak:' + k.slice(7) + ':')).sort();
+    if (ks.length && localStorage.getItem(ks[ks.length - 1]) === v) return; localStorage.setItem('alrim2:bak:' + k.slice(7) + ':' + now, v); ks.slice(0, Math.max(0, ks.length - 7)).forEach(x => localStorage.removeItem(x)); });
+} catch (_) {} }
 const endpoint = 'https://api.github.com/repos/smartfinger1103/alrim/contents/data/homework.json';
 const dataUrl = new URL('data/homework.json', location.href);
 const roster = { gyumin: '김규민', sua: '조수아', hyena: '유혜나' };
@@ -129,7 +134,27 @@ async function loadRemote(force){
   barShow(body,note);
   ready=true; status.textContent='과제 연결 완료. 수정 후 GitHub 저장 권한을 입력하고 저장하세요.';
 }
-loadRemote(false).catch(e=>{status.textContent=e.message; barTx.textContent='⚠ 저장소 과제를 불러오지 못했어요: '+e.message;});
+loadRemote(false).then(()=>setTimeout(offerRestore,800)).catch(e=>{status.textContent=e.message; barTx.textContent='⚠ 저장소 과제를 불러오지 못했어요: '+e.message;});
+/* 이 기기에만 있고 저장소에는 없는 과제(올리기 전에 사라진 것)를 찾아서 되살리기 버튼을 보여 줘요 */
+function offerRestore(){ try{
+  const snap=app.snapshot(), cur=JSON.parse(snap.data), have=new Set(cur.entries.map(e=>e.id)), keyOf=e=>[e.date,e.who,e.subject,String(e.task||'').trim()].join('|'), haveK=new Set(cur.entries.map(keyOf));
+  const cut=new Date(Date.now()-45*864e5).toISOString().slice(0,10), found=new Map();
+  const scan=(txt)=>{ let o=null; try{ o=JSON.parse(txt); }catch(_){ return; } if(!o) return; const lists=[]; if(o.data) lists.push(JSON.parse(o.data).entries||[]); if(o.students) Object.values(o.students).forEach(x=>{ try{ lists.push(JSON.parse(x.data).entries||[]); }catch(_){} });
+    lists.forEach(L=>L.forEach(e=>{ if(e && e.id && e.task && e.date>=cut && !have.has(e.id) && !haveK.has(keyOf(e)) && !found.has(e.id)) found.set(e.id,e); })); };
+  Object.keys(localStorage).filter(k=>k.startsWith('alrim2:bak:')||k==='alrim2:draft').forEach(k=>scan(localStorage.getItem(k)));
+  if(!found.size) return;
+  const list=[...found.values()].sort((a,b)=>(a.date+a.who).localeCompare(b.date+b.who));
+  const box=document.createElement('div'); box.setAttribute('role','alert'); box.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:99999;max-width:560px;width:calc(100% - 24px);background:#fff;border:3px solid #d64545;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.5';
+  const g={}; list.forEach(e=>{ const k=(e.who||'공통')+' '+e.date.slice(5).replace('-','/'); (g[k]=g[k]||[]).push(e); });
+  box.innerHTML='<b style="color:#c62828;font-size:16px">⚠ 이 기기에만 있고 학생 화면에 안 올라간 과제 '+list.length+'개를 찾았어요</b><div style="margin:8px 0;max-height:240px;overflow:auto">'+Object.entries(g).map(([k,es])=>'<div style="margin:4px 0"><b>'+k+'</b><br>'+es.map(e=>'· ['+(e.subject||'')+'] '+String(e.task).split('\n')[0].replace(/[<>&]/g,'')).join('<br>')+'</div>').join('')+'</div>';
+  const ok=document.createElement('button'); ok.textContent='되살리기'; ok.style.cssText='background:#c62828;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:700;margin-right:8px';
+  const no=document.createElement('button'); no.textContent='나중에'; no.style.cssText='border:1px solid #999;border-radius:8px;padding:8px 14px;background:#fff';
+  ok.onclick=()=>{ const s2=app.snapshot(), d2=JSON.parse(s2.data); list.forEach(e=>d2.entries.push(e)); s2.data=JSON.stringify(d2); app.receive(Object.assign({},s2,{updated:window.alrimBase||s2.updated})); dirty=true;
+    try{ localStorage.setItem('alrim2:draft',JSON.stringify(Object.assign(app.snapshot(),{savedAt:new Date().toISOString(),base:window.alrimBase,v:2}))); }catch(_){}
+    box.innerHTML='<b style="color:#1E8449">✅ '+list.length+'개를 되살렸어요.</b> 확인한 뒤 <b>학생 화면에 올리기</b>를 눌러 주세요.'; setTimeout(()=>box.remove(),9000); };
+  no.onclick=()=>box.remove(); box.append(ok,no); document.body.append(box);
+}catch(_){} }
+window.alrimOfferRestore=offerRestore;
 barBt.onclick=()=>{ if(dirty && !confirm('아직 올리지 않은 수정이 있으면 사라져요. 저장소 내용으로 다시 불러올까요?')) return; barBt.disabled=true; barTx.textContent='불러오는 중…'; loadRemote(true).catch(e=>{barTx.textContent='⚠ 불러오지 못했어요: '+e.message;}).finally(()=>{barBt.disabled=false;}); };
 
 /* 저장 권한(열쇠) 점검: 이 브라우저에 권한이 없거나 만료됐으면 화면 맨 위에 빨간 띠로 알려요. 과제를 쓰기 전에 먼저 알 수 있어요 */
@@ -187,7 +212,7 @@ async function save(only){
       if(response.status===401||response.status===403)throw new Error('GitHub 권한을 확인해 주세요. alrim 저장소의 Contents 읽기·쓰기 권한이 필요해요.');
       throw new Error('저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.');
     }
-    const result=await response.json();sha=result.content.sha;if(!only)dirty=false;window.alrimBase=Object.values(out).map(x=>x.updated).sort().pop();try{ localStorage.setItem('alrim2:seen',window.alrimBase); barShow({students:out},'방금 저장했어요'); }catch(_){} try{ localStorage.setItem('alrim2:saved',JSON.stringify({students:out})); }catch(_){}
+    const result=await response.json();sha=result.content.sha;if(!only)dirty=false;window.alrimBase=Object.values(out).map(x=>x.updated).sort().pop();if(only){ try{ const dr=JSON.parse(localStorage.getItem('alrim2:draft')||'null'); if(dr){ dr.base=window.alrimBase; dr.savedAt=new Date().toISOString(); localStorage.setItem('alrim2:draft',JSON.stringify(dr)); } }catch(_){} }try{ localStorage.setItem('alrim2:seen',window.alrimBase); barShow({students:out},'방금 저장했어요'); }catch(_){} try{ localStorage.setItem('alrim2:saved',JSON.stringify({students:out})); }catch(_){}
     status.textContent=oldStatus.textContent='✅ '+label+'를 GitHub에 저장했어요. 게시가 끝나면 학생 링크에 자동 반영돼요. 보통 몇 분 걸릴 수 있어요.';
   }catch(e){status.textContent=oldStatus.textContent=e.message;}
   finally{saving=false;publish.disabled=false;}
