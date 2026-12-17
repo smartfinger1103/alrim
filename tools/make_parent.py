@@ -56,7 +56,7 @@ PATCHES = [
     if (!P || !L) return li === 0 ? pStamp(pChk(it), at) : null;
     const k = P.lineOf[li]; return k >= 0 ? pStamp(L[k] || '', at) : null; }
   function pStamp(c, at) {   /* 선생님 숙제 검사 도장 */
-    const S = ({ done: ['했음', '#1E8449'], part: ['일부', '#D9730D'], no: ['안 함', '#C62828'], skip: ['제외', '#7A7A7A'] })[c];
+    const S = ({ done: ['완료', '#1E8449'], part: ['일부', '#D9730D'], no: ['안 함', '#C62828'], skip: ['제외', '#7A7A7A'] })[c];
     const w = document.createElement('div'); w.className = 'p-stamp' + (S ? '' : ' none'); w.setAttribute('role', 'img');
     if (!S) { w.textContent = '검사 전'; w.setAttribute('aria-label', '검사 표시 없음'); return w; }
     const d = at ? new Date(at) : null, ds = d ? (d.getMonth() + 1) + '.' + d.getDate() : '';
