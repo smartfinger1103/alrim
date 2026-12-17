@@ -3173,9 +3173,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       row.append(t, bs); box.append(row);
       if (P) P.parts.forEach((pt, k) => {   /* 1), 2)처럼 나뉜 과제는 하나씩 검사 */
         const r2 = el('div', 'hwc-row sub'), t2 = el('div', 't'); t2.append(el('span', null, pt));
-        const b2 = el('div', 'hwc-st'), cur = ((e.chkL || {})[who] || [])[k] || '';
+        const L0 = (e.chkL || {})[who], b2 = el('div', 'hwc-st'), cur = L0 ? L0[k] || '' : stOf(e);   /* 번호별 검사가 없던 과제는 전체 결과를 번호마다 보여 줘요 */
         [['done', '했음'], ['part', '일부'], ['no', '안 함'], ['skip', '빼기']].forEach(([v, lb]) => { const b = el('button', v + (cur === v ? ' on' : ''), lb); b.type = 'button';
-          b.onclick = () => { e.chkL = e.chkL || {}; const a = (e.chkL[who] || []).slice(); while (a.length < P.parts.length) a.push(''); a[k] = a[k] === v ? '' : v; e.chkL[who] = a; e.chk = e.chk || {}; const g = chkAgg(a); if (g) e.chk[who] = g; else delete e.chk[who]; changed(); renderHwCheck(); }; b2.append(b); });
+          b.onclick = () => { e.chkL = e.chkL || {}; const a = (e.chkL[who] || P.parts.map(() => stOf(e))).slice(); while (a.length < P.parts.length) a.push(''); a[k] = a[k] === v ? '' : v; e.chkL[who] = a; e.chk = e.chk || {}; const g = chkAgg(a); if (g) e.chk[who] = g; else delete e.chk[who]; changed(); renderHwCheck(); }; b2.append(b); });
         r2.append(t2, b2); box.append(r2);
       });
     });
@@ -3202,10 +3202,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       const fm = sec => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), x = sec % 60; return m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초'; };
       let wsec = 0; const wdays = {};
       const hT0 = classT0(who, HWC.date), hT1 = wEnd(who, HWC.date); R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const d = (r[5] || '').trim(), t = rowMs(r); if (t >= hT0 && t < hT1) { const v = parseInt(r[3]) || 0; wsec += v; wdays[d] = (wdays[d] || 0) + v; } } });
-      const cnt = { done: 0, part: 0, no: 0, skip: 0, '': 0 }; tasks.forEach(e => { const P = hwParts(e.task); if (P) P.parts.forEach((_, k) => cnt[((e.chkL || {})[who] || [])[k] || '']++); else cnt[stOf(e)]++; });
+      const cnt = { done: 0, part: 0, no: 0, skip: 0, '': 0 }; tasks.forEach(e => { const P = hwParts(e.task); if (P) P.parts.forEach((_, k) => cnt[(e.chkL || {})[who] ? (e.chkL[who][k] || '') : stOf(e)]++); else cnt[stOf(e)]++; });
       const lab = { done: '✅ 했음', part: '🔶 일부', no: '❌ 안 함', skip: '➖ 제외(앱 오류 등)', '': '· 미확인' };
       const lines = [`[${who} 과제 결과 리포트]`, `숙제 낸 날: ${kShort(HWC.date)}${next ? '  →  검사: ' + kShort(next) : ''}`, ''];
-      groupBySubject(tasks).forEach(g => { lines.push(`${subjIcon(g.subject)} ${g.subject}`); g.items.forEach(e => { const au = autoOf(e), P = hwParts(e.task); if (P) P.parts.forEach((pt, k) => lines.push(`  ${lab[((e.chkL || {})[who] || [])[k] || '']}  ${pt}`)); else lines.push(`  ${lab[stOf(e)]}  ${String(e.task).split('\n').join(' / ')}` + (au.length ? `  (${au.join(', ')})` : '')); }); });
+      groupBySubject(tasks).forEach(g => { lines.push(`${subjIcon(g.subject)} ${g.subject}`); g.items.forEach(e => { const au = autoOf(e), P = hwParts(e.task); if (P) P.parts.forEach((pt, k) => lines.push(`  ${lab[(e.chkL || {})[who] ? (e.chkL[who][k] || '') : stOf(e)]}  ${pt}`)); else lines.push(`  ${lab[stOf(e)]}  ${String(e.task).split('\n').join(' / ')}` + (au.length ? `  (${au.join(', ')})` : '')); }); });
       lines.push('', `단어 공부 시간: 총 ${fm(wsec)}` + (Object.keys(wdays).length ? '  (' + Object.keys(wdays).sort().map(d => d.slice(5) + ' ' + fm(wdays[d])).join(', ') + ')' : ''));
       const tot = Object.values(cnt).reduce((a, b) => a + b, 0) - cnt.skip, rate = tot ? Math.round((cnt.done + cnt.part * 0.5) / tot * 100) : 0;
       lines.push(`과제 수행: ${tot}개 중 했음 ${cnt.done} · 일부 ${cnt.part} · 안 함 ${cnt.no}` + (cnt.skip ? ` · 제외 ${cnt.skip}` : '') + (cnt[''] ? ` · 미확인 ${cnt['']}` : '') + `  → 수행률 ${rate}%`);

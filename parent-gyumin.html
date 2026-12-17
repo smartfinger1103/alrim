@@ -931,7 +931,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
     if (!box) { box = el('section', 'p-sum'); box.id = 'pSum'; box.setAttribute('aria-live', 'polite'); const nb = $('nb'); nb.parentNode.insertBefore(box, nb); }
     const W = pW(state.date); if (!W.length) { box.hidden = true; return; } box.hidden = false;
     const its = currentItems(), who = state.cls || '학생', plain = (t) => String(t || '').split(String.fromCharCode(10))[0].replace(/[{]([^{}:]{1,6}):([^{}]+?)[}]/g, '$2').trim();
-    const c = { done: [], part: [], no: [], skip: [] }; its.forEach(it => { const P = hwParts(it.task), L = (it.chkL || {})[state.cls]; if (P && L) P.parts.forEach((pt, k) => { if (c[L[k]]) c[L[k]].push({ task: pt.join(' ') }); }); else { const k = pChk(it); if (c[k]) c[k].push(it); } });
+    const c = { done: [], part: [], no: [], skip: [] }; its.forEach(it => { const P = hwParts(it.task), L = (it.chkL || {})[state.cls]; if (P && L) P.parts.forEach((pt, k) => { if (c[L[k]]) c[L[k]].push({ task: (it.subject ? it.subject + ' ' : '') + pt.join(' ') }); }); else { const k = pChk(it); if (c[k]) c[k].push(it); } });
     const N = c.done.length + c.part.length + c.no.length + its.filter(it => !pChk(it)).length, S = [];
     if (!N) S.push(`이번 숙제는 검사할 과제가 없었어요.`);
     else if (c.done.length === N) S.push(`${who} 학생은 지난 숙제 ${N}개를 <b class="g">모두 해 왔어요</b>. 아주 잘했어요!`);
