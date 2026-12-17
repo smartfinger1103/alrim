@@ -407,7 +407,7 @@ section.card h2 { margin: 0; font-family: var(--font-display); font-weight: 400;
 .nb-sub small { font-size: 0.85rem; color: var(--p-sub); }
 .nb-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; }
 .wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; font-weight: 700; } .wg-b span { font-size: .78rem; font-weight: 300; opacity: .85; } .nb-act.wg-act { flex-direction: column; align-items: stretch; gap: 5px; } html #nb .wg-links { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 2px; } html #nb .wg-links .wg-go { all: unset; cursor: pointer; display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 0; font-size: .95rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } html #nb .wg-links .wg-go b { font-weight: 700; } html #nb .wg-links .wg-go span { font-weight: 300; font-size: .9em; } html #nb .wg-links .wg-go:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; } html #nb .wg-links .wg-all { color: #3f3d56; } html #nb .wg-links .wg-w { color: #c93636; } html #nb .wg-links .wg-r { color: #23804e; } html #nb .wg-links .wg-b { color: #2563c9; } html #nb .wg-links .wg-go.fin { opacity: .5; text-decoration: line-through; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
-  .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
+  .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .nb-dot { color: var(--p-acc); font-weight: 700; text-align: center; }
 .nb-t { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; font-size: 1.08rem; line-height: 1.45; }
 .nb-t small { display: block; font-size: 0.82rem; color: var(--p-sub); white-space: normal; }
@@ -1934,7 +1934,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         row.append(el('span', 'nb-dot', d ? '✓' : ''));
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
         const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
-        if (it.carry && it.date !== state.date) tx.append(el('small', 'nb-carry', '↪ ' + kShort(it.date) + ' 과제 이월 · 이어서 하기'));
+        if (it.carry && it.date !== state.date) { tx.append(el('small', 'nb-carry', '↪ 지난 과제 (' + kShort(it.date) + ') · 이어서 하기')); row.classList.add('carried'); }
         else if (it.carry) tx.append(el('small', 'nb-carry', '⏳ 기간 연장 · 다음 수업까지 이어서 해요'));
         const mt = [it.range, it.note ? '준비물 ' + it.note : ''].filter(Boolean).join(' · ');
         if (mt) tx.append(el('small', null, mt));
