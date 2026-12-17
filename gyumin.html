@@ -406,7 +406,7 @@ section.card h2 { margin: 0; font-family: var(--font-display); font-weight: 400;
 .nb-sub { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; color: var(--p-acc); border-bottom: 3px solid var(--p-chip); padding-bottom: 2px; display: flex; align-items: baseline; gap: 8px; }
 .nb-sub small { font-size: 0.85rem; color: var(--p-sub); }
 .nb-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; }
-.wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; } .wg-b span { font-size: .78rem; opacity: .8; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
+.wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; font-weight: 700; } .wg-b span { font-size: .78rem; font-weight: 300; opacity: .85; } .nb-act.wg-act { flex-direction: column; align-items: stretch; gap: 5px; } html #nb .nb-act.wg-act .nb-btn.wg-go { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 132px; min-height: 0 !important; padding: 6px 11px !important; border: 0 !important; color: #fff !important; white-space: nowrap; font-size: .92rem !important; line-height: 1.25; box-shadow: 0 1px 2px rgba(0,0,0,.15) !important; } .nb-btn.wg-go b { font-weight: 700; } .nb-btn.wg-go span { font-weight: 300; font-size: .88em; } html #nb .nb-act .nb-btn.wg-go.wg-all { background: #3f3d56 !important; } html #nb .nb-act .nb-btn.wg-go.wg-w { background: #d64545 !important; } html #nb .nb-act .nb-btn.wg-go.wg-r { background: #2f8f5b !important; } html #nb .nb-act .nb-btn.wg-go.wg-b { background: #2f6fd1 !important; } html #nb .nb-act .nb-btn.wg-go.ghost { opacity: .45; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
   .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .nb-dot { color: var(--p-acc); font-weight: 700; text-align: center; }
 .nb-t { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; font-size: 1.08rem; line-height: 1.45; }
@@ -1952,8 +1952,6 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           // 단어가 붙은 과제는 단어를 다 외워야 완료돼요
           const m = memCount('t:' + it.id, ws);
           if (!d) tx.append(el('small', 'nb-prog', isPron(it) ? `발음 ${m}/${ws.length}개 통과 · 단어마다 3번 PASS하면 완성` : `단어 ${m}/${ws.length}개 외움 · 다 외우면 자동으로 완료`));
-          if (!isPron(it) && it.wg) { const gc = wgOf([it]), mem = memSet('t:' + it.id), gl = el('small', 'nb-prog wg-line');
-            gl.textContent = WG_ORD.map(g => { const gs = ws.filter(w => gc(w) === g); return gs.length ? `${WG_NAME[g]} ${gs.filter(w => mem.has(wkey(w))).length}/${gs.length}` : ''; }).filter(Boolean).join(' · '); tx.append(gl); }
           if (!isPron(it)) { const wl = el('small', 'wt-line'); wl.dataset.from = it.date; wl.style.cssText = 'display:block;font-weight:600'; tx.append(wl); setTimeout(wtLines, 0); }
           { const triN = ws.filter(w => triOf(state.cls, w)).length; if (triN) { const ts = el('small', 'nb-lv', '△ 세모 단어 ' + triN + '개'); ts.style.cssText = 'color:var(--p-lv1,var(--lv1,#1E5BD8));font-weight:700'; tx.append(ts); } }
           const lvc = [0, 0, 0, 0]; ws.forEach(w => lvc[missLv(state.cls, w)]++);
@@ -1970,6 +1968,12 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           if (grp.length > 1 && grp[0].id !== it.id) { const nt = el('small', 'nb-lv', '↑ 위 단어 공부에 함께 들어 있어요'); tx.append(nt); }
           else if (grp.length > 1) { const dAll = grp.every(isDone); const wb = el('button', 'nb-btn' + (dAll ? ' ghost' : ''), dAll ? '단어 다시 보기' : '단어 공부 (' + grp.length + '개 모두)'); wb.type = 'button';
             wb.onclick = () => { setupQuiz(); openSet('d:' + it.date); }; act.append(wb); }
+          else if (it.wg) {   /* 묶음 버튼: 전체 단어 · 틀린 단어 · 독해 단어 · 단어장 (암기/전체) */
+            const gc = wgOf([it]), mem = memSet('t:' + it.id); act.classList.add('wg-act');
+            [['', '전체 단어', ws]].concat(WG_ORD.map(g => [g, WG_NAME[g], ws.filter(w => gc(w) === g)]).filter(o => o[2].length)).forEach(([g, name, gs]) => {
+              const a = gs.filter(w => mem.has(wkey(w))).length, bt = el('button', 'nb-btn wg-go wg-' + (g || 'all') + (a >= gs.length ? ' ghost' : '')); bt.type = 'button';
+              bt.append(el('b', null, name), el('span', null, `${a}/${gs.length}`)); bt.setAttribute('aria-label', `${name} 공부하기, ${gs.length}개 중 ${a}개 외움`);
+              bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; openSet('t:' + it.id); }; act.append(bt); }); }
           else {
           const wb = el('button', 'nb-btn' + (d ? ' ghost' : ''), d ? '단어 다시 보기' : '단어 공부'); wb.type = 'button';
           wb.onclick = () => openSet('t:' + it.id); act.append(wb); } }
@@ -3304,7 +3308,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const cur = () => sets.find(x => x.key === sel.value) || sets[0];
     const gbar = el('div', 'wg-bar'); gbar.setAttribute('role', 'group'); gbar.setAttribute('aria-label', '단어 묶음 고르기');
     const fillG = () => { const x = cur(); gbar.textContent = ''; gbar.hidden = !(x && x.gc); if (gbar.hidden) { quiz.grp = ''; return; }
-      const mem = memSet(x.key), opts = [['', 'ALL (모두 섞어서)', x.words]].concat(WG_ORD.map(g => [g, WG_NAME[g], x.words.filter(w => x.gc(w) === g)]).filter(o => o[2].length));
+      const mem = memSet(x.key), opts = [['', '전체 단어', x.words]].concat(WG_ORD.map(g => [g, WG_NAME[g], x.words.filter(w => x.gc(w) === g)]).filter(o => o[2].length));
       if (!opts.some(o => o[0] === (quiz.grp || ''))) quiz.grp = '';
       opts.forEach(([g, name, ws]) => { const a = ws.filter(w => mem.has(wkey(w))).length;
         const bt = el('button', 'wg-b' + ((quiz.grp || '') === g ? ' on' : '')); bt.type = 'button'; bt.setAttribute('aria-pressed', String((quiz.grp || '') === g));
