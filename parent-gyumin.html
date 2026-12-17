@@ -409,6 +409,15 @@ section.card h2 { margin: 0; font-family: var(--font-display); font-weight: 400;
 .wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; font-weight: 700; } .wg-b span { font-size: .78rem; font-weight: 300; opacity: .85; } .nb-act.wg-act { flex-direction: column; align-items: stretch; gap: 5px; } html #nb .wg-links { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 2px; } html #nb .wg-links .wg-go { all: unset; cursor: pointer; display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 0; font-size: .95rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } html #nb .wg-links .wg-go b { font-weight: 700; } html #nb .wg-links .wg-go span { font-weight: 300; font-size: .9em; } html #nb .wg-links .wg-go:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; } html #nb .wg-links .wg-all { color: #3f3d56; } html #nb .wg-links .wg-w { color: #c93636; } html #nb .wg-links .wg-r { color: #23804e; } html #nb .wg-links .wg-b { color: #2563c9; } html #nb .wg-links .wg-go.fin { opacity: .5; text-decoration: line-through; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
  html #nb .wg-lines { flex-direction: column; gap: 2px; } html #nb .wg-ln { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: var(--p-ink, #2b2b2b); } html #nb .wg-ln .wg-lt { font-weight: 400; } html #nb .wg-ln .wg-n { font-size: .78rem; color: var(--p-sub, #888); } html #nb .wg-ln .wg-go.fin { text-decoration: line-through; } html #nb .wg-top .wg-legend { font-size: .72rem; color: var(--p-sub, #777); }
  html #nb .nb-btn:not(#_a):not(.undo), html.sk #nb .nb-btn:not(#_a):not(.undo) { background: #fff !important; }
+ /* 줄 간격 좁게 (학생·학부모 같은 간격) */
+ .nb { background-image: repeating-linear-gradient(to bottom, transparent 0 29px, var(--p-line) 29px 30px) !important; }
+ html body #nb.nb:not(#_a) { padding-top: 14px !important; padding-bottom: 16px !important; line-height: 1.45; }
+ html body #nb .nb-g:not(#_a) { margin-top: 12px !important; padding-top: 0 !important; }
+ html body #nb .nb-item:not(#_a) { padding: 3px 0 !important; gap: 6px !important; min-height: 0 !important; line-height: 1.45 !important; }
+ html body #nb .nb-item .nb-t small, html body #nb .nb-item small { line-height: 1.35 !important; margin-top: 1px !important; }
+ html body #nb .nb-sub:not(#_a) { margin: 0 0 4px !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
+ html body #nb .wg-links:not(#_a) { margin: 2px 0 !important; gap: 0 10px !important; } html body #nb .wg-ln { line-height: 1.45; } html body #nb .wg-top:not(#_a) { margin: 0 0 2px !important; }
+ html body #nb .wg-links .wg-go:not(#_a) { padding: 1px 0 !important; }
   .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } html #nb .wg-links .wg-legend { font-size: .72rem; font-weight: 400; color: var(--p-sub, #777); margin-left: 3px; text-decoration: none; display: inline-block; } html #nb .nb-act.ls-act .nb-btn { padding: 3px 8px !important; min-height: 0 !important; font-size: .8rem !important; line-height: 1.3; white-space: nowrap; } .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .nb-dot { color: var(--p-acc); font-weight: 700; text-align: center; }
 .nb-t { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; font-size: 1.08rem; line-height: 1.45; }
@@ -514,17 +523,23 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 html body #sPrev:has(.p-tabst):not(#_a):not(#_b):not(#_c) { white-space: normal !important; line-height: 1.35; padding-top: 4px !important; padding-bottom: 4px !important; }
 html body .p-tabst { display: inline-block; margin: 3px 0 0 4px; white-space: nowrap; padding: 0 5px; border: 1.5px solid #C62828; border-radius: 3px; color: #C62828; font-size: .72rem; font-weight: 700; line-height: 1.45; transform: rotate(-4deg); vertical-align: 1px; background: rgba(255,255,255,.6); }
 /* 줄 간격 좁게 (선생님 요청) */
-html body #nb.nb:not(#_a) { padding-top: 10px !important; padding-bottom: 12px !important; line-height: 1.32; }
-html body #nb .nb-g:not(#_a) { margin-top: 6px !important; padding-top: 0 !important; }
-html body #nb .nb-item:not(#_a) { padding: 1px 0 !important; gap: 6px !important; min-height: 0 !important; line-height: 1.32 !important; }
-html body #nb .nb-item .nb-t small, html body #nb .nb-item small { line-height: 1.25 !important; margin-top: 0 !important; }
-html body #nb .nb-sub:not(#_a) { margin: 0 0 2px !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
-html body #nb .wg-links:not(#_a) { margin: 1px 0 !important; gap: 0 10px !important; } html body #nb .wg-ln { line-height: 1.32; } html body #nb .wg-top:not(#_a) { margin: 0 0 2px !important; }
-html body #nb .wg-links .wg-go:not(#_a) { padding: 0 !important; }
+html body #nb.nb:not(#_a) { padding-top: 14px !important; padding-bottom: 16px !important; line-height: 1.45; }
+html body #nb .nb-g:not(#_a) { margin-top: 12px !important; padding-top: 0 !important; }
+html body #nb .nb-item:not(#_a) { padding: 3px 0 !important; gap: 6px !important; min-height: 0 !important; line-height: 1.45 !important; }
+html body #nb .nb-item .nb-t small, html body #nb .nb-item small { line-height: 1.35 !important; margin-top: 1px !important; }
+html body #nb .nb-sub:not(#_a) { margin: 0 0 4px !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
+html body #nb .wg-links:not(#_a) { margin: 2px 0 !important; gap: 0 10px !important; } html body #nb .wg-ln { line-height: 1.45; } html body #nb .wg-top:not(#_a) { margin: 0 0 2px !important; }
+html body #nb .wg-links .wg-go:not(#_a) { padding: 1px 0 !important; }
 .p-sum { line-height: 1.5; } .p-sum p { margin: 2px 0 !important; } .p-sum .p-good { margin-top: 4px !important; padding-top: 4px !important; }
 .p-news-it { padding: 5px 0; } .p-news-it p { line-height: 1.5; margin: 4px 0 2px; }
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 html body #nb .nb-act.wg-top:not(#_a):not(#_b) { display: flex !important; }   /* 학부모도 '전체 단어 0/86 (외운 단어/전체 단어)' 보기 */
+/* 학부모: 단어 목록은 안 열려요 → '단어 암기' 글자 없이 숫자만, 전체 단어도 버튼이 아닌 글자로 */
+html body #nb .wg-ln .wg-go:not(#_a) b { display: none !important; }
+html body #nb .wg-ln .wg-go:not(#_a) { text-decoration: none !important; cursor: default; }
+html body #nb .wg-ln .wg-go:not(#_a) span { font-weight: 600 !important; font-size: .85em !important; }
+html body #nb .wg-ln:not(#_a) { display: block !important; } html body #nb .wg-ln .wg-go:not(#_a) { display: inline !important; margin-left: 6px; white-space: nowrap; }
+html body #nb .wg-top .nb-btn:not(#_a):not(#_b) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; font-weight: 700 !important; transform: none !important; cursor: default; }
 #pkBox[hidden] { display: none; } #pkBox b { font-size: .9rem; color: #333; margin-top: 4px; }
 #pkBox .pk-row { display: flex; flex-wrap: wrap; gap: 6px; }
 #pkBox .pk-row button { padding: 5px 10px; border-radius: 999px; border: 1px solid #ddd; background: #fff; color: #333; font-size: .9rem; cursor: pointer; }
@@ -551,7 +566,7 @@ html body, html.sk body:not(#_p1):not(#_p2):not(#_p3), html.sk body *:not(#_p1):
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
 /* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
 html.sk body, body { background: var(--pk-bg, #FBF2F5) !important; }
-html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #F1DCE2); --p-margin: #E38FA6; background-color: var(--pk-pp, #FFF9FB) !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 25px, var(--pk-ln, #F1DCE2) 25px, var(--pk-ln, #F1DCE2) 26px) !important; }
+html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #F1DCE2); --p-margin: #E38FA6; background-color: var(--pk-pp, #FFF9FB) !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 29px, var(--pk-ln, #F1DCE2) 29px, var(--pk-ln, #F1DCE2) 30px) !important; }
 #nb .nb-g { margin-top: 0; padding-top: 2px; }
 .p-sum { background: transparent; border: 0; border-radius: 0; padding: 4px 2px 6px; color: #2b2b2b; }
 .p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #2b2b2b; }

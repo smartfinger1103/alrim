@@ -75,17 +75,23 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 html body #sPrev:has(.p-tabst):not(#_a):not(#_b):not(#_c) { white-space: normal !important; line-height: 1.35; padding-top: 4px !important; padding-bottom: 4px !important; }
 html body .p-tabst { display: inline-block; margin: 3px 0 0 4px; white-space: nowrap; padding: 0 5px; border: 1.5px solid #C62828; border-radius: 3px; color: #C62828; font-size: .72rem; font-weight: 700; line-height: 1.45; transform: rotate(-4deg); vertical-align: 1px; background: rgba(255,255,255,.6); }
 /* 줄 간격 좁게 (선생님 요청) */
-html body #nb.nb:not(#_a) { padding-top: 10px !important; padding-bottom: 12px !important; line-height: 1.32; }
-html body #nb .nb-g:not(#_a) { margin-top: 6px !important; padding-top: 0 !important; }
-html body #nb .nb-item:not(#_a) { padding: 1px 0 !important; gap: 6px !important; min-height: 0 !important; line-height: 1.32 !important; }
-html body #nb .nb-item .nb-t small, html body #nb .nb-item small { line-height: 1.25 !important; margin-top: 0 !important; }
-html body #nb .nb-sub:not(#_a) { margin: 0 0 2px !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
-html body #nb .wg-links:not(#_a) { margin: 1px 0 !important; gap: 0 10px !important; } html body #nb .wg-ln { line-height: 1.32; } html body #nb .wg-top:not(#_a) { margin: 0 0 2px !important; }
-html body #nb .wg-links .wg-go:not(#_a) { padding: 0 !important; }
+html body #nb.nb:not(#_a) { padding-top: 14px !important; padding-bottom: 16px !important; line-height: 1.45; }
+html body #nb .nb-g:not(#_a) { margin-top: 12px !important; padding-top: 0 !important; }
+html body #nb .nb-item:not(#_a) { padding: 3px 0 !important; gap: 6px !important; min-height: 0 !important; line-height: 1.45 !important; }
+html body #nb .nb-item .nb-t small, html body #nb .nb-item small { line-height: 1.35 !important; margin-top: 1px !important; }
+html body #nb .nb-sub:not(#_a) { margin: 0 0 4px !important; padding-bottom: 0 !important; line-height: 1.25 !important; }
+html body #nb .wg-links:not(#_a) { margin: 2px 0 !important; gap: 0 10px !important; } html body #nb .wg-ln { line-height: 1.45; } html body #nb .wg-top:not(#_a) { margin: 0 0 2px !important; }
+html body #nb .wg-links .wg-go:not(#_a) { padding: 1px 0 !important; }
 .p-sum { line-height: 1.5; } .p-sum p { margin: 2px 0 !important; } .p-sum .p-good { margin-top: 4px !important; padding-top: 4px !important; }
 .p-news-it { padding: 5px 0; } .p-news-it p { line-height: 1.5; margin: 4px 0 2px; }
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%%; }
 html body #nb .nb-act.wg-top:not(#_a):not(#_b) { display: flex !important; }   /* 학부모도 '전체 단어 0/86 (외운 단어/전체 단어)' 보기 */
+/* 학부모: 단어 목록은 안 열려요 → '단어 암기' 글자 없이 숫자만, 전체 단어도 버튼이 아닌 글자로 */
+html body #nb .wg-ln .wg-go:not(#_a) b { display: none !important; }
+html body #nb .wg-ln .wg-go:not(#_a) { text-decoration: none !important; cursor: default; }
+html body #nb .wg-ln .wg-go:not(#_a) span { font-weight: 600 !important; font-size: .85em !important; }
+html body #nb .wg-ln:not(#_a) { display: block !important; } html body #nb .wg-ln .wg-go:not(#_a) { display: inline !important; margin-left: 6px; white-space: nowrap; }
+html body #nb .wg-top .nb-btn:not(#_a):not(#_b) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; font-weight: 700 !important; transform: none !important; cursor: default; }
 #pkBox[hidden] { display: none; } #pkBox b { font-size: .9rem; color: #333; margin-top: 4px; }
 #pkBox .pk-row { display: flex; flex-wrap: wrap; gap: 6px; }
 #pkBox .pk-row button { padding: 5px 10px; border-radius: 999px; border: 1px solid #ddd; background: #fff; color: #333; font-size: .9rem; cursor: pointer; }
@@ -112,7 +118,7 @@ html body, html.sk body:not(#_p1):not(#_p2):not(#_p3), html.sk body *:not(#_p1):
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
 /* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
 html.sk body, body { background: var(--pk-bg, #FBF2F5) !important; }
-html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #F1DCE2); --p-margin: #E38FA6; background-color: var(--pk-pp, #FFF9FB) !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 25px, var(--pk-ln, #F1DCE2) 25px, var(--pk-ln, #F1DCE2) 26px) !important; }
+html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #F1DCE2); --p-margin: #E38FA6; background-color: var(--pk-pp, #FFF9FB) !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 29px, var(--pk-ln, #F1DCE2) 29px, var(--pk-ln, #F1DCE2) 30px) !important; }
 #nb .nb-g { margin-top: 0; padding-top: 2px; }
 .p-sum { background: transparent; border: 0; border-radius: 0; padding: 4px 2px 6px; color: #2b2b2b; }
 .p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #2b2b2b; }
