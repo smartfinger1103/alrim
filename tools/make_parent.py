@@ -28,8 +28,8 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
 html.sk body #sPrev:not(#_a):not(#_b), html.sk body #sCur:not(#_a):not(#_b), html body #sPrev:not(#_a):not(#_b), html body #sCur:not(#_a):not(#_b) { font-size: .82rem !important; white-space: nowrap !important; padding-left: 8px !important; padding-right: 8px !important; }
-/* 학부모 앱 글씨체는 교사 앱 기본 글씨체(IBM Plex Sans KR)로 통일 */
-html body, html.sk body:not(#_p1):not(#_p2):not(#_p3), html.sk body *:not(#_p1):not(#_p2):not(#_p3), .p-stamp svg text { font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif !important; }
+/* 학부모 앱 글씨체는 푸어스토리 (학생 앱 기본과 같음) */
+html body, html.sk body:not(#_p1):not(#_p2):not(#_p3), html.sk body *:not(#_p1):not(#_p2):not(#_p3), .p-stamp svg text { font-family: "Poor Story", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif !important; }
 #nb small.nb-lv { display: none !important; } #nb .nb-item .t, #nb .nb-item .nb-t { color: #1f1f1f; } #nb .nb-item.done .t, #nb .nb-item.done .nb-go .t { text-decoration: none !important; color: #9a9a9a !important; } #nb .nb-item.done .nb-t small:not(.wt-line):not(.p-wt) { color: #9a9a9a; } #nb .p-wt { display: block; font-weight: 700; color: #333; }
 .wt-line[data-live="1"]::after { content: attr(data-upd); font-weight: 400; opacity: .75; }
 .p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; } .p-sum .p-emo { font-size: 1.15em; margin-right: 2px; }
