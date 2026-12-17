@@ -27,6 +27,8 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
+.p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; }
+.p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
 /* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
 html.sk body, body { background: #F9DDE6 !important; }
 html.sk #nb.nb, #nb.nb { --p-bg: #FFEBF1; --p-line: #F0C2D0; --p-margin: #E38FA6; background-color: #FFEBF1 !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 33px, #F0C2D0 33px, #F0C2D0 34px) !important; }
@@ -77,7 +79,9 @@ PATCHES = [
     const N = c.done.length + c.part.length + c.no.length + its.filter(it => !pChk(it)).length, S = [];
     if (!N) S.push(`이번 숙제는 검사할 과제가 없었어요.`);
     else if (c.done.length === N) S.push(`${who} 학생은 지난 숙제 ${N}개를 <b class="g">모두 해 왔어요</b>. 아주 잘했어요!`);
-    else S.push(`${who} 학생은 지난 숙제 ${N}개 중 <b class="g">${c.done.length}개를 다 했고</b>` + (c.part.length ? `, <b class="o">${c.part.length}개는 일부만</b>` : '') + (c.no.length ? `, <b class="r">${c.no.length}개는 하지 못했어요</b>` : ' 했어요') + '.');
+    else { const un = N - c.done.length - c.part.length - c.no.length, bits = [];
+      if (c.part.length) bits.push(`<b class="o">${c.part.length}개는 일부만 했어요</b>`); if (c.no.length) bits.push(`<b class="r">${c.no.length}개는 하지 못했어요</b>`); if (un) bits.push(`${un}개는 검사 표시가 없어요`);
+      S.push(`${who} 학생은 지난 숙제 ${N}개 중 <b class="g">${c.done.length}개를 다 했어요</b>` + (bits.length ? '. ' + bits.join(', ') : '') + '.'); }
     if (its.some(it => it.words && !isPron(it))) { const v = Math.floor(wtSince(state.date)), m = Math.floor(v / 60), gap = Math.ceil((WT_MIN - v) / 60);
       S.push(v >= WT_MIN ? `단어 학습은 <b class="g">${m}분</b>으로 목표 30분을 채웠어요.` : `단어 학습은 <b class="r">${m}분</b>으로 목표 30분까지 ${gap}분이 모자랐어요.`); }
     const T = its.map(it => it.wtR && it.wtR[state.cls]).filter(Boolean).pop();
@@ -85,7 +89,17 @@ PATCHES = [
     const left = [...c.no, ...c.part].map(it => '‘' + plain(it.task) + '’');
     if (left.length) S.push(`다음 수업 전까지 ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` 등 ${left.length}개` : ''}를 마무리하도록 챙겨 주세요.`);
     const sd = studentDates(); if (sd.prev && state.date === sd.prev) S.push('오늘 새로 낸 과제는 위의 ‘새로 낸 과제’ 탭에서 볼 수 있어요.');
-    box.innerHTML = '<h3>숙제 검사 요약</h3><p>' + S.join(' ') + '</p>';
+    /* 잘하고 있는 점 하나 (결과 자료로 자동) */
+    let G = ''; const tx = T && T.n ? (T.x || 0) / T.n : null, wv = its.some(it => it.words && !isPron(it)) ? wtSince(state.date) : -1;
+    if (T && !T.x && !T.h) G = '수업 단어 시험을 하나도 틀리지 않을 만큼 단어를 꼼꼼히 외워 왔어요.';
+    else if (wv >= WT_MIN) G = '단어 학습 시간을 목표만큼 꾸준히 채우고 있어요.';
+    else if (tx !== null && tx <= 0.15) G = '수업 단어 시험에서 대부분을 맞힐 만큼 단어를 잘 외워 왔어요.';
+    else if (c.done.length) G = '‘' + plain(c.done[0].task) + '’' + (c.done.length > 1 ? ` 등 ${c.done.length}개 과제를` : ' 과제를') + ' 빠짐없이 해 왔어요.';
+    else if (c.part.length) G = '‘' + plain(c.part[0].task) + '’ 과제를 끝까지는 못 했지만 스스로 시작했어요.';
+    /* 선생님 한마디: 교사 앱 숙제 검사에서 적은 글 (없으면 자동 요약만) */
+    const M = its.map(it => it.pMsg && it.pMsg[state.cls]).filter(x => x && x.d === state.date && String(x.t || '').trim()).pop();
+    box.innerHTML = '<h3>숙제 검사 요약</h3><p>' + S.join(' ') + '</p>' + (G ? '<p class="p-good"><b>👍 잘하고 있는 점</b> ' + G + '</p>' : '');
+    if (M) { const q = el('div', 'p-tmsg'); q.append(el('b', null, '✉️ 선생님 한마디')); const t = el('p'); t.textContent = String(M.t).trim(); q.append(t); box.append(q); }
   }
   function pDate() { const sd = studentDates(); return (state.date && [sd.prev, sd.cur].includes(state.date)) ? state.date : (sd.prev || sd.cur || todayStr()); }
   function studentDates() {

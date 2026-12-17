@@ -813,7 +813,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         <details id="pvParentBox" class="pv-parent" hidden><summary>👪 학부모 앱 미리보기 <small id="pvParentWho"></small></summary>
           <p class="hint">학부모가 보는 화면 그대로예요. 위에서 검사 표시를 바꾸면 바로 반영돼요. 단어 학습 시간은 <b>💾 저장</b>을 누른 그때 값으로 학부모에게 보여요.</p>
           <div class="pv-frame"><iframe id="pvParent" title="학부모 앱 미리보기"></iframe></div></details>
-        <style>.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
+        <style>.pmsg{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-weight:600}.pmsg textarea{width:100%;box-sizing:border-box;font-weight:400;min-height:56px}.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
         <div class="msg" id="lsMsg" role="status"></div>
       </section>
 
@@ -3179,6 +3179,11 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         r2.append(t2, b2); box.append(r2);
       });
     });
+    { /* 학부모 앱 숙제 검사 요약에 붙는 선생님 한마디 (비워 두면 자동 요약만) */
+      const cur = tasks.map(e => e.pMsg && e.pMsg[who]).filter(x => x && x.d === HWC.date).pop();
+      const lab = el('label', 'lab pmsg'); lab.append(el('span', null, '✉️ 학부모에게 한마디 (선택) · 비워 두면 자동 요약만 보여요'));
+      const ta = el('textarea'); ta.rows = 2; ta.placeholder = '예) 이번 주는 단어를 정말 열심히 외웠어요. 독해 문제풀이만 조금 더 챙겨 주세요.'; ta.value = cur ? cur.t || '' : ''; lab.append(ta); box.append(lab);
+      let tm = 0; ta.addEventListener('input', () => { const v = ta.value; tasks.forEach(e => { if (v.trim()) { e.pMsg = e.pMsg || {}; e.pMsg[who] = { d: HWC.date, t: v }; } else if (e.pMsg) { delete e.pMsg[who]; if (!Object.keys(e.pMsg).length) delete e.pMsg; } }); clearTimeout(tm); tm = setTimeout(() => { saveDraft(); pvParent(); }, 600); }); }
     const act = el('div', 'row'); act.style.marginTop = '8px';
     const rb = el('button', 'primary small', HWC.rep ? '리포트 닫기' : '📄 과제 결과 리포트 보기'); rb.type = 'button'; rb.onclick = () => { HWC.rep = !HWC.rep; renderHwCheck(); };
     const sb = el('button', 'primary small', '💾 저장'), sm = el('small', 'auto', ''); sb.type = 'button';
