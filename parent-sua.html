@@ -3076,7 +3076,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
       pw.hidden = !(R && R.n); if (R && R.n) pw.textContent = '단어시험: 오답 ' + Math.round((R.x || 0) / R.n * 100) + '%';
       return; }
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
-    x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '학습시간 ' + wtFmtS(v) + (ok ? '' : ' / 30분'); }); }
+    x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '전체 어휘 학습시간 ' + wtFmtS(v); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }
   async function wtLoad() {
     if (state.mode !== 'student') return;
