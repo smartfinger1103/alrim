@@ -943,7 +943,11 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
   }
   const allAssignDates = () => [...new Set(items().filter(forMe).map(i => i.date))].sort();
   // 학생은 오늘까지 나온 과제 중 이번 과제와 바로 전 과제만
-  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (w.pub || window.ALRIM_PREVIEW || (w.at && w.at < 1797475500000)) && (!d || w.d === d)); }   /* 12/17 오전까지 저장한 검사는 이미 보냈던 것으로 */   /* 선생님이 '최종 제출'한 검사만 (미리보기는 모두) */
+  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (w.pub || window.ALRIM_PREVIEW || (w.at && w.at < 1797475500000)) && (!d || w.d === d) && (window.ALRIM_PREVIEW || pDue(w.d))); }
+  function pDue(d) {   /* 숙제 확인 날(다음 수업)이 와야 결과를 보여요: 그 뒤 과제를 이미 냈거나, 오늘이 다음 수업 요일 이후 */
+    const t0 = todayStr(); if (allAssignDates().some(x => x > d && x <= t0)) return true;
+    const ds = lessonDates(state.cls); if (!ds.length) return true; const wd = new Set(ds.slice(-8).map(x => new Date(x + 'T00:00:00').getDay())), t = new Date(d + 'T00:00:00');
+    for (let i = 1; i <= 14; i++) { t.setDate(t.getDate() + 1); if (wd.has(t.getDay())) { const n = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); return t0 >= n; } } return true; }   /* 12/17 오전까지 저장한 검사는 이미 보냈던 것으로 */   /* 선생님이 '최종 제출'한 검사만 (미리보기는 모두) */
   function hwParts(task) { const L = String(task || '').split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean), re = /^([(]?[0-9]{1,2}[ ]*[).]|[①-⑳])/;
     if (L.filter(x => re.test(x)).length < 2) return null; const g = [], lineOf = [];
     L.forEach(x => { if (re.test(x)) g.push([x]); else if (g.length) g[g.length - 1].push(x); lineOf.push(re.test(x) ? g.length - 1 : -1); });
