@@ -5174,7 +5174,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         head('② 저장본과 대조 (저장하면 무엇이 올라가는지)');
         if (remoteErr) L('warn', '저장본을 불러오지 못해서 비교는 건너뛰었어요.', '올리는 데는 문제 없어요. 올린 뒤 위 노란 띠에서 저장 시각을 확인해 주세요.');
         if (remote) for (const [id, nm] of Object.entries(RO)) {
-          const st = (remote.students || {})[id]; if (!st) { L('err', nm + ': 저장본에 학생이 없어요.', '"💾 ' + nm + '만 저장"을 눌러 주세요.'); continue; }
+          const st = (remote.students || {})[id]; if (!st) { L('err', nm + ': 저장본에 학생이 없어요.', '위쪽 "학생 화면에 올리기"를 눌러 주세요.'); continue; }
           let rd; try { rd = JSON.parse(st.data); } catch (e) { L('err', nm + ': 저장본을 읽지 못했어요.'); continue; }
           const mine = D.entries.filter(e => !e.who || e.who === nm), rm = new Map((rd.entries || []).map(e => [e.id, e])), lm = new Map(mine.map(e => [e.id, e]));
           const miss = mine.filter(e => !rm.has(e.id)), diff = mine.filter(e => rm.has(e.id) && sig(rm.get(e.id)) !== sig(e)), gone = (rd.entries || []).filter(e => !lm.has(e.id));
@@ -5200,7 +5200,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             for (let k = 0; k < e.imgs.length; k++) { if (await imgOk(web + e.imgs[k] + '?t=' + Date.now())) site++; else if (await imgOk('https://raw.githubusercontent.com/smartfinger1103/alrim/main/' + e.imgs[k] + '?t=' + Date.now())) raw++; else badp.push(k + 1); }
             if (badp.length) L('err', name1(e), e.imgs.length + '쪽 중 ' + badp.join(', ') + '쪽 그림이 안 열려요. 학습자료를 다시 올려 주세요.');
             else line('ok', name1(e), e.imgs.length + '쪽 모두 열려요.' + (raw ? ' (' + raw + '쪽은 아직 게시 중이라 GitHub 원본에서 보여요)' : '')); } }
-        top.textContent = who + ' · '; top.textContent += tot.err ? '❌ 검증 결과: 오류 ' + tot.err + '개' + (tot.warn ? ' · 확인 ' + tot.warn + '개' : '') : tot.warn ? '⚠️ 검증 결과: 오류 없음 · 확인할 것 ' + tot.warn + '개' : pending ? '✅ 검증 완료 · 이제 "💾 ' + who + '만 저장"을 눌러 주세요 (올라갈 변경 ' + pending + '개)' : '✅ 검증 완료 · 화면과 저장본이 같아요 (새로 저장할 것 없음)';
+        top.textContent = who + ' · '; top.textContent += tot.err ? '❌ 검증 결과: 오류 ' + tot.err + '개' + (tot.warn ? ' · 확인 ' + tot.warn + '개' : '') : tot.warn ? '⚠️ 검증 결과: 오류 없음 · 확인할 것 ' + tot.warn + '개' : pending ? '✅ 검증 완료 · 이제 위쪽 파란 "학생 화면에 올리기" 버튼을 눌러 주세요 (올라갈 변경 ' + pending + '개)' : '✅ 검증 완료 · 화면과 저장본이 같아요 (새로 저장할 것 없음)';
         if (tot.err || tot.warn) { const g = el('div', null, tot.err ? '오류를 고친 뒤 다시 검증하고 저장해 주세요.' : '확인할 것을 살펴본 뒤, 괜찮으면 그대로 저장해도 돼요.'); g.style.fontWeight = '600'; top.after(g); }
         const note = el('small', null, '원본 캡처·파일 자체는 앱에 남지 않아서 글자를 하나하나 대조하지는 못해요. 뜻이 비었거나 이상한 단어를 대신 짚어 드려요.'); note.style.color = 'var(--muted)'; box.append(note);
       } catch (er) { top.textContent = '❌ 검증 중 오류가 났어요: ' + (er && er.message || er); }
@@ -5289,7 +5289,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       if ($('snRBook').value) st.rbook = { id: $('snRBook').value, from: num('snRFrom', 1), per: num('snRPer', 7), start: $('snRStart').value }; else delete st.rbook;
       if ($('snLBook').value) st.lbook = { id: $('snLBook').value, from: num('snLFrom', 1), to: num('snLTo', 24), start: $('snLStart').value }; else delete st.lbook;
       newDays = null; $('snWText').value = ''; if (st.wbook) $('snWSum').textContent = '저장된 책: ' + sum(st.wbook.days) + ' · Day ' + st.wbook.from + '~' + st.wbook.to + ' · ' + st.wbook.start + '부터';
-      changed(); $('snMsg').textContent = '✅ 수능 관리 내용을 적었어요. 저장 칸에서 "💾 ' + st.name + '만 저장"을 눌러야 학생 화면에 보여요.'; };
+      changed(); $('snMsg').textContent = '✅ 수능 관리 내용을 적었어요. 위쪽 "학생 화면에 올리기"를 눌러야 학생 화면에 보여요.'; };
   })();
 
   /* ---------- 단어 뜻(한글) 오타 자동 수정 ---------- */
