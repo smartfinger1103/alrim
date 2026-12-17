@@ -118,6 +118,9 @@ PATCHES = [
     let box = $('pSum'); const sv = $('studentView'); if (!sv) return;
     if (!box) { box = el('section', 'p-sum'); box.id = 'pSum'; box.setAttribute('aria-live', 'polite'); const nb = $('nb'); nb.parentNode.insertBefore(box, nb); }
     const W = pW(state.date); if (!W.length) { box.hidden = true; return; } box.hidden = false;
+    { const cs = W.map(w => w.sum).filter(Boolean).pop(); if (cs) {   /* 선생님이 고친 요약이 있으면 그대로 (태그는 b·p·span·br만) */
+      const tp = document.createElement('template'); tp.innerHTML = cs; tp.content.querySelectorAll('*').forEach(n => { if (!['B', 'P', 'SPAN', 'BR', 'DIV'].includes(n.tagName)) { n.replaceWith(document.createTextNode(n.textContent)); return; } [...n.attributes].forEach(at => { if (at.name !== 'class' && at.name !== 'aria-label') n.removeAttribute(at.name); }); });
+      box.textContent = ''; box.append(el('h3', null, '과제 확인 요약'), tp.content); return; } }
     const its = currentItems(), who = state.cls || '학생', plain = (t) => String(t || '').split(String.fromCharCode(10))[0].replace(/[{]([^{}:]{1,6}):([^{}]+?)[}]/g, '$2').trim();
     const c = { done: [], part: [], no: [], skip: [] }; its.forEach(it => { const P = hwParts(it.task), L = (it.chkL || {})[state.cls]; if (P && L) P.parts.forEach((pt, k) => { if (c[L[k]]) c[L[k]].push({ task: (it.subject ? it.subject + ' ' : '') + pt.join(' ') }); }); else { const k = pChk(it); if (c[k]) c[k].push(it); } });
     const N = c.done.length + c.part.length + c.no.length + its.filter(it => !pChk(it)).length, S = [];
@@ -144,7 +147,9 @@ PATCHES = [
   }
   function pDate() { const sd = studentDates(); return (state.date && [sd.prev, sd.cur].includes(state.date)) ? state.date : (sd.prev || sd.cur || todayStr()); }
   function studentDates() {
-    if (window.ALRIM_PARENT) { const c = pW().map(w => w.d).sort().pop() || '', ps = allAssignDates().filter(d => d <= todayStr()), last = ps[ps.length - 1] || ''; return (c && last > c) ? { prev: c, cur: last } : { prev: '', cur: c || last }; }"""),
+    if (window.ALRIM_PARENT) { const cs = pW().map(w => w.d).sort(), c = cs[cs.length - 1] || '', ps = allAssignDates().filter(d => d <= todayStr()), last = ps[ps.length - 1] || '';
+      if (c && last > c) return { prev: c, cur: last };   /* 학생 화면처럼 늘 탭 2개: 지난 과제(확인 결과) · 이번 과제 */
+      const cur = c || last, prv = cs.filter(d => d < cur).pop() || ps.filter(d => d < cur).pop() || ''; return { prev: prv, cur }; }"""),
     ("""      $('sPrev').textContent = '지난 과제' + (sd.prev ? ' · ' + kShort(sd.prev) : '');""",
      """      $('sPrev').textContent = '지난 과제' + (sd.prev ? ' · ' + kShort(sd.prev) : '');
       if (window.ALRIM_PARENT) { if (sd.prev) $('sPrev').textContent = '과제 확인 결과 · ' + kShort(sd.prev); $('sCur').textContent = (pW(sd.cur).length ? '과제 확인 결과 · ' : '새로 낸 과제 · ') + kShort(sd.cur); }"""),
@@ -166,13 +171,13 @@ PATCHES = [
      """const pChk = (it) => (it && it.chk && it.chk[state.cls] && pW(it.date).length && it.chk[state.cls]) || '';
   const isDone = (it) => window.ALRIM_PARENT ? pChk(it) === 'done' : !!DONE[doneKey(it)];"""),
     # 과제마다 검사 결과 · 수업 단어 시험 틀린 개수
-    ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));""",
-     """const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
+    ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(hasN ? fixN(t00) : cn(++no) + ' ' + t00));""",
+     """const tx = el('div', 'nb-t'); tx.append(taskSpan(hasN ? fixN(t00) : cn(++no) + ' ' + t00));
         if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }
         else if (window.ALRIM_PARENT) row.append(pStamp('', 0));   /* 새로 낸 과제: 확인 예정 (다음 수업 날짜) */
         if (window.ALRIM_PARENT) { const dt = row.querySelector('.nb-dot'); if (dt && !pDot(it, 0, d)) dt.textContent = ''; }"""),
-    ("""tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });""",
-     """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', pDot(it, li + 1, d) ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
+    ("""tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(hasN ? fixN(t2) : t2)); r2.append(t3); sec.append(r2); });""",
+     """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', pDot(it, li + 1, d) ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(hasN ? fixN(t2) : t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
     # 단어 학습 시간: 학생 앱과 같은 계산 (구간 끝 = 선생님이 숙제 검사를 저장한 때)
     # 단어 학습 기록을 마지막으로 불러온 시각 (새 과제 탭 '업데이트' 표시)
     ("""WT_ROWS = rows;""", """WT_ROWS = rows; window.__wtAt = Date.now();"""),
@@ -181,10 +186,10 @@ PATCHES = [
     # 학부모 앱은 핑크 노트로 (교사가 학생 화면과 한눈에 구별)
     ("""  function skinGet() { try {""", """  function skinGet() { if (window.ALRIM_PARENT) return { h: 340, k: 1 }; try {"""),
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
-     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) {   /* 학부모: 총학습시간 + 단어시험 오답률만 */
+     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) {   /* 학부모: 총 학습시간 + 단어시험 오답률만 */
       const fr = x.dataset.from || '', chk = pW(fr).length; if (!chk && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false;
       const v = wtSince(fr), t = new Date(window.__wtAt || Date.now()), upd = chk ? '' : ` · 업데이트 ${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-      x.style.color = v >= WT_MIN ? '#15803d' : '#dc2626'; x.textContent = '총학습시간: ' + wtFmtS(v) + upd;
+      x.style.color = v >= WT_MIN ? '#15803d' : '#dc2626'; x.textContent = '총 학습시간: ' + wtFmtS(v) + upd;
       let pw = x.nextElementSibling; if (!pw || !pw.classList.contains('p-wt')) { pw = el('small', 'p-wt'); x.after(pw); }
       const R = items().filter(e => e.date === fr && e.wtR && e.wtR[state.cls]).map(e => e.wtR[state.cls]).pop();
       pw.hidden = !(R && R.n); if (R && R.n) pw.textContent = '단어시험: 오답 ' + Math.round((R.x || 0) / R.n * 100) + '%';

@@ -1922,20 +1922,22 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const sd = studentDates();
     const lbl = state.date === sd.prev ? '지난 과제' : state.date === todayStr() ? '오늘의 과제' : '이번 과제';
     const n = list.filter(isDone).length;
-    const nLines = (it) => String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean).length || 1, total = list.reduce((a, it) => a + nLines(it), 0);
+    const nLines = (it) => String(it.task || '').split('\n').map(x => x.trim()).filter(x => /^(\(?\d{1,2}\s*[).]|[①-⑳])/.test(x)).length || 1,   /* 번호 1) 2) 줄만 세요 (제목 줄은 안 셈) */ total = list.reduce((a, it) => a + nLines(it), 0);
     meta.append(el('span', 'nb-count', list.length ? `${lbl} ${total}개` + (n ? (n === list.length ? ' · 모두 완료!' : ` · ${list.filter(isDone).reduce((a, it) => a + nLines(it), 0)}개 완료`) : '') : '과제가 없어요'));
     nb.append(meta);
     groupBySubject(list).forEach((g, gi) => {
       const sec = el('section', 'nb-g');
       sec.append(el('span', 'nb-num', g.items.every(isDone) ? '✓' : String(gi + 1)));
-      const h = el('h3', 'nb-sub', subjIcon(g.subject) + ' ' + g.subject); h.append(el('span', 'nb-en', subjEn(g.subject))); const gcnt = g.items.reduce((a, it) => a + nLines(it), 0); if (gcnt > 1) h.append(el('small', null, gcnt + '개'));
+      const h = el('h3', 'nb-sub', subjIcon(g.subject) + ' ' + g.subject); h.append(el('span', 'nb-en', subjEn(g.subject))); const gcnt = g.items.reduce((a, it) => a + nLines(it), 0); /* 과목 옆 개수는 안 보여요 (번호로 대신) */
       sec.append(h);
+      let no = 0; const CN = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳', cn = (i) => CN[i - 1] || '(' + i + ')', NRE = /^(\(?\d{1,2}\s*[).]|[①-⑳])\s*/;   /* 과목 안에서 ① ② ③ (선생님이 쓴 1) 2)도 원 번호로) */
       g.items.forEach(it => {
         const d = isDone(it);
         const row = el('div', 'nb-item' + (d ? ' done' : ''));
         row.append(el('span', 'nb-dot', d ? '✓' : ''));
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
-        const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
+        const no0 = no, hasN = tl.some(x => NRE.test(x)), fixN = (x) => NRE.test(x) ? cn(++no) + ' ' + x.replace(NRE, '') : x, t00 = tl.length > 1 ? tl[0] : String(it.task || '');
+        const tx = el('div', 'nb-t'); tx.append(taskSpan(hasN ? fixN(t00) : cn(++no) + ' ' + t00));
         if (it.carry && it.date !== state.date) { tx.append(el('small', 'nb-carry', '↪ 지난 과제 (' + kShort(it.date) + ') · 이어서 하기')); row.classList.add('carried'); }
         else if (it.carry) tx.append(el('small', 'nb-carry', '⏳ 기간 연장 · 다음 수업까지 이어서 해요'));
         const mt = [it.range, it.note ? '준비물 ' + it.note : ''].filter(Boolean).join(' · ');
@@ -1973,14 +1975,14 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           else if (it.wg) {   /* 전체 단어 버튼(듣기 버튼과 같은 모양) + 번호 줄마다 '단어 암기' 링크 */
             const gc = wgOf([it]), mem = memSet('t:' + it.id), src = it.wgSrc || {};
             const nm = g => g === 'w' ? '틀린 단어' : (g === 'r' ? '독해 ' : '단어장 ') + [(src[g] || {}).book, (src[g] || {}).chap].filter(Boolean).join(' ');
-            if (tx.firstChild) tx.firstChild.remove();   /* 긴 제목 대신 번호 줄로 보여요 */
+            if (tx.firstChild) tx.firstChild.remove(); no = no0;   /* 긴 제목 대신 번호 줄로 보여요 */
             const ab = el('div', 'nb-act ls-act wg-top'); ab.style.cssText = 'display:flex;flex-direction:row;align-items:center;gap:8px;justify-content:flex-start;margin:2px 0 6px';
             const aA = ws.filter(w => mem.has(wkey(w))).length, bA = el('button', 'nb-btn' + (aA >= ws.length ? ' ghost' : ''), `전체 단어 ${aA}/${ws.length}`); bA.type = 'button';
             bA.setAttribute('aria-label', `전체 단어 공부하기, ${ws.length}개 중 ${aA}개 외움`); bA.onclick = () => { quiz.grp = ''; quiz.chunk = ''; openSet('t:' + it.id); };
             ab.append(bA, el('span', 'wg-legend', '(외운 단어/전체 단어)')); tx.insertBefore(ab, tx.firstChild);
             const tl = el('div', 'wg-links wg-lines'); tl.setAttribute('role', 'group'); tl.setAttribute('aria-label', '단어 묶음 공부'); tx.append(tl);
             WG_ORD.map(g => [g, ws.filter(w => gc(w) === g)]).filter(o => o[1].length).forEach(([g, gs], i) => {
-              const ln = el('div', 'wg-ln'); ln.append(el('span', 'wg-lt', `${i + 1}) ${nm(g)}`), el('small', 'wg-n', gs.length + '개'));
+              const ln = el('div', 'wg-ln'); ln.append(el('span', 'wg-lt', `${cn(++no)} ${nm(g)}`), el('small', 'wg-n', gs.length + '개'));
               const a = gs.filter(w => mem.has(wkey(w))).length, bt = el('button', 'wg-go wg-' + g + (a >= gs.length ? ' fin' : '')); bt.type = 'button';
               bt.append(el('b', null, '단어 암기'), el('span', null, `${a}/${gs.length}`)); bt.setAttribute('aria-label', `${nm(g)} 단어 암기, ${gs.length}개 중 ${a}개 외움`);
               bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; openSet('t:' + it.id); }; ln.append(bt); tl.append(ln); });
@@ -2005,7 +2007,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           b.onclick = () => setDone([it], !d); act.append(b); }
         }
         row.append(tx, act); sec.append(row);
-        tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });
+        tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(hasN ? fixN(t2) : t2)); r2.append(t3); sec.append(r2); });
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
       if (gn.length) sec.append(noteThumbs(gn));

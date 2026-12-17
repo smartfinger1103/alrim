@@ -816,7 +816,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         <details id="pvParentBox" class="pv-parent" hidden><summary>👪 학부모 앱 미리보기 <small id="pvParentWho"></small></summary>
           <p class="hint">학부모가 보는 화면 그대로예요. 위에서 검사 표시를 바꾸면 바로 반영돼요. 단어 학습 시간은 <b>💾 저장</b>을 누른 그때 값으로 학부모에게 보여요.</p>
           <div class="pv-frame"><iframe id="pvParent" title="학부모 앱 미리보기"></iframe></div></details>
-        <style>.hwc-sum{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFF8E6;border:1px solid #F0D9A8;color:#3b3325;line-height:1.6}.hwc-sum h3{margin:0 0 4px;font-size:1rem;color:#8a5a00}.hwc-sum h3 small{font-weight:400;color:#9a7a40}.hwc-sum p{margin:4px 0}.hwc-sum b.g{color:#1f7a45}.hwc-sum b.o{color:#c06000}.hwc-sum b.r{color:#c62828}.hwc-sum .p-good{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15)}.hwc-sum .p-good b{color:#1f7a45;margin-right:4px}.hwc-pub{background:#b0466a!important;color:#fff!important;border-color:#b0466a!important;font-weight:700}.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
+        <style>.hwc-sum{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFF8E6;border:1px solid #F0D9A8;color:#3b3325;line-height:1.6}.hwc-sum h3{margin:0 0 4px;font-size:1rem;color:#8a5a00}.hwc-sum h3 small{font-weight:400;color:#9a7a40}.hwc-sum p{margin:4px 0}.hwc-ed{min-height:3em;padding:8px 10px;border:1.5px dashed #E0C178;border-radius:10px;background:#fff;outline:none;cursor:text}.hwc-ed:focus{border-style:solid;border-color:#c99a2e;box-shadow:0 0 0 3px rgba(201,154,46,.18)}.hwc-edrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.hwc-edst{color:#8a6a30}.hwc-sum b.g{color:#1f7a45}.hwc-sum b.o{color:#c06000}.hwc-sum b.r{color:#c62828}.hwc-sum .p-good{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15)}.hwc-sum .p-good b{color:#1f7a45;margin-right:4px}.hwc-pub{background:#b0466a!important;color:#fff!important;border-color:#b0466a!important;font-weight:700}.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
         <div class="msg" id="lsMsg" role="status"></div>
       </section>
 
@@ -3126,15 +3126,15 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   function pvSeed(name) {
     const snap = snapshot(), d = JSON.parse(snap.data), words = JSON.parse(snap.words || '{}');
     return Object.assign({}, snap, { fixed: name, updated: new Date().toISOString(),
-      data: JSON.stringify({ students: d.students.filter(x => x.name === name), entries: d.entries.filter(x => !x.who || x.who === name).map(x => { const hd = typeof HWC !== 'undefined' && HWC.date; if (!hd || x.date !== hd || !(x.chk && x.chk[name]) || (x.chkW && x.chkW[name] && x.chkW[name].d === hd)) return x; return Object.assign({}, x, { chkW: Object.assign({}, x.chkW, { [name]: { d: hd, ws: 0, at: Date.now() } }) }); }), miss: { [name]: (d.miss || {})[name] || {} }, notes: (d.notes || []).filter(x => !x.who || x.who === name) }),
+      data: JSON.stringify({ students: d.students.filter(x => x.name === name), entries: d.entries.filter(x => !x.who || x.who === name).map(x => { const hd = typeof HWC !== 'undefined' && HWC.date; if (!hd || x.date !== hd || !(x.chk && x.chk[name]) || (x.chkW && x.chkW[name] && x.chkW[name].d === hd)) return x; return Object.assign({}, x, { chkW: Object.assign({}, x.chkW, { [name]: { d: hd, ws: 0, at: Date.now() } }) }); }).map(x => (x.chkW && x.chkW[name] && x.chkW[name].sum) ? Object.assign({}, x, { chkW: Object.assign({}, x.chkW, { [name]: Object.assign({}, x.chkW[name], { sum: '' }) }) }) : x), miss: { [name]: (d.miss || {})[name] || {} }, notes: (d.notes || []).filter(x => !x.who || x.who === name) }),
       words: JSON.stringify(Object.fromEntries(Object.entries(words).filter(([k]) => !k || k === name))) });
   }
   function pvParent() {
     const box = $('pvParentBox'), fr = $('pvParent'); if (!box || !fr) return;
     const who = state.tab || names()[0], id = PV_ID[who]; box.hidden = !id; if (!id) return;
     $('pvParentWho').textContent = '· ' + who;
-    const copy = () => { try { const sm = $('hwSumT'), w = fr.contentWindow, src = w && w.document.getElementById('pSum'); if (!sm) return;
-      if (src && !src.hidden && src.innerHTML.trim()) sm.innerHTML = src.innerHTML.replace('<h3>과제 확인 요약</h3>', '<h3>과제 확인 요약 <small>· 학부모에게 갈 내용</small></h3>'); } catch (e) {} };
+    const copy = () => { try { const ed = $('hwSumEd'), w = fr.contentWindow, src = w && w.document.getElementById('pSum'); if (!ed) return;
+      if (src && !src.hidden && src.innerHTML.trim()) { HWC.sumAuto = src.innerHTML.replace('<h3>과제 확인 요약</h3>', ''); if (!(ed.dataset.key in (HWC.sumEd || {})) && document.activeElement !== ed) ed.innerHTML = HWC.sumAuto; } } catch (e) {} };
     const send = () => { try { const w = fr.contentWindow; if (w && w.alrimSync) w.alrimSync.receive(pvSeed(who)); } catch (e) {} [600, 1500].forEach(ms => setTimeout(copy, ms)); };
     if (fr.dataset.id !== id) { fr.dataset.id = id; fr.onload = send; fr.src = 'parent-' + id + '.html?preview=1'; return; }
     clearTimeout(pvParent.t); pvParent.t = setTimeout(send, 200);
@@ -3192,7 +3192,15 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       });
     });
     { /* 숙제 검사 요약: 학부모에게 갈 내용을 검사하면서 바로 봐요 (최종 제출을 눌러야 학부모에게 가요) */
-      const sm0 = el('section', 'hwc-sum'); sm0.id = 'hwSumT'; sm0.innerHTML = '<p class="hint">검사 표시를 하면 학부모에게 갈 요약이 여기에 나와요.</p>'; box.append(sm0); }
+      const sm0 = el('section', 'hwc-sum'); sm0.id = 'hwSumT'; const key = who + '|' + HWC.date; HWC.sumEd = HWC.sumEd || {};
+      const saved = tasks.map(e => e.chkW && e.chkW[who]).filter(w => w && w.d === HWC.date && w.sum).map(w => w.sum).pop(); if (saved && !(key in HWC.sumEd)) HWC.sumEd[key] = saved;
+      const h3 = el('h3', null, '과제 확인 요약 '); h3.append(el('small', null, '· 학부모에게 갈 내용 · 눌러서 고칠 수 있어요')); sm0.append(h3);
+      const ed = el('div', 'hwc-ed'); ed.id = 'hwSumEd'; ed.dataset.key = key; ed.contentEditable = 'true'; ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true'); ed.setAttribute('aria-label', '학부모에게 갈 과제 확인 요약');
+      ed.innerHTML = HWC.sumEd[key] != null ? HWC.sumEd[key] : '<p class="hint">검사 표시를 하면 요약이 여기에 자동으로 써져요.</p>';
+      const st = el('small', 'hwc-edst', key in HWC.sumEd ? '✏️ 고친 내용이 학부모에게 가요 (저장 또는 최종 제출을 눌러야 반영돼요)' : '자동 작성된 내용이에요. 고치면 고친 내용이 학부모에게 가요.');
+      ed.oninput = () => { HWC.sumEd[key] = ed.innerHTML; st.textContent = '✏️ 고친 내용이 학부모에게 가요 (저장 또는 최종 제출을 눌러야 반영돼요)'; };
+      const rv = el('button', 'small', '↺ 자동 작성으로 되돌리기'); rv.type = 'button'; rv.onclick = () => { delete HWC.sumEd[key]; ed.innerHTML = HWC.sumAuto || ''; st.textContent = '자동 작성된 내용이에요. 고치면 고친 내용이 학부모에게 가요.'; pvParent(); };
+      const er = el('div', 'hwc-edrow'); er.append(st, rv); sm0.append(ed, er); box.append(sm0); }
     const act = el('div', 'row'); act.style.marginTop = '8px';
     const rb = el('button', 'primary small', HWC.rep ? '리포트 닫기' : '📄 과제 결과 리포트 보기'); rb.type = 'button'; rb.onclick = () => { HWC.rep = !HWC.rep; renderHwCheck(); };
     const sb = el('button', 'primary small', '💾 저장'), sm = el('small', 'auto', ''); sb.type = 'button';
@@ -3204,7 +3212,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       /* 학부모 앱: 검사 결과와 '지금까지' 단어 학습 시간을 함께 남겨요 (실시간이 아니라 저장한 그때 값) */
       const freeze = async () => { let R = LSROWS || []; if (!R.length) { try { R = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1).filter(r => (r[1] || '').trim() === who); LSROWS = R; } catch (er) { R = []; } }
         const T0 = classT0(who, HWC.date), nx = wNext(who, HWC.date), T1 = nx ? classT0(who, nx) : Infinity; let ws = 0; R.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const t = rowMs(r); if (t >= T0 && t < T1) ws += parseInt(r[3]) || 0; } });
-        const at = Date.now(); tasks.forEach(e => { e.chkW = e.chkW || {}; const o = e.chkW[who] || {}, pub = PUB || (o.d === HWC.date && o.pub); e.chkW[who] = Object.assign({ d: HWC.date, ws, at }, pub ? { pub: true, pubAt: PUB ? at : (o.pubAt || o.at) } : {}); }); saveDraft(); };
+        const at = Date.now(); tasks.forEach(e => { e.chkW = e.chkW || {}; const o = e.chkW[who] || {}, pub = PUB || (o.d === HWC.date && o.pub); const sv = (HWC.sumEd || {})[who + '|' + HWC.date]; e.chkW[who] = Object.assign({ d: HWC.date, ws, at }, pub ? { pub: true, pubAt: PUB ? at : (o.pubAt || o.at) } : {}, sv ? { sum: sv } : {}); }); saveDraft(); };
       Promise.resolve(freeze()).then(() => { pvParent(); return window.alrimSaveOne(sid); }).then((stx) => { sb.disabled = false; sb.textContent = '💾 저장'; const ok = /^✅/.test(stx || ''); sm.textContent = ok ? (PUB ? '✅ 최종 제출했어요. 이제 학부모 앱에 숙제 검사 결과가 보여요.' : '✅ 저장했어요. 학부모에게는 "최종 제출"을 눌러야 보여요.') : (stx || '저장하지 못했어요. 아래 저장 칸을 확인해 주세요.'); if (ok && PUB) renderHwCheck(); }); };
     act.append(sb, pb, rb, sm);
     box.append(act);
@@ -3989,20 +3997,22 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const sd = studentDates();
     const lbl = state.date === sd.prev ? '지난 과제' : state.date === todayStr() ? '오늘의 과제' : '이번 과제';
     const n = list.filter(isDone).length;
-    const nLines = (it) => String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean).length || 1, total = list.reduce((a, it) => a + nLines(it), 0);
+    const nLines = (it) => String(it.task || '').split('\n').map(x => x.trim()).filter(x => /^(\(?\d{1,2}\s*[).]|[①-⑳])/.test(x)).length || 1,   /* 번호 1) 2) 줄만 세요 (제목 줄은 안 셈) */ total = list.reduce((a, it) => a + nLines(it), 0);
     meta.append(el('span', 'nb-count', list.length ? `${lbl} ${total}개` + (n ? (n === list.length ? ' · 모두 완료!' : ` · ${list.filter(isDone).reduce((a, it) => a + nLines(it), 0)}개 완료`) : '') : '과제가 없어요'));
     nb.append(meta);
     groupBySubject(list).forEach((g, gi) => {
       const sec = el('section', 'nb-g');
       sec.append(el('span', 'nb-num', g.items.every(isDone) ? '✓' : String(gi + 1)));
-      const h = el('h3', 'nb-sub', subjIcon(g.subject) + ' ' + g.subject); h.append(el('span', 'nb-en', subjEn(g.subject))); const gcnt = g.items.reduce((a, it) => a + nLines(it), 0); if (gcnt > 1) h.append(el('small', null, gcnt + '개'));
+      const h = el('h3', 'nb-sub', subjIcon(g.subject) + ' ' + g.subject); h.append(el('span', 'nb-en', subjEn(g.subject))); const gcnt = g.items.reduce((a, it) => a + nLines(it), 0); /* 과목 옆 개수는 안 보여요 (번호로 대신) */
       sec.append(h);
+      let no = 0; const CN = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳', cn = (i) => CN[i - 1] || '(' + i + ')', NRE = /^(\(?\d{1,2}\s*[).]|[①-⑳])\s*/;   /* 과목 안에서 ① ② ③ (선생님이 쓴 1) 2)도 원 번호로) */
       g.items.forEach(it => {
         const d = isDone(it);
         const row = el('div', 'nb-item' + (d ? ' done' : ''));
         row.append(el('span', 'nb-dot', d ? '✓' : ''));
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
-        const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
+        const no0 = no, hasN = tl.some(x => NRE.test(x)), fixN = (x) => NRE.test(x) ? cn(++no) + ' ' + x.replace(NRE, '') : x, t00 = tl.length > 1 ? tl[0] : String(it.task || '');
+        const tx = el('div', 'nb-t'); tx.append(taskSpan(hasN ? fixN(t00) : cn(++no) + ' ' + t00));
         if (it.carry && it.date !== state.date) { tx.append(el('small', 'nb-carry', '↪ 지난 과제 (' + kShort(it.date) + ') · 이어서 하기')); row.classList.add('carried'); }
         else if (it.carry) tx.append(el('small', 'nb-carry', '⏳ 기간 연장 · 다음 수업까지 이어서 해요'));
         const mt = [it.range, it.note ? '준비물 ' + it.note : ''].filter(Boolean).join(' · ');
@@ -4039,14 +4049,14 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           else if (it.wg) {   /* 전체 단어 버튼(듣기 버튼과 같은 모양) + 번호 줄마다 '단어 암기' 링크 */
             const gc = wgOf([it]), mem = memSet('t:' + it.id), src = it.wgSrc || {};
             const nm = g => g === 'w' ? '틀린 단어' : (g === 'r' ? '독해 ' : '단어장 ') + [(src[g] || {}).book, (src[g] || {}).chap].filter(Boolean).join(' ');
-            if (tx.firstChild) tx.firstChild.remove();   /* 긴 제목 대신 번호 줄로 보여요 */
+            if (tx.firstChild) tx.firstChild.remove(); no = no0;   /* 긴 제목 대신 번호 줄로 보여요 */
             const ab = el('div', 'nb-act ls-act wg-top'); ab.style.cssText = 'display:flex;flex-direction:row;align-items:center;gap:8px;justify-content:flex-start;margin:2px 0 6px';
             const aA = ws.filter(w => mem.has(wkey(w))).length, bA = el('button', 'nb-btn' + (aA >= ws.length ? ' ghost' : ''), `전체 단어 ${aA}/${ws.length}`); bA.type = 'button';
             bA.setAttribute('aria-label', `전체 단어 공부하기, ${ws.length}개 중 ${aA}개 외움`); bA.onclick = () => { quiz.grp = ''; quiz.chunk = ''; openSet('t:' + it.id); };
             ab.append(bA, el('span', 'wg-legend', '(외운 단어/전체 단어)')); tx.insertBefore(ab, tx.firstChild);
             const tl = el('div', 'wg-links wg-lines'); tl.setAttribute('role', 'group'); tl.setAttribute('aria-label', '단어 묶음 공부'); tx.append(tl);
             WG_ORD.map(g => [g, ws.filter(w => gc(w) === g)]).filter(o => o[1].length).forEach(([g, gs], i) => {
-              const ln = el('div', 'wg-ln'); ln.append(el('span', 'wg-lt', `${i + 1}) ${nm(g)}`), el('small', 'wg-n', gs.length + '개'));
+              const ln = el('div', 'wg-ln'); ln.append(el('span', 'wg-lt', `${cn(++no)} ${nm(g)}`), el('small', 'wg-n', gs.length + '개'));
               const a = gs.filter(w => mem.has(wkey(w))).length, bt = el('button', 'wg-go wg-' + g + (a >= gs.length ? ' fin' : '')); bt.type = 'button';
               bt.append(el('b', null, '단어 암기'), el('span', null, `${a}/${gs.length}`)); bt.setAttribute('aria-label', `${nm(g)} 단어 암기, ${gs.length}개 중 ${a}개 외움`);
               bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; openSet('t:' + it.id); }; ln.append(bt); tl.append(ln); });
@@ -4071,7 +4081,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           b.onclick = () => setDone([it], !d); act.append(b); }
         }
         row.append(tx, act); sec.append(row);
-        tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });
+        tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(hasN ? fixN(t2) : t2)); r2.append(t3); sec.append(r2); });
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
       if (gn.length) sec.append(noteThumbs(gn));
