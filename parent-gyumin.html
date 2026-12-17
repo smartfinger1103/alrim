@@ -2019,7 +2019,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
     nb.append(meta);
     groupBySubject(list).forEach((g, gi) => {
       const sec = el('section', 'nb-g');
-      sec.append(el('span', 'nb-num', g.items.every(isDone) ? '✓' : String(gi + 1)));
+      sec.append(el('span', 'nb-num', window.ALRIM_PARENT ? String(gi + 1) : g.items.every(isDone) ? '✓' : String(gi + 1)));
       const h = el('h3', 'nb-sub', subjIcon(g.subject) + ' ' + g.subject); h.append(el('span', 'nb-en', subjEn(g.subject))); const gcnt = g.items.reduce((a, it) => a + nLines(it), 0); if (gcnt > 1) h.append(el('small', null, gcnt + '개'));
       sec.append(h);
       g.items.forEach(it => {

@@ -132,6 +132,8 @@ PATCHES = [
     # 단어 학습 시간: 학생 앱과 같은 계산 (구간 끝 = 선생님이 숙제 검사를 저장한 때)
     # 단어 학습 기록을 마지막으로 불러온 시각 (새 과제 탭 '업데이트' 표시)
     ("""WT_ROWS = rows;""", """WT_ROWS = rows; window.__wtAt = Date.now();"""),
+    # 학부모: 과목 동그라미는 체크 대신 번호로
+    ("""sec.append(el('span', 'nb-num', g.items.every(isDone) ? '✓' : String(gi + 1)));""", """sec.append(el('span', 'nb-num', window.ALRIM_PARENT ? String(gi + 1) : g.items.every(isDone) ? '✓' : String(gi + 1)));"""),
     # 학부모 앱은 핑크 노트로 (교사가 학생 화면과 한눈에 구별)
     ("""  function skinGet() { try {""", """  function skinGet() { if (window.ALRIM_PARENT) return { h: 340, k: 1 }; try {"""),
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
