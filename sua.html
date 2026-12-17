@@ -3373,10 +3373,10 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     st.onclick = () => { const list = pick(); if (list.length) startStudy(list, 0); };
     const go = el('button', 'primary', '카드로 외우기'); go.type = 'button';
     go.onclick = () => { const list = pick(); if (list.length) startCards(list, true); };
-    acts.append(st, go); b.append(acts);
-    const ls = el('button', null, '전체 단어 한눈에 보기'); ls.type = 'button'; ls.style.marginTop = '8px';
+    const ls = el('button', 'primary', '전체 단어 한눈에 보기'); ls.type = 'button'; ls.style.cssText = 'width:100%;padding:14px;font-size:1.05rem;border-radius:12px';   /* 맨 위, 검은 버튼 */
     ls.onclick = () => { quiz.set = cur(); quiz.dir = dir.value; showList(true); };   /* 처음엔 암기할 단어만 */
     b.append(ls);
+    acts.append(st, go); b.append(acts);
   }
   // 전체 단어 한눈에 보기: 모든 단어를 한 화면에 펼쳐 놓고, 외운 것은 체크해서 못 외운 단어만 남겨요
   function showList(onlyLeft, hideKo) {
