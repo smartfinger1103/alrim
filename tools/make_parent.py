@@ -29,7 +29,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 #nb .nb-item { padding: 3px 0; }
 #nb small.nb-lv { display: none !important; } #nb .nb-item .t, #nb .nb-item .nb-t { color: #1f1f1f; } #nb .nb-item.done .t, #nb .nb-item.done .nb-go .t { text-decoration: none !important; color: #9a9a9a !important; } #nb .nb-item.done .nb-t small:not(.wt-line):not(.p-wt) { color: #9a9a9a; } #nb .p-wt { display: block; font-weight: 700; color: #333; }
 .wt-line[data-live="1"]::after { content: attr(data-upd); font-weight: 400; opacity: .75; }
-.p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; }
+.p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; } .p-sum .p-emo { font-size: 1.15em; margin-right: 2px; }
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
 /* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
 html.sk body, body { background: #FBF2F5 !important; }
@@ -98,7 +98,7 @@ PATCHES = [
     else if (tx !== null && tx <= 0.15) G = '수업 단어 시험에서 대부분을 맞힐 만큼 단어를 잘 외워 왔어요.';
     else if (c.done.length) G = '‘' + plain(c.done[0].task) + '’' + (c.done.length > 1 ? ` 등 ${c.done.length}개 과제를` : ' 과제를') + ' 빠짐없이 해 왔어요.';
     else if (c.part.length) G = '‘' + plain(c.part[0].task) + '’ 과제를 끝까지는 못 했지만 스스로 시작했어요.';
-    box.innerHTML = '<h3>숙제 검사 요약</h3><p>' + S.join(' ') + '</p>' + (G ? '<p class="p-good"><b>👍 잘하고 있는 점</b> ' + G + '</p>' : '');
+    box.innerHTML = '<h3>숙제 검사 요약</h3><p>' + S.join(' ') + '</p>' + (G ? '<p class="p-good"><span class="p-emo" aria-label="칭찬">😊👍</span> ' + G + '</p>' : '');
   }
   function pDate() { const sd = studentDates(); return (state.date && [sd.prev, sd.cur].includes(state.date)) ? state.date : (sd.prev || sd.cur || todayStr()); }
   function studentDates() {
