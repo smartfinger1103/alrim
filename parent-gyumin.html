@@ -924,7 +924,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
     const w = document.createElement('div'); w.className = 'p-stamp' + (S ? '' : ' none'); w.setAttribute('role', 'img');
     if (!S) { const nx = pNext(); w.innerHTML = '<b>확인 예정</b>' + (nx ? '<span>' + pMD(nx) + '</span>' : ''); w.setAttribute('aria-label', '확인 예정' + (nx ? ' ' + kShort(nx) : '')); return w; }
     const d = at ? new Date(at) : null, ds = d ? (d.getMonth() + 1) + '.' + d.getDate() : '';
-    w.setAttribute('aria-label', '숙제 검사 ' + S[0]); if (S[0].length > 4) w.style.width = '72px'; w.style.setProperty('--sc', S[1]); w.style.setProperty('--rot', (c === 'done' ? -5 : c === 'part' ? 4 : -3) + 'deg');
+    w.setAttribute('aria-label', '과제 확인 ' + S[0]); if (S[0].length > 4) w.style.width = '72px'; w.style.setProperty('--sc', S[1]); w.style.setProperty('--rot', (c === 'done' ? -5 : c === 'part' ? 4 : -3) + 'deg');
     const id = 'pa' + Math.random().toString(36).slice(2, 8), big = S[0].length > 4 ? 9 : S[0].includes(' ') ? 21 : 25;
     w.innerHTML = `<svg viewBox="0 0 120 68" aria-hidden="true"><g fill="var(--sc)">
       <text x="60" y="40" font-size="${big + 9}" font-weight="900" text-anchor="middle" font-family="Jua, 'Poor Story', sans-serif">${S[0]}</text>
@@ -938,10 +938,10 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
     const its = currentItems(), who = state.cls || '학생', plain = (t) => String(t || '').split(String.fromCharCode(10))[0].replace(/[{]([^{}:]{1,6}):([^{}]+?)[}]/g, '$2').trim();
     const c = { done: [], part: [], no: [], skip: [] }; its.forEach(it => { const P = hwParts(it.task), L = (it.chkL || {})[state.cls]; if (P && L) P.parts.forEach((pt, k) => { if (c[L[k]]) c[L[k]].push({ task: (it.subject ? it.subject + ' ' : '') + pt.join(' ') }); }); else { const k = pChk(it); if (c[k]) c[k].push(it); } });
     const N = c.done.length + c.part.length + c.no.length + its.filter(it => !pChk(it)).length, S = [];
-    if (!N) S.push(`이번 숙제는 검사할 과제가 없었어요.`);
+    if (!N) S.push(`이번에 확인할 과제가 없었어요.`);
     else if (c.done.length === N) S.push(`${who} 학생은 지난 숙제 ${N}개를 <b class="g">모두 해 왔어요</b>. 아주 잘했어요!`);
     else { const un = N - c.done.length - c.part.length - c.no.length, bits = [];
-      if (c.part.length) bits.push(`<b class="o">${c.part.length}개는 일부만 했어요</b>`); if (c.no.length) bits.push(`<b class="r">${c.no.length}개는 하지 못했어요</b>`); if (un) bits.push(`${un}개는 검사 표시가 없어요`);
+      if (c.part.length) bits.push(`<b class="o">${c.part.length}개는 일부만 했어요</b>`); if (c.no.length) bits.push(`<b class="r">${c.no.length}개는 하지 못했어요</b>`); if (un) bits.push(`${un}개는 아직 확인 전이에요`);
       S.push(`${who} 학생은 지난 숙제 ${N}개 중 <b class="g">${c.done.length}개를 다 했어요</b>` + (bits.length ? '. ' + bits.join(', ') : '') + '.'); }
     if (its.some(it => it.words && !isPron(it))) { const v = Math.floor(wtSince(state.date)), m = Math.floor(v / 60), gap = Math.ceil((WT_MIN - v) / 60);
       S.push(v >= WT_MIN ? `단어 학습은 <b class="g">${m}분</b>으로 목표 30분을 채웠어요.` : `단어 학습은 <b class="r">${m}분</b>으로 목표 30분까지 ${gap}분이 모자랐어요.`); }
@@ -957,7 +957,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
     else if (tx !== null && tx <= 0.15) G = '수업 단어 시험에서 대부분을 맞힐 만큼 단어를 잘 외워 왔어요.';
     else if (c.done.length) G = '‘' + plain(c.done[0].task) + '’' + (c.done.length > 1 ? ` 등 ${c.done.length}개 과제를` : ' 과제를') + ' 빠짐없이 해 왔어요.';
     else if (c.part.length) G = '‘' + plain(c.part[0].task) + '’ 과제를 끝까지는 못 했지만 스스로 시작했어요.';
-    box.innerHTML = '<h3>숙제 검사 요약</h3><p>' + S.join(' ') + '</p>' + (G ? '<p class="p-good"><span class="p-emo" aria-label="칭찬">😊👍</span> ' + G + '</p>' : '');
+    box.innerHTML = '<h3>과제 확인 요약</h3><p>' + S.join(' ') + '</p>' + (G ? '<p class="p-good"><span class="p-emo" aria-label="칭찬">😊👍</span> ' + G + '</p>' : '');
   }
   function pDate() { const sd = studentDates(); return (state.date && [sd.prev, sd.cur].includes(state.date)) ? state.date : (sd.prev || sd.cur || todayStr()); }
   function studentDates() {
@@ -1875,7 +1875,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
       $('sPrev').classList.toggle('on', !!sd.prev && state.date === sd.prev);
       $('sCur').textContent = '이번 과제' + (sd.cur ? ' · ' + kShort(sd.cur) : '');
       $('sPrev').textContent = '지난 과제' + (sd.prev ? ' · ' + kShort(sd.prev) : '');
-      if (window.ALRIM_PARENT) { if (sd.prev) $('sPrev').textContent = '숙제 검사 결과 · ' + kShort(sd.prev); $('sCur').textContent = (pW(sd.cur).length ? '숙제 검사 결과 · ' : '새로 낸 과제 · ') + kShort(sd.cur); }
+      if (window.ALRIM_PARENT) { if (sd.prev) $('sPrev').textContent = '과제 확인 결과 · ' + kShort(sd.prev); $('sCur').textContent = (pW(sd.cur).length ? '과제 확인 결과 · ' : '새로 낸 과제 · ') + kShort(sd.cur); }
     }
     const list = currentItems();
     // 과제가 있는 날짜 칩 (선생님 화면)

@@ -3124,7 +3124,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const who = state.tab || names()[0], id = PV_ID[who]; box.hidden = !id; if (!id) return;
     $('pvParentWho').textContent = '· ' + who;
     const copy = () => { try { const sm = $('hwSumT'), w = fr.contentWindow, src = w && w.document.getElementById('pSum'); if (!sm) return;
-      if (src && !src.hidden && src.innerHTML.trim()) sm.innerHTML = src.innerHTML.replace('<h3>숙제 검사 요약</h3>', '<h3>숙제 검사 요약 <small>· 학부모에게 갈 내용</small></h3>'); } catch (e) {} };
+      if (src && !src.hidden && src.innerHTML.trim()) sm.innerHTML = src.innerHTML.replace('<h3>과제 확인 요약</h3>', '<h3>과제 확인 요약 <small>· 학부모에게 갈 내용</small></h3>'); } catch (e) {} };
     const send = () => { try { const w = fr.contentWindow; if (w && w.alrimSync) w.alrimSync.receive(pvSeed(who)); } catch (e) {} [600, 1500].forEach(ms => setTimeout(copy, ms)); };
     if (fr.dataset.id !== id) { fr.dataset.id = id; fr.onload = send; fr.src = 'parent-' + id + '.html?preview=1'; return; }
     clearTimeout(pvParent.t); pvParent.t = setTimeout(send, 200);
