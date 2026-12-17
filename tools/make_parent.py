@@ -27,6 +27,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
+#nb small.nb-lv { display: none !important; } #nb .nb-item .t, #nb .nb-item .nb-t { color: #1f1f1f; } #nb .nb-item.done .t, #nb .nb-item.done .nb-go .t { text-decoration: none !important; color: #9a9a9a !important; } #nb .nb-item.done .nb-t small:not(.wt-line):not(.p-wt) { color: #9a9a9a; } #nb .p-wt { display: block; font-weight: 700; color: #333; }
 .wt-line[data-live="1"]::after { content: attr(data-upd); font-weight: 400; opacity: .75; }
 .p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; }
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
@@ -128,8 +129,7 @@ PATCHES = [
     # 과제마다 검사 결과 · 수업 단어 시험 틀린 개수
     ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));""",
      """const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
-        if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }
-        if (window.ALRIM_PARENT && it.wtR && it.wtR[state.cls]) { const wr = it.wtR[state.cls], wx = el('small', 'p-wt', '📝 수업 단어 시험 ' + wr.n + '개 중 틀림 ' + wr.x + '개' + (wr.h ? ' · △ ' + wr.h + '개' : '') + (wr.x || wr.h ? '' : ' · 모두 맞힘')); wx.style.cssText = 'display:block;font-weight:700;color:' + (wr.x ? '#dc2626' : '#15803d'); tx.append(wx); }"""),
+        if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }"""),
     ("""tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });""",
      """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
     # 단어 학습 시간: 학생 앱과 같은 계산 (구간 끝 = 선생님이 숙제 검사를 저장한 때)
@@ -138,7 +138,14 @@ PATCHES = [
     # 학부모 앱은 핑크 노트로 (교사가 학생 화면과 한눈에 구별)
     ("""  function skinGet() { try {""", """  function skinGet() { if (window.ALRIM_PARENT) return { h: 340, k: 1 }; try {"""),
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
-     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { const fr = x.dataset.from || ''; if (!pW(fr).length && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false; x.dataset.live = pW(fr).length ? '' : '1'; if (x.dataset.live) { const t = new Date(window.__wtAt || Date.now()); x.dataset.upd = ` · 업데이트 ${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; } }   /* 새로 낸 과제는 실시간, 검사한 과제는 검사 저장 때까지 */   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
+     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) {   /* 학부모: 총학습시간 + 단어시험 오답률만 */
+      const fr = x.dataset.from || '', chk = pW(fr).length; if (!chk && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false;
+      const v = wtSince(fr), t = new Date(window.__wtAt || Date.now()), upd = chk ? '' : ` · 업데이트 ${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      x.style.color = v >= WT_MIN ? '#15803d' : '#dc2626'; x.textContent = '총학습시간: ' + wtFmtS(v) + upd;
+      let pw = x.nextElementSibling; if (!pw || !pw.classList.contains('p-wt')) { pw = el('small', 'p-wt'); x.after(pw); }
+      const R = items().filter(e => e.date === fr && e.wtR && e.wtR[state.cls]).map(e => e.wtR[state.cls]).pop();
+      pw.hidden = !(R && R.n); if (R && R.n) pw.textContent = '단어시험: 오답 ' + Math.round((R.x || 0) / R.n * 100) + '%';
+      return; }
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;"""),
 ]
 

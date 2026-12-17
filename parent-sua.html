@@ -464,6 +464,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
+#nb small.nb-lv { display: none !important; } #nb .nb-item .t, #nb .nb-item .nb-t { color: #1f1f1f; } #nb .nb-item.done .t, #nb .nb-item.done .nb-go .t { text-decoration: none !important; color: #9a9a9a !important; } #nb .nb-item.done .nb-t small:not(.wt-line):not(.p-wt) { color: #9a9a9a; } #nb .p-wt { display: block; font-weight: 700; color: #333; }
 .wt-line[data-live="1"]::after { content: attr(data-upd); font-weight: 400; opacity: .75; }
 .p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; }
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
@@ -2031,7 +2032,6 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
         const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
         if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }
-        if (window.ALRIM_PARENT && it.wtR && it.wtR[state.cls]) { const wr = it.wtR[state.cls], wx = el('small', 'p-wt', '📝 수업 단어 시험 ' + wr.n + '개 중 틀림 ' + wr.x + '개' + (wr.h ? ' · △ ' + wr.h + '개' : '') + (wr.x || wr.h ? '' : ' · 모두 맞힘')); wx.style.cssText = 'display:block;font-weight:700;color:' + (wr.x ? '#dc2626' : '#15803d'); tx.append(wx); }
         if (it.carry && it.date !== state.date) tx.append(el('small', 'nb-carry', '↪ ' + kShort(it.date) + ' 과제 이월 · 이어서 하기'));
         else if (it.carry) tx.append(el('small', 'nb-carry', '⏳ 기간 연장 · 다음 수업까지 이어서 해요'));
         const mt = [it.range, it.note ? '준비물 ' + it.note : ''].filter(Boolean).join(' · ');
@@ -3049,7 +3049,14 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
   function wEnd(from, t) { ((D && D.entries) || []).forEach(e => { const w = e && e.chkW && e.chkW[state.cls]; if (w && w.d === from && w.at) t = Math.min(t, w.at); }); return t; }
   function wtSince(from) { return wtWin(from || ''); }
   function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { const d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(); let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (tsMs(r[0]) || 0) >= d6) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); }   /* 혜나: 아침 6시부터 하루 */ const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
-  function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { const fr = x.dataset.from || ''; if (!pW(fr).length && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false; x.dataset.live = pW(fr).length ? '' : '1'; if (x.dataset.live) { const t = new Date(window.__wtAt || Date.now()); x.dataset.upd = ` · 업데이트 ${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; } }   /* 새로 낸 과제는 실시간, 검사한 과제는 검사 저장 때까지 */   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
+  function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) {   /* 학부모: 총학습시간 + 단어시험 오답률만 */
+      const fr = x.dataset.from || '', chk = pW(fr).length; if (!chk && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false;
+      const v = wtSince(fr), t = new Date(window.__wtAt || Date.now()), upd = chk ? '' : ` · 업데이트 ${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      x.style.color = v >= WT_MIN ? '#15803d' : '#dc2626'; x.textContent = '총학습시간: ' + wtFmtS(v) + upd;
+      let pw = x.nextElementSibling; if (!pw || !pw.classList.contains('p-wt')) { pw = el('small', 'p-wt'); x.after(pw); }
+      const R = items().filter(e => e.date === fr && e.wtR && e.wtR[state.cls]).map(e => e.wtR[state.cls]).pop();
+      pw.hidden = !(R && R.n); if (R && R.n) pw.textContent = '단어시험: 오답 ' + Math.round((R.x || 0) / R.n * 100) + '%';
+      return; }
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
     x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '학습시간 ' + wtFmtS(v) + (ok ? '' : ' / 30분'); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }
