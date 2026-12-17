@@ -464,6 +464,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
+.wt-line[data-live="1"]::after { content: ' · 실시간'; font-weight: 400; opacity: .75; }
 .p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; }
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
 /* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
@@ -3048,7 +3049,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
   function wEnd(from, t) { ((D && D.entries) || []).forEach(e => { const w = e && e.chkW && e.chkW[state.cls]; if (w && w.d === from && w.at) t = Math.min(t, w.at); }); return t; }
   function wtSince(from) { return wtWin(from || ''); }
   function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { const d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(); let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (tsMs(r[0]) || 0) >= d6) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); }   /* 혜나: 아침 6시부터 하루 */ const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
-  function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { if (!pW(x.dataset.from || '').length) { x.hidden = true; return; } x.hidden = false; }   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
+  function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { const fr = x.dataset.from || ''; if (!pW(fr).length && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false; x.dataset.live = pW(fr).length ? '' : '1'; }   /* 새로 낸 과제는 실시간, 검사한 과제는 검사 저장 때까지 */   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
     x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '학습시간 ' + wtFmtS(v) + (ok ? '' : ' / 30분'); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }

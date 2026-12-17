@@ -27,6 +27,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
+.wt-line[data-live="1"]::after { content: ' · 실시간'; font-weight: 400; opacity: .75; }
 .p-sum .p-good { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); } .p-sum .p-good b { color: #1f7a45; margin-right: 4px; }
 .p-sum .p-tmsg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.75); border-left: 4px solid #E38FA6; } .p-sum .p-tmsg b { display: block; font-size: .9em; color: #b0466a; margin-bottom: 2px; } .p-sum .p-tmsg p { margin: 0; white-space: pre-wrap; }
 /* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
@@ -135,7 +136,7 @@ PATCHES = [
     # 학부모 앱은 핑크 노트로 (교사가 학생 화면과 한눈에 구별)
     ("""  function skinGet() { try {""", """  function skinGet() { if (window.ALRIM_PARENT) return { h: 340, k: 1 }; try {"""),
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
-     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { if (!pW(x.dataset.from || '').length) { x.hidden = true; return; } x.hidden = false; }   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
+     """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { const fr = x.dataset.from || ''; if (!pW(fr).length && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false; x.dataset.live = pW(fr).length ? '' : '1'; }   /* 새로 낸 과제는 실시간, 검사한 과제는 검사 저장 때까지 */   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;"""),
 ]
 
