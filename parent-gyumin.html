@@ -456,11 +456,13 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 .nb-go::before { content: none !important; }
 .nb-go .t { text-decoration: none !important; }
 .p-when { font-family: var(--font-display); font-size: 1.35rem; color: var(--accent); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
-.p-stamp { grid-column: 3; grid-row: 1 / span 3; align-self: center; width: 62px; height: 62px; transform: rotate(var(--rot, -10deg)); mix-blend-mode: multiply; margin: -2px 0 -2px 4px; }
+.p-stamp { grid-column: 3; grid-row: 1 / span 3; align-self: center; width: 46px; height: 46px; transform: rotate(var(--rot, -10deg)); mix-blend-mode: multiply; margin: -10px 0 -10px 4px; }
 .p-stamp svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.p-stamp.none { display: grid; place-items: center; border: 2px dashed #B9B9B9; border-radius: 50%; color: #8A8A8A; font-size: .82rem; font-weight: 700; width: 62px; height: 62px; transform: rotate(-6deg); }
+.p-stamp.none { display: grid; place-items: center; border: 2px dashed #B9B9B9; border-radius: 50%; color: #8A8A8A; font-size: .7rem; font-weight: 700; width: 46px; height: 46px; transform: rotate(-6deg); }
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
-.nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; min-height: 66px; }
+.nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
+#nb .nb-item { padding: 3px 0; }
+#nb .nb-g { margin-top: 0; padding-top: 2px; }
 .p-when small { font-family: var(--font-body); font-size: .85rem; color: var(--muted); margin-left: 8px; }
 </style>
 <!-- ================= 학생 화면 ================= -->
