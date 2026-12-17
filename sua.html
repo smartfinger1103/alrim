@@ -424,6 +424,7 @@ section.card h2 { margin: 0; font-family: var(--font-display); font-weight: 400;
  html body #qBody .row.q-tabs:not(#_a) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } html body #qBody .row.q-tabs > button:not(#_a) { white-space: nowrap !important; padding: 8px 2px !important; font-size: clamp(.78rem, 3.4vw, .95rem) !important; letter-spacing: -.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 세 버튼 크기 같게 */
  html body #nb .wg-ln:not(#_a) { display: block !important; } html body #nb .wg-ln .nb-btn.wg-nb:not(#_a):not(#_b) { display: inline-block; padding: 0 8px !important; min-height: 0 !important; font-size: .85rem !important; font-weight: 700 !important; line-height: 1.45 !important; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }   /* 묶음 단어 숫자 버튼 */
  html body #nb .wg-ln .wg-go.wg-numlink:not(#_a) { margin-left: 6px; } html body #nb .wg-ln .wg-go.wg-numlink:not(#_a) span { font-weight: 700 !important; font-size: 1em !important; }   /* 숫자 텍스트 링크 */
+ html body #nb .ln-ck:not(#_a) { display: flex !important; align-items: center; justify-content: center; cursor: pointer; padding: 2px 4px; } html body #nb .ln-ck input { width: 22px; height: 22px; margin: 0; accent-color: #555; cursor: pointer; } html body #nb .nb-item.ln-ok .nb-t, html body #nb .nb-item.ln-ok .nb-t *, html body #nb .nb-item.done .nb-t, html body #nb .nb-item.done .nb-t *, html body #nb .nb-item.done .t { color: #a3a3a3 !important; text-decoration: none !important; }   /* 체크한 줄은 회색 */
   .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } html #nb .wg-links .wg-legend { font-size: .72rem; font-weight: 400; color: var(--p-sub, #777); margin-left: 3px; text-decoration: none; display: inline-block; } html #nb .nb-act.ls-act .nb-btn { white-space: nowrap; }   /* 크기는 완료 버튼과 같게 */ .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .nb-dot { color: var(--p-acc); font-weight: 700; text-align: center; }
 .nb-t { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; font-size: 1.08rem; line-height: 1.45; }
@@ -1858,6 +1859,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   const doneKey = (it) => it.id;
   let DONE = {}; try { DONE = JSON.parse(store.get('done') || '{}') || {}; } catch (e) { DONE = {}; }
   const isDone = (it) => !!DONE[doneKey(it)];
+  const lnAll = () => { try { return JSON.parse(store.get('doneL') || '{}') || {}; } catch (e) { return {}; } };   /* 번호 줄별 완료 체크 */
   function setDone(list, v) {
     list.forEach(it => { if (v) DONE[doneKey(it)] = 1; else delete DONE[doneKey(it)]; });
     store.set('done', JSON.stringify(DONE));
@@ -1865,6 +1867,12 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     refresh();
   }
   /* 학부모 앱: 과제 완료/취소를 결과 시트로 보내요 (종류 '완료', 점수칸 1=완료 0=취소, 틀린칸=과제id|과목|과제) */
+  function lineSend(it, k, v) {   /* 번호 줄 체크도 결과 시트로 (틀린칸=과제id#줄번호|과목|줄 내용) → 교사 앱 숙제 검사에 보여요 */
+    if (state.mode === 'teacher' || !state.cls || !it || !it.id) return;
+    try { const cfg = lsCfg(), f = cfg.f, fd = new URLSearchParams(), ln = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean)[k] || '';
+      fd.set(f.who, state.cls); fd.set(f.test, '완료'); fd.set(f.score, v ? '1' : '0'); fd.set(f.wrong, (it.id + '#' + k + '|' + (it.subject || '') + '|' + ln).slice(0, 160)); fd.set(f.picks, todayStr());
+      fetch(cfg.form, { method: 'POST', mode: 'no-cors', body: fd, keepalive: true }).catch(() => {}); } catch (e) {}
+  }
   function doneSend(list, v) {
     if (state.mode === 'teacher' || !state.cls) return;
     try { const cfg = lsCfg(), f = cfg.f;
@@ -1952,7 +1960,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         const row = el('div', 'nb-item' + (d ? ' done' : ''));
         row.append(el('span', 'nb-dot', d ? '✓' : ''));
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
-        const no0 = no, hasN = tl.some(x => NRE.test(x)), fixN = (x) => NRE.test(x) ? cn(++no) + ' ' + x.replace(NRE, '') : x, t00 = tl.length > 1 ? tl[0] : String(it.task || '');
+        let ckItem = false; const no0 = no, hasN = tl.some(x => NRE.test(x)), fixN = (x) => NRE.test(x) ? cn(++no) + ' ' + x.replace(NRE, '') : x, t00 = tl.length > 1 ? tl[0] : String(it.task || '');
         const tx = el('div', 'nb-t'); tx.append(taskSpan(hasN ? fixN(t00) : cn(++no) + ' ' + t00));
         if (it.carry && it.date !== state.date) { tx.append(el('small', 'nb-carry', '↪ 지난 과제 (' + kShort(it.date) + ') · 이어서 하기')); row.classList.add('carried'); }
         else if (it.carry) tx.append(el('small', 'nb-carry', '⏳ 기간 연장 · 다음 수업까지 이어서 해요'));
@@ -2018,14 +2026,19 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             lb.onclick = () => openListening(it); act.append(lb);
           }
         } else {
-          if (!it.sents) {
-          const b = el('button', 'nb-btn' + (d ? ' undo' : ''), d ? '완료 취소' : '완료'); b.type = 'button';
-          b.setAttribute('aria-pressed', d ? 'true' : 'false');
-          b.setAttribute('aria-label', (d ? '완료 취소: ' : '완료: ') + it.task);
-          b.onclick = () => setDone([it], !d); act.append(b); }
+          if (!it.sents) ckItem = true;   /* 완료 버튼 대신 번호 줄마다 체크박스 (아래) */
         }
         row.append(tx, act); sec.append(row);
         tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(hasN ? fixN(t2) : t2)); r2.append(t3); sec.append(r2); });
+        if (ckItem) {   /* 번호 줄마다 체크박스: 체크하면 그 줄이 회색, 모두 체크하면 과제 완료 */
+          const LS = lnAll(), L = LS[it.id] || {}, idx = tl.map((x, k) => NRE.test(x) ? k : -1).filter(k => k >= 0), ks = idx.length ? idx : [0], rows = [row];
+          for (let sb = row.nextElementSibling; sb && rows.length < Math.max(1, tl.length); sb = sb.nextElementSibling) rows.push(sb);
+          ks.forEach(k => { const r = rows[k]; if (!r) return; const on = d || !!L[k];
+            const lb = el('label', 'nb-act ln-ck'), cb = el('input'); cb.type = 'checkbox'; cb.checked = on; cb.setAttribute('aria-label', '완료: ' + (tl[k] || it.task || ''));
+            cb.onchange = () => { const A = lnAll(), M = A[it.id] || {}; if (cb.checked) M[k] = 1; else delete M[k]; if (idx.length) lineSend(it, k, cb.checked); A[it.id] = M; store.set('doneL', JSON.stringify(A)); r.classList.toggle('ln-ok', cb.checked);
+              const all = ks.every(j => M[j]); if (all && !d) setDone([it], true); else if (!all && d) { ks.forEach(j => { if (j !== k) M[j] = 1; }); A[it.id] = M; store.set('doneL', JSON.stringify(A)); setDone([it], false); } };
+            lb.append(cb); if (r === row) { act.textContent = ''; act.append(lb); } else r.append(lb); r.classList.toggle('ln-ok', on); });
+        }
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
       if (gn.length) sec.append(noteThumbs(gn));

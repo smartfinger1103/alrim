@@ -117,6 +117,7 @@ if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setIt
  html body #qBody .row.q-tabs:not(#_a) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } html body #qBody .row.q-tabs > button:not(#_a) { white-space: nowrap !important; padding: 8px 2px !important; font-size: clamp(.78rem, 3.4vw, .95rem) !important; letter-spacing: -.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 세 버튼 크기 같게 */
  html body #nb .wg-ln:not(#_a) { display: block !important; } html body #nb .wg-ln .nb-btn.wg-nb:not(#_a):not(#_b) { display: inline-block; padding: 0 8px !important; min-height: 0 !important; font-size: .85rem !important; font-weight: 700 !important; line-height: 1.45 !important; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }   /* 묶음 단어 숫자 버튼 */
  html body #nb .wg-ln .wg-go.wg-numlink:not(#_a) { margin-left: 6px; } html body #nb .wg-ln .wg-go.wg-numlink:not(#_a) span { font-weight: 700 !important; font-size: 1em !important; }   /* 숫자 텍스트 링크 */
+ html body #nb .ln-ck:not(#_a) { display: flex !important; align-items: center; justify-content: center; cursor: pointer; padding: 2px 4px; } html body #nb .ln-ck input { width: 22px; height: 22px; margin: 0; accent-color: #555; cursor: pointer; } html body #nb .nb-item.ln-ok .nb-t, html body #nb .nb-item.ln-ok .nb-t *, html body #nb .nb-item.done .nb-t, html body #nb .nb-item.done .nb-t *, html body #nb .nb-item.done .t { color: #a3a3a3 !important; text-decoration: none !important; }   /* 체크한 줄은 회색 */
   .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } html #nb .wg-links .wg-legend { font-size: .72rem; font-weight: 400; color: var(--p-sub, #777); margin-left: 3px; text-decoration: none; display: inline-block; } html #nb .nb-act.ls-act .nb-btn { white-space: nowrap; }   /* 크기는 완료 버튼과 같게 */ .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .hwc-row .t small { display: block; color: var(--muted); } .hwc-row .auto { color: #1F6FB2; font-size: .85rem; }
 .hwc-st { display: flex; gap: 4px; } .hwc-st button { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: .85rem; }
@@ -831,7 +832,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         <details id="pvParentBox" class="pv-parent" hidden><summary>👪 학부모 앱 미리보기 <small id="pvParentWho"></small></summary>
           <p class="hint">학부모가 보는 화면 그대로예요. 위에서 검사 표시를 바꾸면 바로 반영돼요. 단어 학습 시간은 <b>💾 저장</b>을 누른 그때 값으로 학부모에게 보여요.</p>
           <div class="pv-frame"><iframe id="pvParent" title="학부모 앱 미리보기"></iframe></div></details>
-        <style>.hwc-sum{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFF8E6;border:1px solid #F0D9A8;color:#3b3325;line-height:1.6}.hwc-sum h3{margin:0 0 4px;font-size:1rem;color:#8a5a00}.hwc-sum h3 small{font-weight:400;color:#9a7a40}.hwc-sum p{margin:4px 0}.hwc-ed{min-height:3em;padding:8px 10px;border:1.5px dashed #E0C178;border-radius:10px;background:#fff;outline:none;cursor:text}.hwc-ed:focus{border-style:solid;border-color:#c99a2e;box-shadow:0 0 0 3px rgba(201,154,46,.18)}.hwc-edrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.hwc-edst{color:#8a6a30}.hwc-sum b.g{color:#1f7a45}.hwc-sum b.o{color:#c06000}.hwc-sum b.r{color:#c62828}.hwc-sum .p-good{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15)}.hwc-sum .p-good b{color:#1f7a45;margin-right:4px}.hwc-pub{background:#b0466a!important;color:#fff!important;border-color:#b0466a!important;font-weight:700}.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
+        <style>.hwc-sum{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFF8E6;border:1px solid #F0D9A8;color:#3b3325;line-height:1.6}.hwc-sum h3{margin:0 0 4px;font-size:1rem;color:#8a5a00}.hwc-sum h3 small{font-weight:400;color:#9a7a40}.hwc-sum p{margin:4px 0}.hwc-sc{color:#15803d!important;font-weight:700}.hwc-ed{min-height:3em;padding:8px 10px;border:1.5px dashed #E0C178;border-radius:10px;background:#fff;outline:none;cursor:text}.hwc-ed:focus{border-style:solid;border-color:#c99a2e;box-shadow:0 0 0 3px rgba(201,154,46,.18)}.hwc-edrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.hwc-edst{color:#8a6a30}.hwc-sum b.g{color:#1f7a45}.hwc-sum b.o{color:#c06000}.hwc-sum b.r{color:#c62828}.hwc-sum .p-good{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15)}.hwc-sum .p-good b{color:#1f7a45;margin-right:4px}.hwc-pub{background:#b0466a!important;color:#fff!important;border-color:#b0466a!important;font-weight:700}.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
         <div class="msg" id="lsMsg" role="status"></div>
       </section>
 
@@ -3187,6 +3188,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       return out;
     };
     const stOf = (e) => (e.chk && e.chk[who]) || '';
+    const SC = {}; R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '완료') SC[(r[4] || '').split('|')[0]] = (r[3] || '').trim() === '1'; });   /* 학생이 앱에서 체크한 완료 (1분마다 새로 읽어요) */
+    const scTag = () => el('small', 'auto hwc-sc', '✅ 학생 완료 체크');
     tasks.forEach(e => {
       const row = el('div', 'hwc-row'), t = el('div', 't');
       t.append(el('span', null, (e.subject ? subjIcon(e.subject) + ' [' + e.subject + '] ' : '') + String(e.task).split('\n').join(' / ')));
@@ -3200,12 +3203,14 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         cb.onclick = () => { if (e.carry) delete e.carry; else e.carry = 1; changed(); renderHwCheck(); }; bs.append(cb);
         if (e.carry) { const pb = el('button', 'carry', '한 번 더 +1'); pb.type = 'button'; pb.onclick = () => { e.carry = (+e.carry || 0) + 1; changed(); renderHwCheck(); }; bs.append(pb); } }
       if (e.date !== HWC.date) t.append(el('small', 'auto', '↪ ' + kShort(e.date) + ' 과제에서 이월'));
+      if (!P && (SC[e.id] || SC[e.id + '#0'])) t.append(scTag());
       row.append(t, bs); box.append(row);
       if (P) P.parts.forEach((pt, k) => {   /* 1), 2)처럼 나뉜 과제는 하나씩 검사 */
         const r2 = el('div', 'hwc-row sub'), t2 = el('div', 't'); t2.append(el('span', null, pt));
         const L0 = (e.chkL || {})[who], b2 = el('div', 'hwc-st'), cur = L0 ? L0[k] || '' : stOf(e);   /* 번호별 검사가 없던 과제는 전체 결과를 번호마다 보여 줘요 */
         [['done', '했음'], ['part', '일부'], ['no', '안 함'], ['skip', '빼기']].forEach(([v, lb]) => { const b = el('button', v + (cur === v ? ' on' : ''), lb); b.type = 'button';
           b.onclick = () => { e.chkL = e.chkL || {}; const a = (e.chkL[who] || P.parts.map(() => stOf(e))).slice(); while (a.length < P.parts.length) a.push(''); a[k] = a[k] === v ? '' : v; e.chkL[who] = a; e.chk = e.chk || {}; const g = chkAgg(a); if (g) e.chk[who] = g; else delete e.chk[who]; changed(); renderHwCheck(); }; b2.append(b); });
+        { const LL = String(e.task || '').split('\n').map(x => x.trim()).filter(Boolean), nums = LL.map((x, j) => /^(\(?\d{1,2}\s*[).]|[①-⑳])/.test(x) ? j : -1).filter(j => j >= 0); if (SC[e.id] || SC[e.id + '#' + nums[k]]) t2.append(scTag()); }
         r2.append(t2, b2); box.append(r2);
       });
     });
@@ -3417,6 +3422,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   if ($('lsDate')) $('lsDate').onchange = () => { HWC.date = ''; HWC.user = false; HWC.base = $('lsDate').value; lsLoad(); };
   setTimeout(() => { if (state.mode === 'teacher') lsLoad(); }, 1500);
   { let lsLast = Date.now(); const again = () => { if (state.mode !== 'teacher' || document.hidden || Date.now() - lsLast < 30000) return; if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; lsLast = Date.now(); lsLoad(); };   /* 창으로 돌아오면 학생 기록(단어 학습 시간 등)을 새로 불러와요 */
+    setInterval(() => { if (state.mode !== 'teacher' || document.hidden) return; const ae = document.activeElement; if (ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) return; lsLast = Date.now(); lsLoad(); }, 60000);   /* 1분마다 학생 기록(단어 학습 시간·완료 체크) 새로 읽기 */
     document.addEventListener('visibilitychange', again); window.addEventListener('focus', again); }
 
   /* ---------- 수업 노트 사진 ---------- */
@@ -3702,6 +3708,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   const doneKey = (it) => it.id;
   let DONE = {}; try { DONE = JSON.parse(store.get('done') || '{}') || {}; } catch (e) { DONE = {}; }
   const isDone = (it) => !!DONE[doneKey(it)];
+  const lnAll = () => { try { return JSON.parse(store.get('doneL') || '{}') || {}; } catch (e) { return {}; } };   /* 번호 줄별 완료 체크 */
   function setDone(list, v) {
     list.forEach(it => { if (v) DONE[doneKey(it)] = 1; else delete DONE[doneKey(it)]; });
     store.set('done', JSON.stringify(DONE));
@@ -4029,7 +4036,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         const row = el('div', 'nb-item' + (d ? ' done' : ''));
         row.append(el('span', 'nb-dot', d ? '✓' : ''));
         const tl = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean);
-        const no0 = no, hasN = tl.some(x => NRE.test(x)), fixN = (x) => NRE.test(x) ? cn(++no) + ' ' + x.replace(NRE, '') : x, t00 = tl.length > 1 ? tl[0] : String(it.task || '');
+        let ckItem = false; const no0 = no, hasN = tl.some(x => NRE.test(x)), fixN = (x) => NRE.test(x) ? cn(++no) + ' ' + x.replace(NRE, '') : x, t00 = tl.length > 1 ? tl[0] : String(it.task || '');
         const tx = el('div', 'nb-t'); tx.append(taskSpan(hasN ? fixN(t00) : cn(++no) + ' ' + t00));
         if (it.carry && it.date !== state.date) { tx.append(el('small', 'nb-carry', '↪ 지난 과제 (' + kShort(it.date) + ') · 이어서 하기')); row.classList.add('carried'); }
         else if (it.carry) tx.append(el('small', 'nb-carry', '⏳ 기간 연장 · 다음 수업까지 이어서 해요'));
@@ -4094,14 +4101,19 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             lb.onclick = () => openListening(it); act.append(lb);
           }
         } else {
-          if (!it.sents) {
-          const b = el('button', 'nb-btn' + (d ? ' undo' : ''), d ? '완료 취소' : '완료'); b.type = 'button';
-          b.setAttribute('aria-pressed', d ? 'true' : 'false');
-          b.setAttribute('aria-label', (d ? '완료 취소: ' : '완료: ') + it.task);
-          b.onclick = () => setDone([it], !d); act.append(b); }
+          if (!it.sents) ckItem = true;   /* 완료 버튼 대신 번호 줄마다 체크박스 (아래) */
         }
         row.append(tx, act); sec.append(row);
         tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(hasN ? fixN(t2) : t2)); r2.append(t3); sec.append(r2); });
+        if (ckItem) {   /* 번호 줄마다 체크박스: 체크하면 그 줄이 회색, 모두 체크하면 과제 완료 */
+          const LS = lnAll(), L = LS[it.id] || {}, idx = tl.map((x, k) => NRE.test(x) ? k : -1).filter(k => k >= 0), ks = idx.length ? idx : [0], rows = [row];
+          for (let sb = row.nextElementSibling; sb && rows.length < Math.max(1, tl.length); sb = sb.nextElementSibling) rows.push(sb);
+          ks.forEach(k => { const r = rows[k]; if (!r) return; const on = d || !!L[k];
+            const lb = el('label', 'nb-act ln-ck'), cb = el('input'); cb.type = 'checkbox'; cb.checked = on; cb.setAttribute('aria-label', '완료: ' + (tl[k] || it.task || ''));
+            cb.onchange = () => { const A = lnAll(), M = A[it.id] || {}; if (cb.checked) M[k] = 1; else delete M[k]; if (idx.length && typeof lineSend === 'function') lineSend(it, k, cb.checked); A[it.id] = M; store.set('doneL', JSON.stringify(A)); r.classList.toggle('ln-ok', cb.checked);
+              const all = ks.every(j => M[j]); if (all && !d) setDone([it], true); else if (!all && d) { ks.forEach(j => { if (j !== k) M[j] = 1; }); A[it.id] = M; store.set('doneL', JSON.stringify(A)); setDone([it], false); } };
+            lb.append(cb); if (r === row) { act.textContent = ''; act.append(lb); } else r.append(lb); r.classList.toggle('ln-ok', on); });
+        }
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
       if (gn.length) sec.append(noteThumbs(gn));
