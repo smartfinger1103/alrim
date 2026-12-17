@@ -463,6 +463,11 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
 #nb .nb-g { margin-top: 0; padding-top: 2px; }
+.p-sum { background: #FFF8E6; border: 1.5px solid #EBC97A; border-radius: 14px; padding: 12px 14px; color: #3B2F12; }
+.p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #8A5A00; }
+.p-sum p { margin: 0; line-height: 1.65; font-size: 1rem; }
+.p-sum b.g { color: #1E8449; } .p-sum b.o { color: #C25E00; } .p-sum b.r { color: #C62828; }
+@media (prefers-color-scheme: dark) { .p-sum { background: #2A2416; border-color: #6B5A2C; color: #F0E6CF; } .p-sum h3 { color: #F2C66D; } }
 .p-when small { font-family: var(--font-body); font-size: .85rem; color: var(--muted); margin-left: 8px; }
 </style>
 <!-- ================= 학생 화면 ================= -->
@@ -903,6 +908,25 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
       <text x="50" y="57" font-size="${big + 2}" font-weight="900" fill="var(--sc)" stroke="none" text-anchor="middle" font-family="Jua, 'Poor Story', sans-serif">${S[0]}</text>
       <text x="50" y="77" font-size="10" font-weight="700" fill="var(--sc)" stroke="none" text-anchor="middle">${ds}</text></g></svg>`;
     return w;
+  }
+  function pSummary() {   /* 숙제 검사 결과를 학부모가 읽기 쉬운 문장으로 요약 (결과 자료로 자동 작성) */
+    let box = $('pSum'); const sv = $('studentView'); if (!sv) return;
+    if (!box) { box = el('section', 'p-sum'); box.id = 'pSum'; box.setAttribute('aria-live', 'polite'); const nb = $('nb'); nb.parentNode.insertBefore(box, nb); }
+    const W = pW(state.date); if (!W.length) { box.hidden = true; return; } box.hidden = false;
+    const its = currentItems(), who = state.cls || '학생', plain = (t) => String(t || '').split(String.fromCharCode(10))[0].replace(/[{]([^{}:]{1,6}):([^{}]+?)[}]/g, '$2').trim();
+    const c = { done: [], part: [], no: [], skip: [] }; its.forEach(it => { const k = pChk(it); if (c[k]) c[k].push(it); });
+    const N = its.length - c.skip.length, S = [];
+    if (!N) S.push(`이번 숙제는 검사할 과제가 없었어요.`);
+    else if (c.done.length === N) S.push(`${who} 학생은 지난 숙제 ${N}개를 <b class="g">모두 해 왔어요</b>. 아주 잘했어요!`);
+    else S.push(`${who} 학생은 지난 숙제 ${N}개 중 <b class="g">${c.done.length}개를 다 했고</b>` + (c.part.length ? `, <b class="o">${c.part.length}개는 일부만</b>` : '') + (c.no.length ? `, <b class="r">${c.no.length}개는 하지 못했어요</b>` : ' 했어요') + '.');
+    if (its.some(it => it.words && !isPron(it))) { const v = Math.floor(wtSince(state.date)), m = Math.floor(v / 60), gap = Math.ceil((WT_MIN - v) / 60);
+      S.push(v >= WT_MIN ? `단어 학습은 <b class="g">${m}분</b>으로 목표 30분을 채웠어요.` : `단어 학습은 <b class="r">${m}분</b>으로 목표 30분까지 ${gap}분이 모자랐어요.`); }
+    const T = its.map(it => it.wtR && it.wtR[state.cls]).filter(Boolean).pop();
+    if (T) S.push(T.x || T.h ? `수업 단어 시험은 ${T.n}개 중 <b class="r">${T.x}개를 틀렸어요</b>` + (T.h ? ` (반만 맞은 단어 ${T.h}개)` : '') + '.' : `수업 단어 시험은 ${T.n}개를 <b class="g">모두 맞혔어요</b>.`);
+    const left = [...c.no, ...c.part].map(it => '‘' + plain(it.task) + '’');
+    if (left.length) S.push(`다음 수업 전까지 ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` 등 ${left.length}개` : ''}를 마무리하도록 챙겨 주세요.`);
+    const sd = studentDates(); if (sd.prev && state.date === sd.prev) S.push('오늘 새로 낸 과제는 위의 ‘새로 낸 과제’ 탭에서 볼 수 있어요.');
+    box.innerHTML = '<h3>숙제 검사 요약</h3><p>' + S.join(' ') + '</p>';
   }
   function pDate() { const sd = studentDates(); return (state.date && [sd.prev, sd.cur].includes(state.date)) ? state.date : (sd.prev || sd.cur || todayStr()); }
   function studentDates() {
@@ -1857,7 +1881,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';
     if (window.ALRIM_PARENT) { const cd = state.date, ps = (state.cls && cd) ? sessionAt(state.cls, cd) : null; let pw = $('pWhen'); if (!pw) { pw = el('p', 'p-when'); pw.id = 'pWhen'; $('sTitle').after(pw); }
       pw.textContent = cd ? '수업 날짜 ' + kLong(cd) + (ps ? ' (' + ps.k + '/' + CYCLE + ')' : '') : '아직 수업 기록이 없어요'; $('sTitle').textContent = (state.cls ? state.cls + ' ' : '') + '과제';
-      const at = pW(cd).map(w => w.at).sort().pop(); if (at) $('sSub').textContent = '선생님 숙제 검사 ' + fmtTime(at) + ' 저장'; }
+      const at = pW(cd).map(w => w.at).sort().pop(); if (at) $('sSub').textContent = '선생님 숙제 검사 ' + fmtTime(at) + ' 저장'; setTimeout(pSummary, 0); }
     renderTodo();
     render();
   }
@@ -2953,7 +2977,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   /* 학생 화면: 내 단어 학습 누적 시간 (구글 시트 기록 + 아직 안 보낸 시간) */
   let WT_ROWS = null;
   const wtFmt = (sec) => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${sec}초`; };
-  function wtRender() {
+  function wtRender() { if (window.ALRIM_PARENT) setTimeout(pSummary, 0);
     const box = $('sWTime'); if (!box || state.mode !== 'student' || !state.cls) return;
     const t = todayStr(), wk = shift(t, -6);
     let tot = 0, today = 0, week = 0;
