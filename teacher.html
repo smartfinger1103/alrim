@@ -115,6 +115,7 @@ if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setIt
  html.sk #nb .nb-g:nth-of-type(4n+1) { --ls-sh: rgba(226,160,40,.55); } html.sk #nb .nb-g:nth-of-type(4n+3) { --ls-sh: rgba(88,160,96,.5); } html.sk #nb .nb-g:nth-of-type(4n) { --ls-sh: rgba(214,92,96,.5); }
  html body .wno:not(#_a):not(#_b) { display: inline-block !important; min-width: 1.9em; margin-right: 8px !important; padding: 0 6px !important; border-radius: 99px !important; background: var(--soft, #eee) !important; color: var(--accent, #555) !important; font-size: .75em !important; font-weight: 600 !important; text-align: center; vertical-align: 2px; font-family: system-ui, sans-serif !important; }   /* 단어 번호는 단어와 떨어진 작은 동그라미 */
  html body #qBody .row.q-tabs:not(#_a) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } html body #qBody .row.q-tabs > button:not(#_a) { white-space: nowrap !important; padding: 8px 2px !important; font-size: clamp(.78rem, 3.4vw, .95rem) !important; letter-spacing: -.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* 세 버튼 크기 같게 */
+ html body #nb .wg-ln:not(#_a) { display: block !important; } html body #nb .wg-ln .nb-btn.wg-nb:not(#_a):not(#_b) { display: inline-block; padding: 0 8px !important; min-height: 0 !important; font-size: .85rem !important; font-weight: 700 !important; line-height: 1.45 !important; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }   /* 묶음 단어 숫자 버튼 */
   .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } html #nb .wg-links .wg-legend { font-size: .72rem; font-weight: 400; color: var(--p-sub, #777); margin-left: 3px; text-decoration: none; display: inline-block; } html #nb .nb-act.ls-act .nb-btn { white-space: nowrap; }   /* 크기는 완료 버튼과 같게 */ .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .hwc-row .t small { display: block; color: var(--muted); } .hwc-row .auto { color: #1F6FB2; font-size: .85rem; }
 .hwc-st { display: flex; gap: 4px; } .hwc-st button { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: .85rem; }
@@ -4064,7 +4065,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             wb.onclick = () => { setupQuiz(); openSet('d:' + it.date); }; act.append(wb); }
           else if (it.wg) {   /* 전체 단어 버튼(듣기 버튼과 같은 모양) + 번호 줄마다 '단어 암기' 링크 */
             const gc = wgOf([it]), mem = memSet('t:' + it.id), src = it.wgSrc || {};
-            const nm = g => g === 'w' ? '틀린 단어' : (g === 'r' ? '독해 ' : '단어장 ') + [(src[g] || {}).book, (src[g] || {}).chap].filter(Boolean).join(' ');
+            const nm = g => g === 'w' ? '틀린 단어' : ([(src[g] || {}).book, (src[g] || {}).chap].filter(Boolean).join(' ') || (g === 'r' ? '독해 단어' : '단어장'));   /* '독해'·'단어장' 글자는 붙이지 않고 교재명만 */
             if (tx.firstChild) tx.firstChild.remove(); no = no0;   /* 긴 제목 대신 번호 줄로 보여요 */
             const ab = el('div', 'nb-act ls-act wg-top'); ab.style.cssText = 'display:flex;flex-direction:row;align-items:center;gap:8px;justify-content:flex-start;margin:2px 0 6px';
             const PR = !!window.ALRIM_PARENT, PRr = PR && typeof pW === 'function' && pW(state.date).length && it.wtR && it.wtR[state.cls], PRx = PRr ? (PRr.g ? Object.values(PRr.g).reduce((a, o) => a + (o.x || 0), 0) : (PRr.x || 0) + (PRr.h || 0)) : 0;   /* 학부모: 확인 전엔 개수만, 확인 후엔 미암기/전체 */
@@ -4075,8 +4076,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             const tl = el('div', 'wg-links wg-lines'); tl.setAttribute('role', 'group'); tl.setAttribute('aria-label', '단어 묶음 공부'); tx.append(tl);
             WG_ORD.map(g => [g, ws.filter(w => gc(w) === g)]).filter(o => o[1].length).forEach(([g, gs], i) => {
               const ln = el('div', 'wg-ln'); ln.append(el('span', 'wg-lt', `${cn(++no)} ${nm(g)}`));   /* 회색 개수는 안 보여요 (단어 암기 0/36에 이미 있음) */
-              const a = gs.filter(w => mem.has(wkey(w))).length, bt = el('button', 'wg-go wg-' + g + (a >= gs.length ? ' fin' : '')); bt.type = 'button';
-              bt.append(el('b', null, '단어 암기'), el('span', null, PR ? (PRr && PRr.g && PRr.g[g] ? `${PRr.g[g].x}/${gs.length}` : `${gs.length}개`) : `${a}/${gs.length}`)); bt.setAttribute('aria-label', `${nm(g)} 단어 암기, ${gs.length}개 중 ${a}개 외움`);
+              const a = gs.filter(w => mem.has(wkey(w))).length, bt = el('button', PR ? 'wg-go wg-' + g + (a >= gs.length ? ' fin' : '') : 'nb-btn wg-nb wgn-' + g + (a >= gs.length ? ' ghost' : '')); bt.type = 'button';   /* 학생: 숫자만 있는 버튼 */
+              if (PR) bt.append(el('b', null, '단어 암기')); bt.append(el('span', null, PR ? (PRr && PRr.g && PRr.g[g] ? `${PRr.g[g].x}/${gs.length}` : `${gs.length}개`) : `${a}/${gs.length}`)); bt.setAttribute('aria-label', `${nm(g)} 단어 암기, ${gs.length}개 중 ${a}개 외움`);
               bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; openSet('t:' + it.id); }; ln.append(bt); tl.append(ln); });
             { const w2 = tx.querySelector('.wt-line'); if (w2) tx.append(w2); } }
           else {
