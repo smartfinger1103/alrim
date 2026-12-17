@@ -23,7 +23,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 .p-when { font-family: var(--font-display); font-size: 1.35rem; color: var(--accent); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
 .p-stamp { grid-column: 3; grid-row: 1 / span 3; align-self: center; width: 56px; height: 32px; transform: rotate(var(--rot, -4deg)); mix-blend-mode: multiply; margin: -6px 0 -6px 4px; opacity: .92; }
 .p-stamp svg { width: 100%%; height: 100%%; display: block; overflow: visible; }
-.p-stamp.none { display: grid; place-items: center; border: 2px dashed #B9B9B9; border-radius: 4px; color: #8A8A8A; font-size: .7rem; font-weight: 700; width: 56px; height: 32px; transform: rotate(-3deg); }
+.p-stamp.none { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8A8A8A; width: auto; min-width: 56px; height: auto; transform: none; line-height: 1.15; text-align: center; mix-blend-mode: normal; } .p-stamp.none b { font-size: .78rem; font-weight: 700; } .p-stamp.none span { font-size: .68rem; }
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
@@ -60,13 +60,18 @@ PATCHES = [
     const at = (pW(state.date).pop() || {}).at, P = hwParts(it.task), L = ((it.chkL || {})[state.cls]) || null;
     if (!P) return li === 0 ? pStamp(pChk(it), at) : null;
     const k = P.lineOf[li]; return k >= 0 ? pStamp(L ? L[k] || '' : pChk(it), at) : null; }   /* 1) 2) 번호 줄마다 도장 (번호별 검사가 없던 과제는 전체 결과를 줄마다) */
+  /* 다음 수업 날짜: 지난 수업 요일로 짐작해요 (예: 월·수 수업이면 수요일 다음은 월요일) */
+  function pNext() { const ds = lessonDates(state.cls), cur = studentDates().cur || todayStr(); if (!ds.length) return '';
+    const wd = new Set(ds.slice(-8).map(d => new Date(d + 'T00:00:00').getDay())); const t = new Date(cur + 'T00:00:00'), y = new Date(todayStr() + 'T00:00:00'); y.setDate(y.getDate() - 1); if (t < y) t.setTime(y.getTime());   /* 이미 지난 날짜는 빼고 오늘부터 */
+    for (let i = 1; i <= 14; i++) { t.setDate(t.getDate() + 1); if (wd.has(t.getDay())) return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); } return ''; }
+  const pMD = (d) => { const t = new Date(d + 'T00:00:00'); return (t.getMonth() + 1) + '.' + t.getDate() + '(' + '일월화수목금토'[t.getDay()] + ')'; };
   function pStamp(c, at) {   /* 선생님 숙제 검사 도장 */
-    const S = ({ done: ['완료', '#1E8449'], part: ['일부', '#D9730D'], no: ['안 함', '#C62828'], skip: ['제외', '#7A7A7A'] })[c];
+    const S = ({ done: ['완료', '#1E8449'], part: ['일부만 완료', '#D9730D'], no: ['안 함', '#C62828'], skip: ['제외', '#7A7A7A'] })[c];
     const w = document.createElement('div'); w.className = 'p-stamp' + (S ? '' : ' none'); w.setAttribute('role', 'img');
-    if (!S) { w.textContent = '검사 전'; w.setAttribute('aria-label', '검사 표시 없음'); return w; }
+    if (!S) { const nx = pNext(); w.innerHTML = '<b>확인 예정</b>' + (nx ? '<span>' + pMD(nx) + '</span>' : ''); w.setAttribute('aria-label', '확인 예정' + (nx ? ' ' + kShort(nx) : '')); return w; }
     const d = at ? new Date(at) : null, ds = d ? (d.getMonth() + 1) + '.' + d.getDate() : '';
-    w.setAttribute('aria-label', '숙제 검사 ' + S[0]); w.style.setProperty('--sc', S[1]); w.style.setProperty('--rot', (c === 'done' ? -5 : c === 'part' ? 4 : -3) + 'deg');
-    const id = 'pa' + Math.random().toString(36).slice(2, 8), big = S[0].length > 1 && S[0].includes(' ') ? 21 : 25;
+    w.setAttribute('aria-label', '숙제 검사 ' + S[0]); if (S[0].length > 4) w.style.width = '72px'; w.style.setProperty('--sc', S[1]); w.style.setProperty('--rot', (c === 'done' ? -5 : c === 'part' ? 4 : -3) + 'deg');
+    const id = 'pa' + Math.random().toString(36).slice(2, 8), big = S[0].length > 4 ? 9 : S[0].includes(' ') ? 21 : 25;
     w.innerHTML = `<svg viewBox="0 0 120 68" aria-hidden="true"><g fill="var(--sc)">
       <text x="60" y="40" font-size="${big + 9}" font-weight="900" text-anchor="middle" font-family="Jua, 'Poor Story', sans-serif">${S[0]}</text>
       <text x="60" y="58" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1" opacity=".8">${ds ? '확인 ' + ds : '숙제 확인'}</text></g></svg>`;
@@ -111,7 +116,7 @@ PATCHES = [
      """    $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';
     if (window.ALRIM_PARENT) { const cd = state.date, ps = (state.cls && cd) ? sessionAt(state.cls, cd) : null; let pw = $('pWhen'); if (!pw) { pw = el('p', 'p-when'); pw.id = 'pWhen'; $('sTitle').after(pw); }
       pw.textContent = cd ? '수업 날짜 ' + kLong(cd) + (ps ? ' (' + ps.k + '/' + CYCLE + ')' : '') : '아직 수업 기록이 없어요'; $('sTitle').textContent = (state.cls ? state.cls + ' ' : '') + '과제';
-      const at = pW(cd).map(w => w.pubAt || w.at).sort().pop(); if (at) $('sSub').textContent = '선생님 숙제 확인 ' + fmtTime(at); setTimeout(pSummary, 0); }"""),
+      const at = pW(cd).map(w => w.pubAt || w.at).sort().pop(); if (at) $('sSub').textContent = '선생님 숙제 확인 ' + fmtTime(at); else { const nx = pNext(); if (nx) $('sSub').textContent = '확인 예정 ' + kShort(nx) + ' (다음 수업)'; } setTimeout(pSummary, 0); }"""),
     ("""    if (state.mode === 'student') return studentDates().cur || todayStr();""",
      """    if (window.ALRIM_PARENT) return pDate();
     if (state.mode === 'student') return studentDates().cur || todayStr();"""),
@@ -127,6 +132,7 @@ PATCHES = [
     ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));""",
      """const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
         if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }
+        else if (window.ALRIM_PARENT) row.append(pStamp('', 0));   /* 새로 낸 과제: 확인 예정 (다음 수업 날짜) */
         if (window.ALRIM_PARENT) { const dt = row.querySelector('.nb-dot'); if (dt && !pDot(it, 0, d)) dt.textContent = ''; }"""),
     ("""tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });""",
      """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', pDot(it, li + 1, d) ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
