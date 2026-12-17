@@ -66,7 +66,7 @@ PATCHES = [
     const id = 'pa' + Math.random().toString(36).slice(2, 8), big = S[0].length > 1 && S[0].includes(' ') ? 21 : 25;
     w.innerHTML = `<svg viewBox="0 0 120 68" aria-hidden="true"><g fill="var(--sc)">
       <text x="60" y="40" font-size="${big + 9}" font-weight="900" text-anchor="middle" font-family="Jua, 'Poor Story', sans-serif">${S[0]}</text>
-      <text x="60" y="58" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1" opacity=".8">${ds ? '검사 ' + ds : '숙제 검사'}</text></g></svg>`;
+      <text x="60" y="58" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1" opacity=".8">${ds ? '확인 ' + ds : '숙제 확인'}</text></g></svg>`;
     return w;
   }
   function pSummary() {   /* 숙제 검사 결과를 학부모가 읽기 쉬운 문장으로 요약 (결과 자료로 자동 작성) */
