@@ -106,8 +106,23 @@ const bar=document.createElement('div'); bar.id='ghBar'; bar.style.cssText='posi
 const barTx=document.createElement('span'); const barBt=document.createElement('button'); barBt.type='button'; barBt.textContent='🔄 저장소에서 다시 불러오기'; barBt.style.cssText='padding:4px 10px;border-radius:8px;border:1.5px solid #b08900;background:#fff;cursor:pointer;font:inherit';
 const dlBt=document.createElement('button'); dlBt.type='button'; dlBt.textContent='📥 지금 과제를 파일로 받기'; dlBt.style.cssText=barBt.style.cssText; dlBt.title='이 브라우저에 있는 과제를 파일로 내려받아요 (선생님께 보낼 때 써요)';
 dlBt.onclick=(ev,auto)=>{ try{ const out={at:new Date().toISOString(),draft:localStorage.getItem('alrim2:draft'),snapshot:app.snapshot()}; const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); const t=new Date(), p=n=>String(n).padStart(2,'0'); a.download='alrim-homework-'+t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())+'_'+p(t.getHours())+p(t.getMinutes())+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); dlBt.textContent=auto?'✅ 자동 백업 '+p(t.getHours())+':'+p(t.getMinutes())+' (다운로드 폴더)':'✅ 받았어요 (다운로드 폴더)'; }catch(e){ dlBt.textContent='❌ 받지 못했어요'; } };
-/* 저장·올리기를 누를 때마다 자동으로 과제 파일을 다운로드 폴더에 받아 둬요 (1분 안에 여러 번 누르면 한 번만) */
-let autoDlAt=0; const autoBackup=()=>{ if(Date.now()-autoDlAt<60000) return; autoDlAt=Date.now(); try{ dlBt.onclick(null,true); }catch(_){} };
+/* 과제 백업 파일: 처음 검증할 때 저장할 곳을 한 번 고르면, 그 파일 하나를 계속 덮어써서 최신으로 유지해요 (크롬·엣지).
+   파일 고르기를 못 하는 브라우저는 다운로드 폴더에 시각 붙은 파일로 받아요. */
+const BK={h:null,last:'',at:0};
+const idb=(mode,fn)=>new Promise((ok,no)=>{ const r=indexedDB.open('alrim-backup',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onerror=()=>no(r.error); r.onsuccess=()=>{ const tx=r.result.transaction('kv',mode), st=tx.objectStore('kv'), q=fn(st); tx.oncomplete=()=>ok(q&&q.result); tx.onerror=()=>no(tx.error); }; });
+idb('readonly',st=>st.get('file')).then(h=>{ if(h) BK.h=h; }).catch(()=>{});
+const bkData=()=>JSON.stringify({at:new Date().toISOString(),draft:localStorage.getItem('alrim2:draft'),snapshot:app.snapshot()});
+const bkSig=()=>{ try{ return app.snapshot().data; }catch(_){ return ''; } };
+async function bkWrite(force){ if(!BK.h) return false; try{ if((await BK.h.queryPermission({mode:'readwrite'}))!=='granted') return false; const sig=bkSig(); if(!force && sig===BK.last) return true;
+  const w=await BK.h.createWritable(); await w.write(bkData()); await w.close(); BK.last=sig; BK.at=Date.now(); const t=new Date(), p=n=>String(n).padStart(2,'0'); dlBt.textContent='✅ 과제 백업 파일 최신 '+p(t.getHours())+':'+p(t.getMinutes()); dlBt.title='백업 파일: '+BK.h.name+' (검증·저장할 때와 30초마다 자동으로 덮어써요)'; return true; }catch(_){ return false; } }
+window.alrimBackupNow=async()=>{   /* 검증·저장 버튼을 누를 때 (사용자 클릭이 있어야 파일을 고르거나 권한을 다시 받을 수 있어요) */
+  try{
+    if(!BK.h && window.showSaveFilePicker){ const t=new Date(); BK.h=await window.showSaveFilePicker({suggestedName:'알림장 과제 백업.json',types:[{description:'과제 백업',accept:{'application/json':['.json']}}]}); await idb('readwrite',st=>st.put(BK.h,'file')); }
+    if(BK.h){ if((await BK.h.queryPermission({mode:'readwrite'}))!=='granted') await BK.h.requestPermission({mode:'readwrite'}); if(await bkWrite(true)) return true; }
+  }catch(_){}
+  if(Date.now()-autoDlAt<60000) return false; autoDlAt=Date.now(); try{ dlBt.onclick(null,true); }catch(_){} return false; };
+let autoDlAt=0; const autoBackup=()=>{ window.alrimBackupNow(); };
+setInterval(()=>{ if(BK.h) bkWrite(false); },30000);   /* 과제를 고치면 30초 안에 백업 파일도 최신으로 */
 bar.append(barTx,barBt); document.getElementById('teacherView').prepend(bar);
 dlBt.id='dlBt'; dlBt.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99999;padding:12px 16px;border-radius:12px;border:2px solid #e2c044;background:#fff3b0;color:#1D2A26;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer'; document.body.appendChild(dlBt);
 const kt=iso=>{ try{ const d=new Date(iso); return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }catch(_){ return '?'; } };

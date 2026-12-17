@@ -6661,7 +6661,7 @@ ${text ? '참고용 글이에요 (캡처가 있으면 캡처를 우선으로 보
 
 })();
 </script>
-<script src="github-sync.js?v=20261217-r3"></script><script src="suneung.js?v=20261209-2"></script><nav id="mBar" aria-label="빠른 메뉴">
+<script src="github-sync.js?v=20261217-r4"></script><script src="suneung.js?v=20261209-2"></script><nav id="mBar" aria-label="빠른 메뉴">
   <button type="button" data-mgo="hWt">📝<span>단어테스트</span></button>
   <button type="button" data-mgo="h2s" class="main">✏️<span>과제적기</span></button>
   <button type="button" data-mbottom>📒<span>알림장보기</span></button>
@@ -7108,8 +7108,8 @@ html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8p
       if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (cb) cb(err); } }, 500);
   }
   var msgT = '', msgAt = 0; setInterval(function () { if (msg.textContent !== msgT) { msgT = msg.textContent; msgAt = Date.now(); } if (msgT && !/❌/.test(msgT) && Date.now() - msgAt > 6000) { msg.textContent = ''; msgT = ''; } msg.style.display = msg.textContent ? 'block' : 'none'; }, 300);   /* 알림 말풍선은 6초 뒤 사라져요 (오류는 남겨요) */
-  vb.onclick = function () { verify(); };
-  ub.onclick = function () { verify(function (err) {
+  vb.onclick = function () { try { if (window.alrimBackupNow) window.alrimBackupNow(); } catch (e) {} verify(); };   /* 검증할 때 과제 백업 파일도 최신으로 */
+  ub.onclick = function () { try { if (window.alrimBackupNow) window.alrimBackupNow(); } catch (e) {} verify(function (err) {
     if (err) { msg.textContent = '❌ 오류 ' + err + '개가 있어서 올리지 않았어요. 고친 뒤 다시 눌러 주세요.'; return; }
     var r = row(); var u = r && r.querySelectorAll('button')[1], sid = ({ '김규민': 'gyumin', '조수아': 'sua', '유혜나': 'hyena' })[r && r.dataset.who];
     /* 올린 결과를 이 화면에서 바로 알려 줘요 (실패 이유는 ❌로 남아요) */
