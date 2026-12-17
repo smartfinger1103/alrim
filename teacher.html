@@ -4019,7 +4019,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           // 단어가 붙은 과제는 단어를 다 외워야 완료돼요
           const m = memCount('t:' + it.id, ws);
           if (!d && !(it.wg && !isPron(it))) tx.append(el('small', 'nb-prog', isPron(it) ? `발음 ${m}/${ws.length}개 통과 · 단어마다 3번 PASS하면 완성` : `단어 ${m}/${ws.length}개 외움 · 다 외우면 자동으로 완료`));
-          { const triN = ws.filter(w => triOf(state.cls, w)).length; if (triN) { const ts = el('small', 'nb-lv', '△ 세모 단어 ' + triN + '개'); ts.style.cssText = 'color:var(--p-lv1,var(--lv1,#1E5BD8));font-weight:700'; tx.append(ts); } }
+          { const triN = ws.filter(w => triOf(state.cls, w)).length; if (false && triN) {   /* 세모 단어 줄은 안 보여요 (선생님 요청) */ const ts = el('small', 'nb-lv', '△ 세모 단어 ' + triN + '개'); ts.style.cssText = 'color:var(--p-lv1,var(--lv1,#1E5BD8));font-weight:700'; tx.append(ts); } }
           const lvc = [0, 0, 0, 0]; ws.forEach(w => lvc[missLv(state.cls, w)]++);
           if (false && (lvc[1] || lvc[2] || lvc[3])) {   /* 1번·2번 틀림 줄은 안 보여요 (화면을 깔끔하게) */
             const lv = el('small', 'nb-lv');
