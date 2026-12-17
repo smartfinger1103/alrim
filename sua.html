@@ -1872,7 +1872,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   const memCount = (key, words) => { const s = memSet(key); return words.filter(w => s.has(wkey(w))).length; };
   // 같은 과목끼리 묶어요 (처음 나온 순서대로)
   /* 과목 아이콘 (가독성) */
-  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '✏️' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
+  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '🧩' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
   const subjEn = (k) => { k = String(k || ''); return /발음/.test(k) ? 'Pronunciation' : /단어장/.test(k) ? 'Word Book' : /단어|어휘/.test(k) ? 'Vocabulary' : /듣기/.test(k) ? 'Listening' : /독해/.test(k) ? 'Reading' : /문법책/.test(k) ? 'Grammar Book' : /문법/.test(k) ? 'Grammar' : /교과서|본문/.test(k) ? 'Textbook' : /시험|테스트/.test(k) ? 'Test' : 'Etc.'; };
   function groupBySubject(list) {
     const map = new Map();

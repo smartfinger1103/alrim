@@ -27,6 +27,9 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
+/* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
+html.sk body, body { background: #F9DDE6 !important; }
+html.sk #nb.nb, #nb.nb { --p-bg: #FFEBF1; --p-line: #F0C2D0; --p-margin: #E38FA6; background-color: #FFEBF1 !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 33px, #F0C2D0 33px, #F0C2D0 34px) !important; }
 #nb .nb-g { margin-top: 0; padding-top: 2px; }
 .p-sum { background: #FFF8E6; border: 1.5px solid #EBC97A; border-radius: 14px; padding: 12px 14px; color: #3B2F12; }
 .p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #8A5A00; }
@@ -115,6 +118,8 @@ PATCHES = [
     ("""tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });""",
      """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
     # 단어 학습 시간: 학생 앱과 같은 계산 (구간 끝 = 선생님이 숙제 검사를 저장한 때)
+    # 학부모 앱은 핑크 노트로 (교사가 학생 화면과 한눈에 구별)
+    ("""  function skinGet() { try {""", """  function skinGet() { if (window.ALRIM_PARENT) return { h: 340, k: 1 }; try {"""),
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
      """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { if (!pW(x.dataset.from || '').length) { x.hidden = true; return; } x.hidden = false; }   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;"""),

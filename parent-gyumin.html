@@ -464,6 +464,9 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 @media (prefers-color-scheme: dark) { .p-stamp { mix-blend-mode: normal; } }
 .nb-item:has(.p-stamp) { grid-template-columns: 16px minmax(0, 1fr) auto; }
 #nb .nb-item { padding: 3px 0; }
+/* 학부모 앱은 핑크 노트 (학생 화면과 한눈에 구별) */
+html.sk body, body { background: #F9DDE6 !important; }
+html.sk #nb.nb, #nb.nb { --p-bg: #FFEBF1; --p-line: #F0C2D0; --p-margin: #E38FA6; background-color: #FFEBF1 !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 33px, #F0C2D0 33px, #F0C2D0 34px) !important; }
 #nb .nb-g { margin-top: 0; padding-top: 2px; }
 .p-sum { background: #FFF8E6; border: 1.5px solid #EBC97A; border-radius: 14px; padding: 12px 14px; color: #3B2F12; }
 .p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #8A5A00; }
@@ -1950,7 +1953,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   const memCount = (key, words) => { const s = memSet(key); return words.filter(w => s.has(wkey(w))).length; };
   // 같은 과목끼리 묶어요 (처음 나온 순서대로)
   /* 과목 아이콘 (가독성) */
-  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '✏️' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
+  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '🧩' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
   const subjEn = (k) => { k = String(k || ''); return /발음/.test(k) ? 'Pronunciation' : /단어장/.test(k) ? 'Word Book' : /단어|어휘/.test(k) ? 'Vocabulary' : /듣기/.test(k) ? 'Listening' : /독해/.test(k) ? 'Reading' : /문법책/.test(k) ? 'Grammar Book' : /문법/.test(k) ? 'Grammar' : /교과서|본문/.test(k) ? 'Textbook' : /시험|테스트/.test(k) ? 'Test' : 'Etc.'; };
   function groupBySubject(list) {
     const map = new Map();
@@ -3343,7 +3346,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   /* 학생이 직접 고르는 종이 색 · 글씨체 (이 휴대폰에만 저장) */
   const SKIN_COL = [['', '기본'], [340, '핑크', 1], [200, '하늘', 1], [160, '민트', .85], [48, '레몬', 1], [265, '보라', .8], [18, '피치', 1], [120, '연두', .7]];
   const SKIN_FONT = [['', '기본'], ['Jua', '주아체'], ['Gaegu', '개구쟁이'], ['Hi Melody', '하이멜로디'], ['Poor Story', '푸어스토리'], ['Gowun Dodum', '고운돋움'], ['Nanum Pen Script', '나눔펜']];
-  function skinGet() { try { return JSON.parse(store.get('skin:' + (state.cls || '')) || '{}') || {}; } catch (e) { return {}; } }
+  function skinGet() { if (window.ALRIM_PARENT) return { h: 340, k: 1 }; try { return JSON.parse(store.get('skin:' + (state.cls || '')) || '{}') || {}; } catch (e) { return {}; } }
   function skinSet(o) { store.set('skin:' + (state.cls || ''), JSON.stringify(Object.assign(skinGet(), o))); renderNotebook(); skinDraw(); }
   function skinFont(f) { if (!f || document.getElementById('skf-' + f.replace(/\s/g, ''))) return; const l = document.createElement('link'); l.id = 'skf-' + f.replace(/\s/g, ''); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + '&display=swap'; document.head.append(l); }
   function skinDraw() {

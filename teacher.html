@@ -99,7 +99,7 @@ if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setIt
 .hwc-row.sub .t span::before { content: '└ '; color: var(--muted); }
 .hwc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 7px 0; border-top: 1px dashed var(--line); }
 .wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; font-weight: 700; } .wg-b span { font-size: .78rem; font-weight: 300; opacity: .85; } .nb-act.wg-act { flex-direction: column; align-items: stretch; gap: 5px; } html #nb .wg-links { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 2px; } html #nb .wg-links .wg-go { all: unset; cursor: pointer; display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 0; font-size: .95rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } html #nb .wg-links .wg-go b { font-weight: 700; } html #nb .wg-links .wg-go span { font-weight: 300; font-size: .9em; } html #nb .wg-links .wg-go:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; } html #nb .wg-links .wg-all { color: #3f3d56; } html #nb .wg-links .wg-w { color: #c93636; } html #nb .wg-links .wg-r { color: #23804e; } html #nb .wg-links .wg-b { color: #2563c9; } html #nb .wg-links .wg-go.fin { opacity: .5; text-decoration: line-through; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
-  .wg-boxes { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; } #wgTot { font-size: .88rem; font-weight: 700; color: var(--accent, #4f46e5); margin: 4px 2px 0; } .wg-col { display: flex; flex-direction: column; min-width: 0; } .wg-h { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px; font-size: .92rem; } .wg-h span { color: var(--accent, #4f46e5); font-weight: 700; } #wgBoxes .wg-col textarea { min-height: 112px; width: 100%; box-sizing: border-box; } .wg-tgt { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 6px 0; font-size: .9rem; font-weight: 600; } .wg-tgt label { font-weight: 500; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; } #fbWords .wg-tgt label { flex-direction: row !important; display: inline-flex !important; margin: 0; } #fbWords .wg-tgt input { margin: 0; width: auto !important; min-height: 0; } @media (max-width: 700px) { .wg-boxes { grid-template-columns: 1fr; } }
+  .wg-boxes { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; } #wgTot { font-size: .88rem; font-weight: 700; color: var(--accent, #4f46e5); margin: 4px 2px 0; } .wg-col { display: flex; flex-direction: column; min-width: 0; } .wg-h { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px; font-size: .92rem; } .wg-h span { color: var(--accent, #4f46e5); font-weight: 700; } .wg-src { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin: 2px 0 6px; } .wg-src input { width: 100%; box-sizing: border-box; min-width: 0; } #wgBoxes .wg-col textarea { min-height: 220px; width: 100%; box-sizing: border-box; } .wg-tgt { display: flex; gap: 0; margin: 10px 0 0; border-bottom: 2px solid var(--line, #d6d3cc); } #fbWords .wg-tgt label { position: relative; flex: 1 1 0; min-width: 0; display: flex !important; flex-direction: column !important; align-items: center; gap: 0; margin: 0 0 -2px; padding: 6px 4px; text-align: center; line-height: 1.25; cursor: pointer; border: 2px solid transparent; border-bottom: 0; border-radius: 9px 9px 0 0; font-size: .92rem; white-space: nowrap; color: var(--muted, #666); } #fbWords .wg-tgt input { position: absolute; opacity: 0; width: 1px !important; height: 1px; pointer-events: none; } #fbWords .wg-tgt label span { font-weight: 700; } #fbWords .wg-tgt label em { font-style: normal; font-weight: 300; font-size: .85em; } #fbWords .wg-tgt label em:empty::before { content: '0개'; } #fbWords .wg-tgt label:has(input:checked) { color: var(--ink, #222); background: var(--card, #fff); border-color: var(--line, #d6d3cc); border-bottom: 2px solid var(--card, #fff); } #fbWords .wg-tgt label:has(input:focus-visible) { outline: 2px solid var(--accent, #2f6f4f); outline-offset: -4px; } #wgBoxes .wg-col[hidden] { display: none !important; } #wgBoxes .wg-h { display: none; } @media (max-width: 700px) { .wg-boxes { grid-template-columns: 1fr; } }
   .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .hwc-row .t small { display: block; color: var(--muted); } .hwc-row .auto { color: #1F6FB2; font-size: .85rem; }
 .hwc-st { display: flex; gap: 4px; } .hwc-st button { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: .85rem; }
@@ -889,21 +889,17 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           </div>
           <div class="wordbox fbox" id="fbWords">
             <div class="fhead"><b>📘 외울 단어 (선택)</b><span class="hint fsum-c" id="fwCount"></span><span class="fsp"></span><button type="button" class="small primary fsave" data-kind="w">저장</button><button type="button" class="small ffold" aria-expanded="true">접기 ▲</button></div>
-            <div class="wbook" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px;padding:10px;border:2px solid var(--accent);border-radius:10px;background:var(--soft)">
+            <div class="wbook" style="display:none !important;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px;padding:10px;border:2px solid var(--accent);border-radius:10px;background:var(--soft)">
               <label class="lab">📚 단어 교재명<input type="text" id="fWBook" list="wbookList" autocomplete="off" placeholder="눌러서 고르거나 새로 적기" aria-label="단어 교재명"></label>
               <label class="lab">📖 챕터 / 범위<input type="text" id="fWChap" autocomplete="off" placeholder="새로 적기 (예: Unit 12)" aria-label="단어책 챕터"></label>
               <datalist id="wbookList"></datalist><datalist id="wchapList"></datalist>
               <span class="hint" id="fWChapHint" style="grid-column:1/-1"></span>
             </div>
             <div class="fbody">
-            <div class="wg-tgt" role="radiogroup" aria-label="캡처·파일로 찾은 단어를 넣을 곳">넣을 곳:
-              <label><input type="radio" name="wgTgt" value="w"> ❌ 틀린 단어</label>
-              <label><input type="radio" name="wgTgt" value="r"> 📖 독해 단어</label>
-              <label><input type="radio" name="wgTgt" value="b" checked> 📘 단어장</label></div>
             <div class="inmodes">
               <div class="capzone" id="fCapZone" tabindex="0" role="button" aria-label="방법 1: 단어장 캡처 붙여넣기">
                 <b>① 캡처 붙여넣기</b>
-                <span>찾은 단어는 아래 <b>"넣을 곳"</b> 칸으로 들어가요. 단어장을 화면 캡처(Win+Shift+S)한 뒤 이 칸을 누르고 <b>Ctrl+V</b>. 캡처 이미지를 끌어다 놓아도 돼요.</span>
+                <span>찾은 단어는 아래에서 고른 탭으로 들어가요. 단어장을 화면 캡처(Win+Shift+S)한 뒤 이 칸을 누르고 <b>Ctrl+V</b>. 캡처 이미지를 끌어다 놓아도 돼요.</span>
               </div>
               <div class="capzone file" id="fFileZone">
                 <b>② 파일 올리기</b>
@@ -911,14 +907,18 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
                 <label class="btn small primary">파일 고르기<input type="file" id="fWordFile" multiple accept=".xlsx,.xls,.csv,.ods,.txt,.tsv,.md,.docx,.pdf,.hwp,image/*"></label>
               </div>
             </div>
+            <div class="wg-tgt" role="radiogroup" aria-label="단어 묶음 고르기 (캡처·파일 단어도 이 묶음에 들어가요)">
+              <label><input type="radio" name="wgTgt" value="w"><span>틀린 단어</span><em id="wgT-w"></em></label>
+              <label><input type="radio" name="wgTgt" value="r"><span>독해 단어</span><em id="wgT-r"></em></label>
+              <label><input type="radio" name="wgTgt" value="b" checked><span>단어장</span><em id="wgT-b"></em></label></div>
             <div class="wg-boxes" id="wgBoxes">
-              <div class="wg-col"><div class="wg-h"><b>❌ 틀린 단어</b><span id="wgN-w"></span></div><textarea class="mono" id="fWG-w" spellcheck="false" aria-label="틀린 단어" placeholder="단어 시험에서 틀린 단어&#10;apple - 사과"></textarea></div>
-              <div class="wg-col"><div class="wg-h"><b>📖 독해 단어</b><span id="wgN-r"></span></div><textarea class="mono" id="fWG-r" spellcheck="false" aria-label="독해 단어" placeholder="독해 지문에서 나온 단어&#10;look after - 돌보다"></textarea></div>
-              <div class="wg-col"><div class="wg-h"><b>📘 단어장</b><span id="wgN-b"></span></div><textarea class="mono" id="fWG-b" spellcheck="false" aria-label="단어장 단어" placeholder="단어장 교재 단어&#10;decide - 결정하다"></textarea></div>
+              <div class="wg-col" data-g="w"><div class="wg-h"><b>❌ 틀린 단어</b><span id="wgN-w"></span></div><textarea class="mono" id="fWG-w" spellcheck="false" aria-label="틀린 단어" placeholder="단어 시험에서 틀린 단어&#10;apple - 사과"></textarea></div>
+              <div class="wg-col" data-g="r" hidden><div class="wg-h"><b>📖 독해 단어</b><span id="wgN-r"></span></div><div class="wg-src"><input type="text" id="fWS-r-book" list="wgList-r" autocomplete="off" placeholder="교재명" aria-label="독해 단어 교재명"><input type="text" id="fWS-r-chap" autocomplete="off" placeholder="범위 (예: p.30-32, Day 9)" aria-label="독해 단어 범위"><datalist id="wgList-r"></datalist></div><textarea class="mono" id="fWG-r" spellcheck="false" aria-label="독해 단어" placeholder="독해 지문에서 나온 단어&#10;look after - 돌보다"></textarea></div>
+              <div class="wg-col" data-g="b" hidden><div class="wg-h"><b>📘 단어장</b><span id="wgN-b"></span></div><div class="wg-src"><input type="text" id="fWS-b-book" list="wgList-b" autocomplete="off" placeholder="교재명" aria-label="단어장 교재명"><input type="text" id="fWS-b-chap" autocomplete="off" placeholder="범위 (예: p.30-32, Day 9)" aria-label="단어장 범위"><datalist id="wgList-b"></datalist></div><textarea class="mono" id="fWG-b" spellcheck="false" aria-label="단어장 단어" placeholder="단어장 교재 단어&#10;decide - 결정하다"></textarea></div>
             </div>
             <div id="wgTot" aria-live="polite"></div>
             <textarea class="mono" id="fWords" hidden style="display:none" spellcheck="false" aria-label="이 과제의 단어 목록" placeholder="찾은 단어가 여기에 들어와요. 직접 고칠 수 있어요.&#10;apple - 사과&#10;look after - 돌보다"></textarea>
-            <p class="hint">틀린 단어 · 독해 단어 · 단어장을 칸마다 따로 적어요. 학생 화면에서 묶음별로도, ALL로 한꺼번에도 공부할 수 있어요. 찾은 단어는 "넣을 곳"으로 고른 칸에 들어가요. 직접 쓰거나 엑셀에서 복사해 붙여넣어도 돼요. 한글(hwp)은 PDF나 워드로 저장해서 올려 주세요. 넣은 단어는 학생 화면에서 이 과제의 단어 공부로 나와요.</p>
+            <p class="hint">틀린 단어 · 독해 단어 · 단어장을 칸마다 따로 적어요. 학생 화면에서 묶음별로도, ALL로 한꺼번에도 공부할 수 있어요. 캡처·파일로 찾은 단어는 고른 탭에 들어가요. 직접 쓰거나 엑셀에서 복사해 붙여넣어도 돼요. 한글(hwp)은 PDF나 워드로 저장해서 올려 주세요. 넣은 단어는 학생 화면에서 이 과제의 단어 공부로 나와요.</p>
             </div>
           </div>
           <details class="wordbox fbox" id="waBox" hidden style="display:none !important;padding:10px 12px">
@@ -3680,7 +3680,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   const memCount = (key, words) => { const s = memSet(key); return words.filter(w => s.has(wkey(w))).length; };
   // 같은 과목끼리 묶어요 (처음 나온 순서대로)
   /* 과목 아이콘 (가독성) */
-  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '✏️' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
+  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '🧩' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
   const subjEn = (k) => { k = String(k || ''); return /발음/.test(k) ? 'Pronunciation' : /단어장/.test(k) ? 'Word Book' : /단어|어휘/.test(k) ? 'Vocabulary' : /듣기/.test(k) ? 'Listening' : /독해/.test(k) ? 'Reading' : /문법책/.test(k) ? 'Grammar Book' : /문법/.test(k) ? 'Grammar' : /교과서|본문/.test(k) ? 'Textbook' : /시험|테스트/.test(k) ? 'Test' : 'Etc.'; };
   function groupBySubject(list) {
     const map = new Map();
@@ -4802,13 +4802,20 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const tgt = () => (document.querySelector('input[name=wgTgt]:checked') || {}).value || 'b';
     let gmap = new Map(), gsrc = null, last = null;
     const srcE = () => { const id = state.editing || ta.dataset.loaded; return id ? D.entries.find(x => x.id === id) || null : null; };
-    function reinit() { const e = srcE(), id = e ? e.id : ''; if (id === gsrc) return; gsrc = id; gmap = new Map();
+    const SG = ['r', 'b'], sIn = (g, k) => $('fWS-' + g + '-' + k);
+    function loadSrc(e) { const who = $('fWho').value, mine = D.entries.filter(x => x.wgSrc && forWho(x.who, who) && x.who).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      SG.forEach(g => { const s = e && e.wgSrc && e.wgSrc[g], last = mine.find(x => x.wgSrc[g] && x.wgSrc[g].book);
+        sIn(g, 'book').value = s ? s.book || '' : e && e.wgSrc ? '' : (last ? last.wgSrc[g].book : ''); sIn(g, 'chap').value = s ? s.chap || '' : '';
+        const dl = $('wgList-' + g); dl.textContent = ''; [...new Set(mine.map(x => x.wgSrc[g] && x.wgSrc[g].book).filter(Boolean))].forEach(v => dl.append(new Option(v))); }); }
+    function reinit() { const e = srcE(), id = e ? e.id : ''; if (id === gsrc) return; gsrc = id; gmap = new Map(); loadSrc(e);
       if (!e) return; const W = new Set((e.wg && e.wg.w) || []), Rd = new Set((e.wg && e.wg.r) || []);
       parseWords(e.words || '', '').forEach(w => { const k = enk(w); gmap.set(k, W.has(k) ? 'w' : Rd.has(k) ? 'r' : 'b'); }); }
     function sum() { const n = {}, seen = new Set(); let dup = 0;   /* 여러 칸에 같은 단어가 있으면 앞 칸(틀린→독해→단어장)에만 세요 */
-      GS.forEach(g => { n[g] = 0; parseWords(box(g).value, '').forEach(w => { const k = enk(w); if (seen.has(k)) { dup++; return; } seen.add(k); n[g]++; }); $('wgN-' + g).textContent = n[g] + '개'; });
+      GS.forEach(g => { n[g] = 0; parseWords(box(g).value, '').forEach(w => { const k = enk(w); if (seen.has(k)) { dup++; return; } seen.add(k); n[g]++; }); $('wgN-' + g).textContent = n[g] + '개'; if ($('wgT-' + g)) $('wgT-' + g).textContent = n[g] + '개'; });
       const t = `틀린 ${n.w} + 독해 ${n.r} + 단어장 ${n.b} = 모두 ${n.w + n.r + n.b}개` + (dup ? ` (겹친 단어 ${dup}개는 앞 칸에만 넣어요)` : ''); if ($('wgTot')) $('wgTot').textContent = n.w + n.r + n.b ? t : ''; return t; }
     window.__wgSum = sum;
+    const showTab = () => { const g = tgt(); document.querySelectorAll('#wgBoxes .wg-col').forEach(c => { c.hidden = c.dataset.g !== g; }); };
+    document.querySelectorAll('input[name=wgTgt]').forEach(r => r.addEventListener('change', showTab)); showTab();
     function render() { reinit(); setTimeout(sum, 0); const out = { w: [], r: [], b: [] }, seen = new Set();
       String(ta.value || '').split('\n').forEach(l => { const w = one(l); if (!w) return; const k = enk(w); if (seen.has(k)) return; seen.add(k);
         let g = gmap.get(k); if (!g) { g = tgt(); gmap.set(k, g); } out[g].push(l.trim()); });
@@ -4819,7 +4826,12 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     window.__wgApply = (e) => {   /* 저장할 때 어느 칸 단어인지 과제에 적어요 */
       const W0 = new Set((e.wg && e.wg.w) || []), R0 = new Set((e.wg && e.wg.r) || []), W = [], Rd = [];
       parseWords(e.words || '', '').forEach(w => { const k = enk(w), g = gmap.get(k) || (W0.has(k) ? 'w' : R0.has(k) ? 'r' : 'b'); if (g === 'w') W.push(k); else if (g === 'r') Rd.push(k); });
-      e.wg = { w: [...new Set(W)], r: [...new Set(Rd)] }; gsrc = null; };
+      e.wg = { w: [...new Set(W)], r: [...new Set(Rd)] };
+      const src = {}; SG.forEach(g => { const book = sIn(g, 'book').value.trim(), chap = sIn(g, 'chap').value.trim(); if (book || chap) src[g] = { book, chap }; });
+      e.wgSrc = src;   /* 과제 제목에도 어디 부분인지 붙여요: 암기해야 할 단어 : 독해 리딩튜터 p.30 · 단어장 ASAP Day 9 */
+      const nm = { r: '독해', b: '단어장' }, lab = SG.filter(g => src[g] && e.wg && (g === 'r' ? e.wg.r.length : parseWords(e.words || '', '').length > e.wg.w.length + e.wg.r.length)).map(g => nm[g] + ' ' + [src[g].book, src[g].chap].filter(Boolean).join(' ')).join(' · ');
+      if (lab) { e.book = lab; delete e.chap; } else { delete e.book; delete e.chap; }
+      gsrc = null; };
     GS.forEach(g => { const b = box(g);
       b.addEventListener('input', fromBoxes);
       b.addEventListener('paste', () => setTimeout(fromBoxes, 0));
@@ -7051,6 +7063,9 @@ html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8p
     if (window.ResizeObserver) { var ro = new ResizeObserver(function (en) { en.forEach(function (x) { var h = Math.round(x.target.offsetHeight); if (h < 60) return; [fw, fp].forEach(function (t) { if (t !== x.target && Math.abs(t.offsetHeight - h) > 2) t.style.height = h + 'px'; }); hh = h; try { localStorage.setItem('alrim2:wh', String(h)); } catch (e) {} }); });
       ro.observe(fw); ro.observe(fp); }
   })();
+  /* 단어 3묶음 탭과 칸을 왼쪽 '단어' 칸에 넣어요 (발음 단어는 오른쪽 그대로) */
+  (function () { var fw = $('fWords'), L = fw && fw.parentNode; if (!L || !L.classList.contains('wpane')) return;
+    ['.wg-tgt', '#wgBoxes', '#wgTot'].forEach(function (q) { var x = document.querySelector(q); if (x) L.insertBefore(x, fw); }); L.classList.add('wg-pane'); })();
   /* 단어: 교재명 · 범위 · 캡처 붙여넣기 · 파일 올리기를 한 줄에 */
   (function () { var fw = $('fbWords'); if (!fw) return; var wb = fw.querySelector('.wbook'), im = fw.querySelector('.inmodes'); if (!wb || !im) return;
     var row = document.createElement('div'); row.id = 'wRow'; wb.parentNode.insertBefore(row, wb); row.appendChild(wb); row.appendChild(im); })();
