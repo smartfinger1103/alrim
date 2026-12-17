@@ -4795,8 +4795,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     $('fwCount').textContent = msg || (n ? (window.__wgSum ? window.__wgSum() : `단어 ${n}개 (1~${n}번)`) : '');
     let L = $('fwList');
     if (!L) { L = document.createElement('div'); L.id = 'fwList'; L.setAttribute('aria-label', '번호 붙은 단어 미리보기'); $('fWords').after(L); }
-    L.textContent = ''; L.hidden = true;   /* 칸 3개(틀린·독해·단어장)가 미리보기를 대신해요 */
-    ws.forEach(w => { const r = el('div', 'fwl'); r.append(el('span', 'wno', w.no), el('b', null, w.en), el('span', null, ' - ' + w.ko)); L.append(r); });
+    { const tot = $('wgTot'); if (tot && L.previousElementSibling !== tot) tot.after(L); }   /* 단어 칸 바로 아래에 */
+    L.textContent = '';   /* 번호 붙은 단어 미리보기: 지금 연 탭(틀린·독해·단어장)의 단어만, 학생 화면과 같은 번호로 */
+    const g0 = window.__wgTab ? window.__wgTab() : '', ws2 = g0 && window.__wgOf ? ws.filter(w => window.__wgOf(w) === g0) : ws; L.hidden = !ws2.length;
+    ws2.forEach(w => { const r = el('div', 'fwl'); r.append(el('span', 'wno', w.no), el('b', null, w.en), el('span', null, ' - ' + w.ko)); L.append(r); });
   }
   { let last = null; setInterval(() => { const v = $('fWords') && $('fWords').value; if (v !== last) { last = v; try { fwCount(); } catch (e) {} } }, 700); }
   $('fWords').addEventListener('input', () => fwCount());
@@ -4820,8 +4822,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     function sum() { const n = {}, seen = new Set(); let dup = 0;   /* 여러 칸에 같은 단어가 있으면 앞 칸(틀린→독해→단어장)에만 세요 */
       GS.forEach(g => { n[g] = 0; parseWords(box(g).value, '').forEach(w => { const k = enk(w); if (seen.has(k)) { dup++; return; } seen.add(k); n[g]++; }); $('wgN-' + g).textContent = n[g] + '개'; if ($('wgT-' + g)) $('wgT-' + g).textContent = n[g] + '개'; });
       const t = `틀린 ${n.w} + 독해 ${n.r} + 단어장 ${n.b} = 모두 ${n.w + n.r + n.b}개` + (dup ? ` (겹친 단어 ${dup}개는 앞 칸에만 넣어요)` : ''); if ($('wgTot')) $('wgTot').textContent = n.w + n.r + n.b ? t : ''; return t; }
-    window.__wgSum = sum;
-    const showTab = () => { const g = tgt(); document.querySelectorAll('#wgBoxes .wg-col').forEach(c => { c.hidden = c.dataset.g !== g; }); };
+    window.__wgSum = sum; window.__wgOf = (w) => gmap.get(enk(w)) || ''; window.__wgTab = tgt;
+    const showTab = () => { const g = tgt(); document.querySelectorAll('#wgBoxes .wg-col').forEach(c => { c.hidden = c.dataset.g !== g; }); try { fwCount(); } catch (e) {} };
     document.querySelectorAll('input[name=wgTgt]').forEach(r => r.addEventListener('change', showTab)); showTab();
     function render() { reinit(); setTimeout(sum, 0); const out = { w: [], r: [], b: [] }, seen = new Set();
       String(ta.value || '').split('\n').forEach(l => { const w = one(l); if (!w) return; const k = enk(w); if (seen.has(k)) return; seen.add(k);
