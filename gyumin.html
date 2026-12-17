@@ -406,7 +406,8 @@ section.card h2 { margin: 0; font-family: var(--font-display); font-weight: 400;
 .nb-sub { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; color: var(--p-acc); border-bottom: 3px solid var(--p-chip); padding-bottom: 2px; display: flex; align-items: baseline; gap: 8px; }
 .nb-sub small { font-size: 0.85rem; color: var(--p-sub); }
 .nb-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; }
-.nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
+.wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; } .wg-b span { font-size: .78rem; opacity: .8; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
+  .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .nb-dot { color: var(--p-acc); font-weight: 700; text-align: center; }
 .nb-t { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; font-size: 1.08rem; line-height: 1.45; }
 .nb-t small { display: block; font-size: 0.82rem; color: var(--p-sub); white-space: normal; }
@@ -1858,6 +1859,12 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   const CHUNK = 20;
   let MEM = {}; try { MEM = JSON.parse(store.get('mem') || '{}') || {}; } catch (e) { MEM = {}; }
   const wkey = (w) => w.en.toLowerCase() + '|' + w.ko;
+  /* 단어 과제 안의 3가지 묶음: 틀린 단어(w) · 독해 단어(r) · 단어장(b). 교사 앱에서 따로 넣은 과제(e.wg)에만 생겨요 */
+  const WG_NAME = { w: '틀린 단어', r: '독해 단어', b: '단어장' }, WG_ORD = ['w', 'r', 'b'];
+  const wgOf = (list) => { list = (list || []).filter(e => e && e.wg); if (!list.length) return null;
+    const W = new Set(), Rd = new Set(); list.forEach(e => { (e.wg.w || []).forEach(k => W.add(k)); (e.wg.r || []).forEach(k => Rd.add(k)); });
+    return (w) => { const k = String(w.en || '').trim().toLowerCase(); return W.has(k) ? 'w' : Rd.has(k) ? 'r' : 'b'; }; };
+  const gw = (x) => !x ? [] : x.gc && quiz.grp ? x.words.filter(w => x.gc(w) === quiz.grp) : x.words;
   const DSETS = {};   /* 같은 날 단어 과제 여러 개를 한 번에 공부하는 묶음: 'd:날짜' → 각 과제 키 */
   const memSet = (key) => { const u = new Set(MEM[key] || []); if (DSETS[key]) DSETS[key].forEach(k => (MEM[k] || []).forEach(x => u.add(x))); return u; };
   function memAdd(key, w) { if (DSETS[key]) DSETS[key].forEach(k => memAdd(k, w)); const s = memSet(key); if (s.has(wkey(w))) return; s.add(wkey(w)); MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
@@ -1945,6 +1952,8 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           // 단어가 붙은 과제는 단어를 다 외워야 완료돼요
           const m = memCount('t:' + it.id, ws);
           if (!d) tx.append(el('small', 'nb-prog', isPron(it) ? `발음 ${m}/${ws.length}개 통과 · 단어마다 3번 PASS하면 완성` : `단어 ${m}/${ws.length}개 외움 · 다 외우면 자동으로 완료`));
+          if (!isPron(it) && it.wg) { const gc = wgOf([it]), mem = memSet('t:' + it.id), gl = el('small', 'nb-prog wg-line');
+            gl.textContent = WG_ORD.map(g => { const gs = ws.filter(w => gc(w) === g); return gs.length ? `${WG_NAME[g]} ${gs.filter(w => mem.has(wkey(w))).length}/${gs.length}` : ''; }).filter(Boolean).join(' · '); tx.append(gl); }
           if (!isPron(it)) { const wl = el('small', 'wt-line'); wl.dataset.from = it.date; wl.style.cssText = 'display:block;font-weight:600'; tx.append(wl); setTimeout(wtLines, 0); }
           { const triN = ws.filter(w => triOf(state.cls, w)).length; if (triN) { const ts = el('small', 'nb-lv', '△ 세모 단어 ' + triN + '개'); ts.style.cssText = 'color:var(--p-lv1,var(--lv1,#1E5BD8));font-weight:700'; tx.append(ts); } }
           const lvc = [0, 0, 0, 0]; ws.forEach(w => lvc[missLv(state.cls, w)]++);
@@ -2837,14 +2846,14 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const dates = sd ? [sd.cur, sd.prev].filter(Boolean) : [state.date];
     dates.forEach(d => items().filter(it => it.date === d && forMe(it) && it.words).forEach(it => {
       const ws = parseWords(it.words, it.cls).map(w => Object.assign(w, { unit: '' }));
-      if (ws.length) sets.push({ key: 't:' + it.id, label: kShort(d) + ' ' + (it.subject ? '[' + it.subject + '] ' : '') + it.task.split('\n')[0].slice(0, 40), words: ws, task: it });
+      if (ws.length) sets.push({ key: 't:' + it.id, label: kShort(d) + ' ' + (it.subject ? '[' + it.subject + '] ' : '') + it.task.split('\n')[0].slice(0, 40), words: ws, task: it, gc: isPron(it) ? null : wgOf([it]) });
     }));
     /* 같은 날 단어 과제가 여러 개면 한꺼번에 공부하는 묶음도 만들어요 */
     dates.forEach(d => { const g = items().filter(it => it.date === d && forMe(it) && it.words && !isPron(it)); if (g.length < 2) return;
       const seen = new Set(), ws = []; g.forEach(it => parseWords(it.words, it.cls).forEach(w => { const k = wkey(w); if (!seen.has(k)) { seen.add(k); ws.push(Object.assign(w, { unit: '' })); } }));
       const key = 'd:' + d; DSETS[key] = g.map(it => 't:' + it.id);
       ws.forEach((w, i) => { w.no = i + 1; });
-      sets.unshift({ key, label: kShort(d) + ' 단어 모두 (' + g.length + '개 과제)', title: '단어 공부 · ' + g.length + '개 과제 모두', words: ws, task: g[0], tasks: g }); });
+      sets.unshift({ key, label: kShort(d) + ' 단어 모두 (' + g.length + '개 과제)', title: '단어 공부 · ' + g.length + '개 과제 모두', words: ws, task: g[0], tasks: g, gc: wgOf(g) }); });
     const units = [...new Set(quiz.words.map(w => w.unit))];
     units.forEach(u => sets.push({ key: 'u:' + u, label: u || '단어장', words: quiz.words.filter(w => w.unit === u) }));
     // 단어 시험에서 틀렸던 단어만 모아서 다시 공부할 수 있어요
@@ -3293,10 +3302,19 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     dir.value = quiz.dir; row.append(dir);
     b.append(row);
     const cur = () => sets.find(x => x.key === sel.value) || sets[0];
+    const gbar = el('div', 'wg-bar'); gbar.setAttribute('role', 'group'); gbar.setAttribute('aria-label', '단어 묶음 고르기');
+    const fillG = () => { const x = cur(); gbar.textContent = ''; gbar.hidden = !(x && x.gc); if (gbar.hidden) { quiz.grp = ''; return; }
+      const mem = memSet(x.key), opts = [['', 'ALL (모두 섞어서)', x.words]].concat(WG_ORD.map(g => [g, WG_NAME[g], x.words.filter(w => x.gc(w) === g)]).filter(o => o[2].length));
+      if (!opts.some(o => o[0] === (quiz.grp || ''))) quiz.grp = '';
+      opts.forEach(([g, name, ws]) => { const a = ws.filter(w => mem.has(wkey(w))).length;
+        const bt = el('button', 'wg-b' + ((quiz.grp || '') === g ? ' on' : '')); bt.type = 'button'; bt.setAttribute('aria-pressed', String((quiz.grp || '') === g));
+        bt.append(el('b', null, name), el('span', null, `전체 ${ws.length} / 암기 ${a} / 미암기 ${ws.length - a}`));
+        bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; fillG(); fillChunks(); }; gbar.append(bt); }); };
+    b.append(gbar);
     const prog = el('div', 'q-prog');
     const chunkSel = el('select'); chunkSel.id = 'qChunk'; chunkSel.setAttribute('aria-label', '공부할 범위');
     const fillChunks = () => {
-      const x = cur(), ws = x.words, mem = memSet(x.key), n = memCount(x.key, ws);
+      const x = cur(), ws = gw(x), mem = memSet(x.key), n = memCount(x.key, ws);
       prog.textContent = `${ws.length}개 중 ${n}개 외웠어요` + (n === ws.length ? ' · 모두 외웠어요!' : '');
       chunkSel.textContent = '';
       const left = ws.filter(w => !mem.has(wkey(w))).length;
@@ -3307,12 +3325,12 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       else chunkSel.value = (left && n) ? 'left' : 'all';   // 일부만 외웠으면 남은 단어부터
       chunkSel.hidden = !(left && n);
     };
-    sel.onchange = () => { quiz.chunk = ''; fillChunks(); };
-    fillChunks();
+    sel.onchange = () => { quiz.chunk = ''; quiz.grp = ''; fillG(); fillChunks(); };
+    fillG(); fillChunks();
     const row2 = el('div', 'row'); row2.append(chunkSel); b.append(prog, row2);
     const pick = () => {
       quiz.set = cur(); quiz.dir = dir.value; quiz.chunk = chunkSel.value;
-      const ws = quiz.set.words, v = chunkSel.value, mem = memSet(quiz.set.key);
+      const ws = gw(quiz.set), v = chunkSel.value, mem = memSet(quiz.set.key);
       if (chunkSel.hidden || v === 'all') return ws;
       if (v === 'left') return ws.filter(w => !mem.has(wkey(w)));
       return ws;
@@ -3331,8 +3349,8 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   function showList(onlyLeft, hideKo) {
     const set = quiz.set, b = $('qBody'); b.textContent = '';
     if (!set) return quizHome();
-    const key = set.key, ws = set.words, mem = memSet(key), n = memCount(key, ws), left = ws.length - n;
-    b.append(el('div', 'q-prog', `${set.label} · ${ws.length}개 중 ${n}개 외웠어요` + (left ? ` · 못 외운 단어 ${left}개` : ' · 모두 외웠어요!')));
+    const key = set.key, ws = gw(set), mem = memSet(key), n = memCount(key, ws), left = ws.length - n;
+    b.append(el('div', 'q-prog', `${set.label}${set.gc && quiz.grp ? ' · ' + WG_NAME[quiz.grp] : ''} · ${ws.length}개 중 ${n}개 외웠어요` + (left ? ` · 못 외운 단어 ${left}개` : ' · 모두 외웠어요!')));
     const bar = el('div', 'q-bar'); const fill = el('i'); fill.style.width = (ws.length ? n / ws.length * 100 : 0) + '%'; bar.append(fill); b.append(bar);
     const tabs = el('div', 'row');
     const t1 = el('button', onlyLeft ? null : 'on', `전체 ${ws.length}개`); t1.type = 'button'; t1.onclick = () => showList(false, hideKo);
@@ -3357,7 +3375,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       const ck = el('button', got ? 'small primary' : 'small', got ? '✓ 외움' : '외웠어요'); ck.type = 'button';
       ck.onclick = () => {
         if (got) memDel(key, w); else memAdd(key, w);
-        if (set.task && memCount(key, ws) >= ws.length && !isDone(set.task)) setDone([set.task], true);
+        if (set.task && memCount(key, set.words) >= set.words.length && !isDone(set.task)) setDone([set.task], true);
         renderTodo(); showList(onlyLeft, hideKo);
       };
       ac.append(ck); li.append(tx, ac); ul.append(li);
@@ -3513,7 +3531,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const row = el('div', 'row');
     if (hard.length) { const r = el('button', 'primary', '헷갈린 단어만 다시'); r.type = 'button'; r.onclick = () => startCards(hard.map(x => x[0]), false); row.append(r); }
     if (quiz.set && !allDone) {
-      const mem = memSet(quiz.set.key), left = setAll.filter(w => !mem.has(wkey(w)));
+      const mem = memSet(quiz.set.key), gl = gw(quiz.set).filter(w => !mem.has(wkey(w))), left = gl.length ? gl : setAll.filter(w => !mem.has(wkey(w)));
       const nx = el('button', hard.length ? null : 'primary', `못 외운 단어 ${left.length}개 이어서 공부`); nx.type = 'button';
       nx.onclick = () => startStudy(left, 0); row.append(nx);
     }

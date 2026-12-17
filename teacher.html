@@ -98,7 +98,9 @@ if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setIt
 .hwc-row.sub { padding-left: 20px; border-top-style: dotted; }
 .hwc-row.sub .t span::before { content: '└ '; color: var(--muted); }
 .hwc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 7px 0; border-top: 1px dashed var(--line); }
-.nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
+.wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; } .wg-b span { font-size: .78rem; opacity: .8; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
+  .wg-boxes { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; } #wgTot { font-size: .88rem; font-weight: 700; color: var(--accent, #4f46e5); margin: 4px 2px 0; } .wg-col { display: flex; flex-direction: column; min-width: 0; } .wg-h { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px; font-size: .92rem; } .wg-h span { color: var(--accent, #4f46e5); font-weight: 700; } #wgBoxes .wg-col textarea { min-height: 112px; width: 100%; box-sizing: border-box; } .wg-tgt { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 6px 0; font-size: .9rem; font-weight: 600; } .wg-tgt label { font-weight: 500; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; } #fbWords .wg-tgt label { flex-direction: row !important; display: inline-flex !important; margin: 0; } #fbWords .wg-tgt input { margin: 0; width: auto !important; min-height: 0; } @media (max-width: 700px) { .wg-boxes { grid-template-columns: 1fr; } }
+  .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .hwc-row .t small { display: block; color: var(--muted); } .hwc-row .auto { color: #1F6FB2; font-size: .85rem; }
 .hwc-st { display: flex; gap: 4px; } .hwc-st button { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: .85rem; }
 .hwc-st button.on.done { background: #DDF5E6; border-color: #2F9D5B; color: #1F7A43; font-weight: 700; } .hwc-st button.on.part { background: #FFF1CC; border-color: #D9A300; color: #8A6400; font-weight: 700; } .hwc-st button.on.skip { background: #ECECEC; border-color: #888; color: #444; font-weight: 700; } .hwc-st button.on.no { background: #FFE0E0; border-color: #D23B3B; color: #B02020; font-weight: 700; }
@@ -894,10 +896,14 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
               <span class="hint" id="fWChapHint" style="grid-column:1/-1"></span>
             </div>
             <div class="fbody">
+            <div class="wg-tgt" role="radiogroup" aria-label="캡처·파일로 찾은 단어를 넣을 곳">넣을 곳:
+              <label><input type="radio" name="wgTgt" value="w"> ❌ 틀린 단어</label>
+              <label><input type="radio" name="wgTgt" value="r"> 📖 독해 단어</label>
+              <label><input type="radio" name="wgTgt" value="b" checked> 📘 단어장</label></div>
             <div class="inmodes">
               <div class="capzone" id="fCapZone" tabindex="0" role="button" aria-label="방법 1: 단어장 캡처 붙여넣기">
                 <b>① 캡처 붙여넣기</b>
-                <span>단어장을 화면 캡처(Win+Shift+S)한 뒤 이 칸을 누르고 <b>Ctrl+V</b>. 캡처 이미지를 끌어다 놓아도 돼요.</span>
+                <span>찾은 단어는 아래 <b>"넣을 곳"</b> 칸으로 들어가요. 단어장을 화면 캡처(Win+Shift+S)한 뒤 이 칸을 누르고 <b>Ctrl+V</b>. 캡처 이미지를 끌어다 놓아도 돼요.</span>
               </div>
               <div class="capzone file" id="fFileZone">
                 <b>② 파일 올리기</b>
@@ -905,8 +911,14 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
                 <label class="btn small primary">파일 고르기<input type="file" id="fWordFile" multiple accept=".xlsx,.xls,.csv,.ods,.txt,.tsv,.md,.docx,.pdf,.hwp,image/*"></label>
               </div>
             </div>
-            <textarea class="mono" id="fWords" spellcheck="false" aria-label="이 과제의 단어 목록" placeholder="찾은 단어가 여기에 들어와요. 직접 고칠 수 있어요.&#10;apple - 사과&#10;look after - 돌보다"></textarea>
-            <p class="hint">찾은 단어는 위 칸에 들어가요. 직접 쓰거나 엑셀에서 복사해 붙여넣어도 돼요. 한글(hwp)은 PDF나 워드로 저장해서 올려 주세요. 넣은 단어는 학생 화면에서 이 과제의 단어 공부로 나와요.</p>
+            <div class="wg-boxes" id="wgBoxes">
+              <div class="wg-col"><div class="wg-h"><b>❌ 틀린 단어</b><span id="wgN-w"></span></div><textarea class="mono" id="fWG-w" spellcheck="false" aria-label="틀린 단어" placeholder="단어 시험에서 틀린 단어&#10;apple - 사과"></textarea></div>
+              <div class="wg-col"><div class="wg-h"><b>📖 독해 단어</b><span id="wgN-r"></span></div><textarea class="mono" id="fWG-r" spellcheck="false" aria-label="독해 단어" placeholder="독해 지문에서 나온 단어&#10;look after - 돌보다"></textarea></div>
+              <div class="wg-col"><div class="wg-h"><b>📘 단어장</b><span id="wgN-b"></span></div><textarea class="mono" id="fWG-b" spellcheck="false" aria-label="단어장 단어" placeholder="단어장 교재 단어&#10;decide - 결정하다"></textarea></div>
+            </div>
+            <div id="wgTot" aria-live="polite"></div>
+            <textarea class="mono" id="fWords" hidden style="display:none" spellcheck="false" aria-label="이 과제의 단어 목록" placeholder="찾은 단어가 여기에 들어와요. 직접 고칠 수 있어요.&#10;apple - 사과&#10;look after - 돌보다"></textarea>
+            <p class="hint">틀린 단어 · 독해 단어 · 단어장을 칸마다 따로 적어요. 학생 화면에서 묶음별로도, ALL로 한꺼번에도 공부할 수 있어요. 찾은 단어는 "넣을 곳"으로 고른 칸에 들어가요. 직접 쓰거나 엑셀에서 복사해 붙여넣어도 돼요. 한글(hwp)은 PDF나 워드로 저장해서 올려 주세요. 넣은 단어는 학생 화면에서 이 과제의 단어 공부로 나와요.</p>
             </div>
           </div>
           <details class="wordbox fbox" id="waBox" hidden style="display:none !important;padding:10px 12px">
@@ -1736,6 +1748,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
       if (chap) r.e.chap = chap; else if (r.e.chap && !r.merged) delete r.e.chap;
       if (book) r.e.book = book; else if (r.e.book && !r.merged) delete r.e.book;
       { const all = fixWordList(r.e.words); if (all.fixes.length) { r.e.words = all.text; fixed.push(...all.fixes); } }
+      if (window.__wgApply) window.__wgApply(r.e);
       fixWordTask(r.e); loadWChap();
       $('fWords').value = r.e.words || ''; $('fWords').dataset.loaded = r.e.id; $('fWords').dataset.key = date + '|' + who; fwCount();
       fMsg((r.replaced ? `${kShort(date)} 암기해야 할 단어를 고친 내용으로 바꿨어요. (모두 ${wordCount(r.e)}개)` : r.merged ? `${kShort(date)} 암기해야 할 단어에 ${r.added}개를 더했어요. (모두 ${wordCount(r.e)}개)` : `${kShort(date)} 암기해야 할 단어 ${wordCount(r.e)}개를 저장했어요.`)
@@ -2532,6 +2545,11 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const task = `암기해야 할 단어 (${list.length}개)`;
     if (e) { e.words = text; e.task = task; }
     else D.entries.push({ id: uid(), date, who, subject: '단어', task, range: '', due: '', note: '', words: text, retake: true });
+    { /* 시험에서 틀린 단어는 "틀린 단어" 묶음으로 */
+      const e2 = e || D.entries[D.entries.length - 1], k = (w) => String(w.en || '').trim().toLowerCase(), WR = new Set(wrong.map(k));
+      const W0 = new Set(e2.wg ? e2.wg.w || [] : list.map(k)), R0 = new Set(e2.wg ? e2.wg.r || [] : []), W = [], Rd = [];
+      list.forEach(w => { const x = k(w); if (WR.has(x) || W0.has(x)) W.push(x); else if (R0.has(x)) Rd.push(x); });
+      e2.wg = { w: [...new Set(W)], r: [...new Set(Rd)] }; }
     const red = wrong.filter(w => (mm[wkey(w)] || 0) >= 2).length;
     $('wtMsg').textContent = `${who} ${kShort(date)} 과제에 못 외운 단어 ${wrong.length}개를 다시 냈어요` + (red ? ` (그중 ${red}개는 2번 이상 틀린 단어)` : '') + '. 학생 링크에 올리면 학생이 바로 공부할 수 있어요.';
     wtDrop(); WT.wrong.clear(); WT.half.clear();
@@ -3649,6 +3667,12 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   const CHUNK = 20;
   let MEM = {}; try { MEM = JSON.parse(store.get('mem') || '{}') || {}; } catch (e) { MEM = {}; }
   const wkey = (w) => w.en.toLowerCase() + '|' + w.ko;
+  /* 단어 과제 안의 3가지 묶음: 틀린 단어(w) · 독해 단어(r) · 단어장(b). 교사 앱에서 따로 넣은 과제(e.wg)에만 생겨요 */
+  const WG_NAME = { w: '틀린 단어', r: '독해 단어', b: '단어장' }, WG_ORD = ['w', 'r', 'b'];
+  const wgOf = (list) => { list = (list || []).filter(e => e && e.wg); if (!list.length) return null;
+    const W = new Set(), Rd = new Set(); list.forEach(e => { (e.wg.w || []).forEach(k => W.add(k)); (e.wg.r || []).forEach(k => Rd.add(k)); });
+    return (w) => { const k = String(w.en || '').trim().toLowerCase(); return W.has(k) ? 'w' : Rd.has(k) ? 'r' : 'b'; }; };
+  const gw = (x) => !x ? [] : x.gc && quiz.grp ? x.words.filter(w => x.gc(w) === quiz.grp) : x.words;
   const DSETS = {};   /* 같은 날 단어 과제 여러 개를 한 번에 공부하는 묶음: 'd:날짜' → 각 과제 키 */
   const memSet = (key) => { const u = new Set(MEM[key] || []); if (DSETS[key]) DSETS[key].forEach(k => (MEM[k] || []).forEach(x => u.add(x))); return u; };
   function memAdd(key, w) { if (DSETS[key]) DSETS[key].forEach(k => memAdd(k, w)); const s = memSet(key); if (s.has(wkey(w))) return; s.add(wkey(w)); MEM[key] = [...s]; store.set('mem', JSON.stringify(MEM)); }
@@ -3980,6 +4004,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           // 단어가 붙은 과제는 단어를 다 외워야 완료돼요
           const m = memCount('t:' + it.id, ws);
           if (!d) tx.append(el('small', 'nb-prog', isPron(it) ? `발음 ${m}/${ws.length}개 통과 · 단어마다 3번 PASS하면 완성` : `단어 ${m}/${ws.length}개 외움 · 다 외우면 자동으로 완료`));
+          if (!isPron(it) && it.wg) { const gc = wgOf([it]), mem = memSet('t:' + it.id), gl = el('small', 'nb-prog wg-line');
+            gl.textContent = WG_ORD.map(g => { const gs = ws.filter(w => gc(w) === g); return gs.length ? `${WG_NAME[g]} ${gs.filter(w => mem.has(wkey(w))).length}/${gs.length}` : ''; }).filter(Boolean).join(' · '); tx.append(gl); }
           { const triN = ws.filter(w => triOf(state.cls, w)).length; if (triN) { const ts = el('small', 'nb-lv', '△ 세모 단어 ' + triN + '개'); ts.style.cssText = 'color:var(--p-lv1,var(--lv1,#1E5BD8));font-weight:700'; tx.append(ts); } }
           const lvc = [0, 0, 0, 0]; ws.forEach(w => lvc[missLv(state.cls, w)]++);
           if (lvc[1] || lvc[2] || lvc[3]) {
@@ -4755,16 +4781,48 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   }
   function fwCount(msg) {
     const ws = parseWords($('fWords').value, ''), n = ws.length;
-    $('fwCount').textContent = msg || (n ? `단어 ${n}개 (1~${n}번)` : '');
+    $('fwCount').textContent = msg || (n ? (window.__wgSum ? window.__wgSum() : `단어 ${n}개 (1~${n}번)`) : '');
     let L = $('fwList');
     if (!L) { L = document.createElement('div'); L.id = 'fwList'; L.setAttribute('aria-label', '번호 붙은 단어 미리보기'); $('fWords').after(L); }
-    L.textContent = ''; L.hidden = !n;
+    L.textContent = ''; L.hidden = true;   /* 칸 3개(틀린·독해·단어장)가 미리보기를 대신해요 */
     ws.forEach(w => { const r = el('div', 'fwl'); r.append(el('span', 'wno', w.no), el('b', null, w.en), el('span', null, ' - ' + w.ko)); L.append(r); });
   }
   { let last = null; setInterval(() => { const v = $('fWords') && $('fWords').value; if (v !== last) { last = v; try { fwCount(); } catch (e) {} } }, 700); }
   $('fWords').addEventListener('input', () => fwCount());
   $('fWords').addEventListener('blur', () => autoFixWordsBox());
   $('fWords').addEventListener('paste', () => setTimeout(() => autoFixWordsBox(), 0));
+  /* 외울 단어 3칸: 틀린 단어(w) · 독해 단어(r) · 단어장(b). 저장은 그대로 한 과제(e.words)에 모두 넣고, 어느 칸 단어인지는 e.wg에 적어요 */
+  (function () {
+    const ta = $('fWords'), GS = ['w', 'r', 'b'], box = (g) => $('fWG-' + g); if (!ta || !box('w')) return;
+    const enk = (w) => String(w.en || '').trim().toLowerCase(), one = (l) => parseWords(l, '')[0];
+    const tgt = () => (document.querySelector('input[name=wgTgt]:checked') || {}).value || 'b';
+    let gmap = new Map(), gsrc = null, last = null;
+    const srcE = () => { const id = state.editing || ta.dataset.loaded; return id ? D.entries.find(x => x.id === id) || null : null; };
+    function reinit() { const e = srcE(), id = e ? e.id : ''; if (id === gsrc) return; gsrc = id; gmap = new Map();
+      if (!e) return; const W = new Set((e.wg && e.wg.w) || []), Rd = new Set((e.wg && e.wg.r) || []);
+      parseWords(e.words || '', '').forEach(w => { const k = enk(w); gmap.set(k, W.has(k) ? 'w' : Rd.has(k) ? 'r' : 'b'); }); }
+    function sum() { const n = {}, seen = new Set(); let dup = 0;   /* 여러 칸에 같은 단어가 있으면 앞 칸(틀린→독해→단어장)에만 세요 */
+      GS.forEach(g => { n[g] = 0; parseWords(box(g).value, '').forEach(w => { const k = enk(w); if (seen.has(k)) { dup++; return; } seen.add(k); n[g]++; }); $('wgN-' + g).textContent = n[g] + '개'; });
+      const t = `틀린 ${n.w} + 독해 ${n.r} + 단어장 ${n.b} = 모두 ${n.w + n.r + n.b}개` + (dup ? ` (겹친 단어 ${dup}개는 앞 칸에만 넣어요)` : ''); if ($('wgTot')) $('wgTot').textContent = n.w + n.r + n.b ? t : ''; return t; }
+    window.__wgSum = sum;
+    function render() { reinit(); setTimeout(sum, 0); const out = { w: [], r: [], b: [] }, seen = new Set();
+      String(ta.value || '').split('\n').forEach(l => { const w = one(l); if (!w) return; const k = enk(w); if (seen.has(k)) return; seen.add(k);
+        let g = gmap.get(k); if (!g) { g = tgt(); gmap.set(k, g); } out[g].push(l.trim()); });
+      GS.forEach(g => { const v = out[g].join('\n'); if (box(g).value !== v) box(g).value = v; }); last = ta.value; try { fwCount(); } catch (e) {} }
+    function fromBoxes() { reinit(); const lines = [], seen = new Set();
+      GS.forEach(g => String(box(g).value || '').split('\n').forEach(l => { const w = one(l); if (!w) return; const k = enk(w); if (seen.has(k)) return; seen.add(k); gmap.set(k, g); lines.push(l.trim()); }));
+      ta.value = lines.join('\n'); last = ta.value; sum(); try { fwCount(); } catch (e) {} }
+    window.__wgApply = (e) => {   /* 저장할 때 어느 칸 단어인지 과제에 적어요 */
+      const W0 = new Set((e.wg && e.wg.w) || []), R0 = new Set((e.wg && e.wg.r) || []), W = [], Rd = [];
+      parseWords(e.words || '', '').forEach(w => { const k = enk(w), g = gmap.get(k) || (W0.has(k) ? 'w' : R0.has(k) ? 'r' : 'b'); if (g === 'w') W.push(k); else if (g === 'r') Rd.push(k); });
+      e.wg = { w: [...new Set(W)], r: [...new Set(Rd)] }; gsrc = null; };
+    GS.forEach(g => { const b = box(g);
+      b.addEventListener('input', fromBoxes);
+      b.addEventListener('paste', () => setTimeout(fromBoxes, 0));
+      b.addEventListener('blur', fromBoxes); });
+    setInterval(() => { const e = srcE(); if (ta.value !== last || (e ? e.id : '') !== gsrc) render(); }, 400);
+    render();
+  })();
   function fpCount() { const c = $('fpCount'); if (!c || !$('fPron')) return; const n = $('fPron').value.split('\n').filter(x => x.trim()).length; c.textContent = n ? n + '개' : ''; }
   if ($('fPron')) $('fPron').addEventListener('input', fpCount);
   /* ---------- 문장 분석: 지문 넣기 → AI가 끊기·괄호·형식·해석 → 선생님 확인 → 학생 과제로 저장 ---------- */
@@ -5347,14 +5405,14 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const dates = sd ? [sd.cur, sd.prev].filter(Boolean) : [state.date];
     dates.forEach(d => items().filter(it => it.date === d && forMe(it) && it.words).forEach(it => {
       const ws = parseWords(it.words, it.cls).map(w => Object.assign(w, { unit: '' }));
-      if (ws.length) sets.push({ key: 't:' + it.id, label: kShort(d) + ' ' + (it.subject ? '[' + it.subject + '] ' : '') + it.task.split('\n')[0].slice(0, 40), words: ws, task: it });
+      if (ws.length) sets.push({ key: 't:' + it.id, label: kShort(d) + ' ' + (it.subject ? '[' + it.subject + '] ' : '') + it.task.split('\n')[0].slice(0, 40), words: ws, task: it, gc: isPron(it) ? null : wgOf([it]) });
     }));
     /* 같은 날 단어 과제가 여러 개면 한꺼번에 공부하는 묶음도 만들어요 */
     dates.forEach(d => { const g = items().filter(it => it.date === d && forMe(it) && it.words && !isPron(it)); if (g.length < 2) return;
       const seen = new Set(), ws = []; g.forEach(it => parseWords(it.words, it.cls).forEach(w => { const k = wkey(w); if (!seen.has(k)) { seen.add(k); ws.push(Object.assign(w, { unit: '' })); } }));
       const key = 'd:' + d; DSETS[key] = g.map(it => 't:' + it.id);
       ws.forEach((w, i) => { w.no = i + 1; });
-      sets.unshift({ key, label: kShort(d) + ' 단어 모두 (' + g.length + '개 과제)', title: '단어 공부 · ' + g.length + '개 과제 모두', words: ws, task: g[0], tasks: g }); });
+      sets.unshift({ key, label: kShort(d) + ' 단어 모두 (' + g.length + '개 과제)', title: '단어 공부 · ' + g.length + '개 과제 모두', words: ws, task: g[0], tasks: g, gc: wgOf(g) }); });
     const units = [...new Set(quiz.words.map(w => w.unit))];
     units.forEach(u => sets.push({ key: 'u:' + u, label: u || '단어장', words: quiz.words.filter(w => w.unit === u) }));
     // 단어 시험에서 틀렸던 단어만 모아서 다시 공부할 수 있어요
@@ -5774,10 +5832,19 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     dir.value = quiz.dir; row.append(dir);
     b.append(row);
     const cur = () => sets.find(x => x.key === sel.value) || sets[0];
+    const gbar = el('div', 'wg-bar'); gbar.setAttribute('role', 'group'); gbar.setAttribute('aria-label', '단어 묶음 고르기');
+    const fillG = () => { const x = cur(); gbar.textContent = ''; gbar.hidden = !(x && x.gc); if (gbar.hidden) { quiz.grp = ''; return; }
+      const mem = memSet(x.key), opts = [['', 'ALL (모두 섞어서)', x.words]].concat(WG_ORD.map(g => [g, WG_NAME[g], x.words.filter(w => x.gc(w) === g)]).filter(o => o[2].length));
+      if (!opts.some(o => o[0] === (quiz.grp || ''))) quiz.grp = '';
+      opts.forEach(([g, name, ws]) => { const a = ws.filter(w => mem.has(wkey(w))).length;
+        const bt = el('button', 'wg-b' + ((quiz.grp || '') === g ? ' on' : '')); bt.type = 'button'; bt.setAttribute('aria-pressed', String((quiz.grp || '') === g));
+        bt.append(el('b', null, name), el('span', null, `전체 ${ws.length} / 암기 ${a} / 미암기 ${ws.length - a}`));
+        bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; fillG(); fillChunks(); }; gbar.append(bt); }); };
+    b.append(gbar);
     const prog = el('div', 'q-prog');
     const chunkSel = el('select'); chunkSel.id = 'qChunk'; chunkSel.setAttribute('aria-label', '공부할 범위');
     const fillChunks = () => {
-      const x = cur(), ws = x.words, mem = memSet(x.key), n = memCount(x.key, ws);
+      const x = cur(), ws = gw(x), mem = memSet(x.key), n = memCount(x.key, ws);
       prog.textContent = `${ws.length}개 중 ${n}개 외웠어요` + (n === ws.length ? ' · 모두 외웠어요!' : '');
       chunkSel.textContent = '';
       const left = ws.filter(w => !mem.has(wkey(w))).length;
@@ -5788,12 +5855,12 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       else chunkSel.value = (left && n) ? 'left' : 'all';   // 일부만 외웠으면 남은 단어부터
       chunkSel.hidden = !(left && n);
     };
-    sel.onchange = () => { quiz.chunk = ''; fillChunks(); };
-    fillChunks();
+    sel.onchange = () => { quiz.chunk = ''; quiz.grp = ''; fillG(); fillChunks(); };
+    fillG(); fillChunks();
     const row2 = el('div', 'row'); row2.append(chunkSel); b.append(prog, row2);
     const pick = () => {
       quiz.set = cur(); quiz.dir = dir.value; quiz.chunk = chunkSel.value;
-      const ws = quiz.set.words, v = chunkSel.value, mem = memSet(quiz.set.key);
+      const ws = gw(quiz.set), v = chunkSel.value, mem = memSet(quiz.set.key);
       if (chunkSel.hidden || v === 'all') return ws;
       if (v === 'left') return ws.filter(w => !mem.has(wkey(w)));
       return ws;
@@ -5812,8 +5879,8 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   function showList(onlyLeft, hideKo) {
     const set = quiz.set, b = $('qBody'); b.textContent = '';
     if (!set) return quizHome();
-    const key = set.key, ws = set.words, mem = memSet(key), n = memCount(key, ws), left = ws.length - n;
-    b.append(el('div', 'q-prog', `${set.label} · ${ws.length}개 중 ${n}개 외웠어요` + (left ? ` · 못 외운 단어 ${left}개` : ' · 모두 외웠어요!')));
+    const key = set.key, ws = gw(set), mem = memSet(key), n = memCount(key, ws), left = ws.length - n;
+    b.append(el('div', 'q-prog', `${set.label}${set.gc && quiz.grp ? ' · ' + WG_NAME[quiz.grp] : ''} · ${ws.length}개 중 ${n}개 외웠어요` + (left ? ` · 못 외운 단어 ${left}개` : ' · 모두 외웠어요!')));
     const bar = el('div', 'q-bar'); const fill = el('i'); fill.style.width = (ws.length ? n / ws.length * 100 : 0) + '%'; bar.append(fill); b.append(bar);
     const tabs = el('div', 'row');
     const t1 = el('button', onlyLeft ? null : 'on', `전체 ${ws.length}개`); t1.type = 'button'; t1.onclick = () => showList(false, hideKo);
@@ -5838,7 +5905,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
       const ck = el('button', got ? 'small primary' : 'small', got ? '✓ 외움' : '외웠어요'); ck.type = 'button';
       ck.onclick = () => {
         if (got) memDel(key, w); else memAdd(key, w);
-        if (set.task && memCount(key, ws) >= ws.length && !isDone(set.task)) setDone([set.task], true);
+        if (set.task && memCount(key, set.words) >= set.words.length && !isDone(set.task)) setDone([set.task], true);
         renderTodo(); showList(onlyLeft, hideKo);
       };
       ac.append(ck); li.append(tx, ac); ul.append(li);
@@ -5994,7 +6061,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const row = el('div', 'row');
     if (hard.length) { const r = el('button', 'primary', '헷갈린 단어만 다시'); r.type = 'button'; r.onclick = () => startCards(hard.map(x => x[0]), false); row.append(r); }
     if (quiz.set && !allDone) {
-      const mem = memSet(quiz.set.key), left = setAll.filter(w => !mem.has(wkey(w)));
+      const mem = memSet(quiz.set.key), gl = gw(quiz.set).filter(w => !mem.has(wkey(w))), left = gl.length ? gl : setAll.filter(w => !mem.has(wkey(w)));
       const nx = el('button', hard.length ? null : 'primary', `못 외운 단어 ${left.length}개 이어서 공부`); nx.type = 'button';
       nx.onclick = () => startStudy(left, 0); row.append(nx);
     }
