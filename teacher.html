@@ -4110,9 +4110,10 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
           for (let sb = row.nextElementSibling; sb && rows.length < Math.max(1, tl.length); sb = sb.nextElementSibling) rows.push(sb);
           ks.forEach(k => { const r = rows[k]; if (!r) return; const on = d || !!L[k];
             const lb = el('label', 'nb-act ln-ck'), cb = el('input'); cb.type = 'checkbox'; cb.checked = on; cb.setAttribute('aria-label', '완료: ' + (tl[k] || it.task || ''));
-            cb.onchange = () => { const A = lnAll(), M = A[it.id] || {}; if (cb.checked) M[k] = 1; else delete M[k]; if (idx.length && typeof lineSend === 'function') lineSend(it, k, cb.checked); A[it.id] = M; store.set('doneL', JSON.stringify(A)); r.classList.toggle('ln-ok', cb.checked);
+            cb.onchange = () => { const A = lnAll(), M = A[it.id] || {}; if (cb.checked) M[k] = 1; else delete M[k]; if (idx.length && typeof lineSend === 'function') lineSend(it, k, cb.checked); A[it.id] = M; store.set('doneL', JSON.stringify(A)); r.classList.toggle('ln-ok', cb.checked); 
               const all = ks.every(j => M[j]); if (all && !d) setDone([it], true); else if (!all && d) { ks.forEach(j => { if (j !== k) M[j] = 1; }); A[it.id] = M; store.set('doneL', JSON.stringify(A)); setDone([it], false); } };
             lb.append(cb); if (r === row) { act.textContent = ''; act.append(lb); } else r.append(lb); r.classList.toggle('ln-ok', on); });
+          rows.forEach((r, k) => { const dt = r.querySelector('.nb-dot'); if (dt) dt.textContent = ''; r.classList.remove('done'); if (idx.length && !ks.includes(k)) r.classList.remove('ln-ok'); else if (!idx.length) r.classList.toggle('ln-ok', d || !!L[0]); });   /* 앞쪽 ✓ 없음 · 회색은 번호 줄만 · 교재명(제목 줄)은 검은색 */
         }
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
