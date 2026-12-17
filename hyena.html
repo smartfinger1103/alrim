@@ -1982,7 +1982,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             ab.append(bA, el('span', 'wg-legend', '(외운 단어/전체 단어)')); tx.insertBefore(ab, tx.firstChild);
             const tl = el('div', 'wg-links wg-lines'); tl.setAttribute('role', 'group'); tl.setAttribute('aria-label', '단어 묶음 공부'); tx.append(tl);
             WG_ORD.map(g => [g, ws.filter(w => gc(w) === g)]).filter(o => o[1].length).forEach(([g, gs], i) => {
-              const ln = el('div', 'wg-ln'); ln.append(el('span', 'wg-lt', `${cn(++no)} ${nm(g)}`), el('small', 'wg-n', gs.length + '개'));
+              const ln = el('div', 'wg-ln'); ln.append(el('span', 'wg-lt', `${cn(++no)} ${nm(g)}`));   /* 회색 개수는 안 보여요 (단어 암기 0/36에 이미 있음) */
               const a = gs.filter(w => mem.has(wkey(w))).length, bt = el('button', 'wg-go wg-' + g + (a >= gs.length ? ' fin' : '')); bt.type = 'button';
               bt.append(el('b', null, '단어 암기'), el('span', null, `${a}/${gs.length}`)); bt.setAttribute('aria-label', `${nm(g)} 단어 암기, ${gs.length}개 중 ${a}개 외움`);
               bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; openSet('t:' + it.id); }; ln.append(bt); tl.append(ln); });

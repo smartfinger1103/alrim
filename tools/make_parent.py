@@ -85,6 +85,7 @@ html body #nb .wg-links .wg-go:not(#_a) { padding: 0 !important; }
 .p-sum { line-height: 1.5; } .p-sum p { margin: 2px 0 !important; } .p-sum .p-good { margin-top: 4px !important; padding-top: 4px !important; }
 .p-news-it { padding: 5px 0; } .p-news-it p { line-height: 1.5; margin: 4px 0 2px; }
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%%; }
+html body #nb .nb-act.wg-top:not(#_a):not(#_b) { display: flex !important; }   /* 학부모도 '전체 단어 0/86 (외운 단어/전체 단어)' 보기 */
 #pkBox[hidden] { display: none; } #pkBox b { font-size: .9rem; color: #333; margin-top: 4px; }
 #pkBox .pk-row { display: flex; flex-wrap: wrap; gap: 6px; }
 #pkBox .pk-row button { padding: 5px 10px; border-radius: 999px; border: 1px solid #ddd; background: #fff; color: #333; font-size: .9rem; cursor: pointer; }
