@@ -6659,7 +6659,7 @@ ${text ? '참고용 글이에요 (캡처가 있으면 캡처를 우선으로 보
 
 })();
 </script>
-<script src="github-sync.js?v=20261217-r1"></script><script src="suneung.js?v=20261209-2"></script><nav id="mBar" aria-label="빠른 메뉴">
+<script src="github-sync.js?v=20261217-r2"></script><script src="suneung.js?v=20261209-2"></script><nav id="mBar" aria-label="빠른 메뉴">
   <button type="button" data-mgo="hWt">📝<span>단어테스트</span></button>
   <button type="button" data-mgo="h2s" class="main">✏️<span>과제적기</span></button>
   <button type="button" data-mbottom>📒<span>알림장보기</span></button>
@@ -7111,8 +7111,8 @@ html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8p
     if (err) { msg.textContent = '❌ 오류 ' + err + '개가 있어서 올리지 않았어요. 고친 뒤 다시 눌러 주세요.'; return; }
     var r = row(); var u = r && r.querySelectorAll('button')[1], sid = ({ '김규민': 'gyumin', '조수아': 'sua', '유혜나': 'hyena' })[r && r.dataset.who];
     /* 올린 결과를 이 화면에서 바로 알려 줘요 (실패 이유는 ❌로 남아요) */
-    if (sid && window.alrimSaveOne) { msg.textContent = '⬆️ 올리는 중… (검증 통과)';
-      Promise.resolve(window.alrimSaveOne(sid)).then(function (tx) { msg.textContent = /^✅/.test(tx || '') ? '✅ 올렸어요 · 학생 화면에는 몇 분 안에 나와요' : '❌ 올리지 못했어요: ' + (tx || '저장 연결을 확인해 주세요'); }, function () { msg.textContent = '❌ 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; }); }
+    if (window.alrimSaveAll || (sid && window.alrimSaveOne)) { msg.textContent = '⬆️ 모든 학생 과제를 올리는 중… (검증 통과)';
+      Promise.resolve(window.alrimSaveAll ? window.alrimSaveAll() : window.alrimSaveOne(sid)).then(function (tx) { msg.textContent = (tx || '저장 연결을 확인해 주세요') + (/올렸어요/.test(tx || '') ? ' · 학생 화면에는 몇 분 안에 나와요' : ''); }, function () { msg.textContent = '❌ 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; }); }
     else if (u) { u.click(); msg.textContent = '⬆️ 올리는 중… (검증 통과)'; } }); };
 })();
 </script>

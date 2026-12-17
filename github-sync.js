@@ -195,7 +195,7 @@ async function save(only){
       words:JSON.stringify(Object.fromEntries(Object.entries(words).filter(([key])=>!key||key===name))),
       notesData:(JSON.parse(document.getElementById('seed').textContent).notesData||{})};
   }
-  const label=only?roster[only]+' 과제':'두 학생 과제';
+  const label=only?roster[only]+' 과제':'모든 학생 과제';
   saving=true;publish.disabled=true;status.textContent=oldStatus.textContent=label+'를 저장하는 중…';
   try {
     let out=students;
@@ -219,5 +219,18 @@ async function save(only){
 }
 publish.onclick=()=>save(null);
 window.alrimSaveOne=async id=>{await save(id);return status.textContent;};
+/* 학생 화면에 올리기: 고른 학생만이 아니라, 저장소와 다른(안 올린) 학생을 모두 올려요.
+   저장소 쪽이 이 기기가 본 것보다 더 새로우면(다른 기기에서 고침) 덮어쓰지 않고 알려요. */
+window.alrimSaveAll=async()=>{
+  const body=await readRemote(); const snap=app.snapshot(), d=JSON.parse(snap.data), done=[], skip=[], fail=[];
+  const pick=(o)=>JSON.stringify((o.entries||[]).filter(e=>!/^auto-/.test(String(e.id||''))).map(e=>[e.id,e.date,e.subject,e.task,e.range,e.note,e.words,e.sents,e.chk,e.chkL,e.chkW,e.wg,e.wgSrc,e.carry,e.due]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+  for(const [id,name] of Object.entries(roster)){
+    const mine={entries:d.entries.filter(x=>!x.who||x.who===name)}; let theirs={entries:[]}; try{ theirs=JSON.parse(body.students[id].data); }catch(_){}
+    if(pick(mine)===pick(theirs)) continue;
+    if(body.students[id] && window.alrimBase && body.students[id].updated>window.alrimBase){ skip.push(name); continue; }
+    await save(id); if(/^✅/.test(status.textContent)) done.push(name); else fail.push(name+': '+status.textContent);
+  }
+  const t=(done.length?'✅ '+done.join('·')+' 과제를 올렸어요.':(fail.length||skip.length?'':'✅ 올릴 새 내용이 없어요. 모든 학생이 저장소와 같아요.'))+(skip.length?' ⚠ '+skip.join('·')+'은(는) 다른 기기에서 더 새로 고쳐져 있어서 올리지 않았어요. 새로고침 후 확인해 주세요.':'')+(fail.length?' ❌ '+fail.join(' / '):'');
+  status.textContent=t; return t; };
 })();
 
