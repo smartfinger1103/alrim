@@ -35,11 +35,11 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 html.sk body, body { background: #FBF2F5 !important; }
 html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6; background-color: #FFF9FB !important; background-image: repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 33px, #F1DCE2 33px, #F1DCE2 34px) !important; }
 #nb .nb-g { margin-top: 0; padding-top: 2px; }
-.p-sum { background: #FFF8E6; border: 1.5px solid #EBC97A; border-radius: 14px; padding: 12px 14px; color: #3B2F12; }
-.p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #8A5A00; }
+.p-sum { background: transparent; border: 0; border-radius: 0; padding: 4px 2px 6px; color: #2b2b2b; }
+.p-sum h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: #2b2b2b; }
 .p-sum p { margin: 0; line-height: 1.65; font-size: 1rem; }
 .p-sum b.g { color: #1E8449; } .p-sum b.o { color: #C25E00; } .p-sum b.r { color: #C62828; }
-@media (prefers-color-scheme: dark) { .p-sum { background: #2A2416; border-color: #6B5A2C; color: #F0E6CF; } .p-sum h3 { color: #F2C66D; } }
+@media (prefers-color-scheme: dark) { .p-sum { background: transparent; color: #F0E6CF; } .p-sum h3 { color: #F0E6CF; } }
 .p-when small { font-family: var(--font-body); font-size: .85rem; color: var(--muted); margin-left: 8px; }
 </style>
 """
@@ -48,14 +48,14 @@ html.sk #nb.nb, #nb.nb { --p-bg: #FFF9FB; --p-line: #F1DCE2; --p-margin: #E38FA6
 PATCHES = [
     # 탭: [숙제 검사 결과] (선생님이 검사 저장한 과제)  [새로 낸 과제] (그 뒤에 낸 과제가 있으면)
     ("""  function studentDates() {""",
-     """  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (!d || w.d === d)); }
+     """  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (w.pub || window.ALRIM_PREVIEW || (w.at && w.at < 1797475500000)) && (!d || w.d === d)); }   /* 12/17 오전까지 저장한 검사는 이미 보냈던 것으로 */   /* 선생님이 '최종 제출'한 검사만 (미리보기는 모두) */
   function hwParts(task) { const L = String(task || '').split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean), re = /^([(]?[0-9]{1,2}[ ]*[).]|[①-⑳])/;
     if (L.filter(x => re.test(x)).length < 2) return null; const g = [], lineOf = [];
     L.forEach(x => { if (re.test(x)) g.push([x]); else if (g.length) g[g.length - 1].push(x); lineOf.push(re.test(x) ? g.length - 1 : -1); });
     return { parts: g, lineOf }; }
   function pDot(it, li, d) {   /* 빨간 체크: 번호 과제는 번호 줄에만 (그 번호 결과대로), 번호 없는 과제는 그대로 */
     const P = hwParts(it.task); if (!P) return d; const k = P.lineOf[li]; if (k < 0) return false;
-    const L = ((it.chkL || {})[state.cls]) || null; return L ? L[k] === 'done' : d; }
+    const L = (pW(it.date).length && (it.chkL || {})[state.cls]) || null; return L ? L[k] === 'done' : d; }
   function pLineStamp(it, li) {   /* 1) 2)로 나뉜 과제는 번호 줄마다 도장 */
     const at = (pW(state.date).pop() || {}).at, P = hwParts(it.task), L = ((it.chkL || {})[state.cls]) || null;
     if (!P) return li === 0 ? pStamp(pChk(it), at) : null;
@@ -98,10 +98,7 @@ PATCHES = [
     else if (tx !== null && tx <= 0.15) G = '수업 단어 시험에서 대부분을 맞힐 만큼 단어를 잘 외워 왔어요.';
     else if (c.done.length) G = '‘' + plain(c.done[0].task) + '’' + (c.done.length > 1 ? ` 등 ${c.done.length}개 과제를` : ' 과제를') + ' 빠짐없이 해 왔어요.';
     else if (c.part.length) G = '‘' + plain(c.part[0].task) + '’ 과제를 끝까지는 못 했지만 스스로 시작했어요.';
-    /* 선생님 한마디: 교사 앱 숙제 검사에서 적은 글 (없으면 자동 요약만) */
-    const M = its.map(it => it.pMsg && it.pMsg[state.cls]).filter(x => x && x.d === state.date && String(x.t || '').trim()).pop();
     box.innerHTML = '<h3>숙제 검사 요약</h3><p>' + S.join(' ') + '</p>' + (G ? '<p class="p-good"><b>👍 잘하고 있는 점</b> ' + G + '</p>' : '');
-    if (M) { const q = el('div', 'p-tmsg'); q.append(el('b', null, '✉️ 선생님 한마디')); const t = el('p'); t.textContent = String(M.t).trim(); q.append(t); box.append(q); }
   }
   function pDate() { const sd = studentDates(); return (state.date && [sd.prev, sd.cur].includes(state.date)) ? state.date : (sd.prev || sd.cur || todayStr()); }
   function studentDates() {
@@ -114,7 +111,7 @@ PATCHES = [
      """    $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';
     if (window.ALRIM_PARENT) { const cd = state.date, ps = (state.cls && cd) ? sessionAt(state.cls, cd) : null; let pw = $('pWhen'); if (!pw) { pw = el('p', 'p-when'); pw.id = 'pWhen'; $('sTitle').after(pw); }
       pw.textContent = cd ? '수업 날짜 ' + kLong(cd) + (ps ? ' (' + ps.k + '/' + CYCLE + ')' : '') : '아직 수업 기록이 없어요'; $('sTitle').textContent = (state.cls ? state.cls + ' ' : '') + '과제';
-      const at = pW(cd).map(w => w.at).sort().pop(); if (at) $('sSub').textContent = '선생님 숙제 검사 ' + fmtTime(at) + ' 저장'; setTimeout(pSummary, 0); }"""),
+      const at = pW(cd).map(w => w.pubAt || w.at).sort().pop(); if (at) $('sSub').textContent = '선생님 숙제 확인 ' + fmtTime(at); setTimeout(pSummary, 0); }"""),
     ("""    if (state.mode === 'student') return studentDates().cur || todayStr();""",
      """    if (window.ALRIM_PARENT) return pDate();
     if (state.mode === 'student') return studentDates().cur || todayStr();"""),
@@ -124,7 +121,7 @@ PATCHES = [
      """  function wtRender() { if (window.ALRIM_PARENT) setTimeout(pSummary, 0);"""),
     # 완료 = 선생님 숙제 검사의 '했음'
     ("""const isDone = (it) => !!DONE[doneKey(it)];""",
-     """const pChk = (it) => (it && it.chk && it.chk[state.cls]) || '';
+     """const pChk = (it) => (it && it.chk && it.chk[state.cls] && pW(it.date).length && it.chk[state.cls]) || '';
   const isDone = (it) => window.ALRIM_PARENT ? pChk(it) === 'done' : !!DONE[doneKey(it)];"""),
     # 과제마다 검사 결과 · 수업 단어 시험 틀린 개수
     ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));""",

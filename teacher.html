@@ -813,7 +813,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
         <details id="pvParentBox" class="pv-parent" hidden><summary>👪 학부모 앱 미리보기 <small id="pvParentWho"></small></summary>
           <p class="hint">학부모가 보는 화면 그대로예요. 위에서 검사 표시를 바꾸면 바로 반영돼요. 단어 학습 시간은 <b>💾 저장</b>을 누른 그때 값으로 학부모에게 보여요.</p>
           <div class="pv-frame"><iframe id="pvParent" title="학부모 앱 미리보기"></iframe></div></details>
-        <style>.pmsg{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-weight:600}.pmsg textarea{width:100%;box-sizing:border-box;font-weight:400;min-height:56px}.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
+        <style>.hwc-sum{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFF8E6;border:1px solid #F0D9A8;color:#3b3325;line-height:1.6}.hwc-sum h3{margin:0 0 4px;font-size:1rem;color:#8a5a00}.hwc-sum h3 small{font-weight:400;color:#9a7a40}.hwc-sum p{margin:4px 0}.hwc-sum b.g{color:#1f7a45}.hwc-sum b.o{color:#c06000}.hwc-sum b.r{color:#c62828}.hwc-sum .p-good{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15)}.hwc-sum .p-good b{color:#1f7a45;margin-right:4px}.hwc-pub{background:#b0466a!important;color:#fff!important;border-color:#b0466a!important;font-weight:700}.pv-parent{margin-top:14px;border:1px dashed var(--accent);border-radius:12px;padding:10px 12px}.pv-parent summary{cursor:pointer;font-weight:600;color:var(--accent)}.pv-frame{margin-top:8px;max-width:440px;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}.pv-frame iframe{width:100%;height:100%;border:0;display:block}</style>
         <div class="msg" id="lsMsg" role="status"></div>
       </section>
 
@@ -3116,14 +3116,16 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   function pvSeed(name) {
     const snap = snapshot(), d = JSON.parse(snap.data), words = JSON.parse(snap.words || '{}');
     return Object.assign({}, snap, { fixed: name, updated: new Date().toISOString(),
-      data: JSON.stringify({ students: d.students.filter(x => x.name === name), entries: d.entries.filter(x => !x.who || x.who === name), miss: { [name]: (d.miss || {})[name] || {} }, notes: (d.notes || []).filter(x => !x.who || x.who === name) }),
+      data: JSON.stringify({ students: d.students.filter(x => x.name === name), entries: d.entries.filter(x => !x.who || x.who === name).map(x => { const hd = typeof HWC !== 'undefined' && HWC.date; if (!hd || x.date !== hd || !(x.chk && x.chk[name]) || (x.chkW && x.chkW[name] && x.chkW[name].d === hd)) return x; return Object.assign({}, x, { chkW: Object.assign({}, x.chkW, { [name]: { d: hd, ws: 0, at: Date.now() } }) }); }), miss: { [name]: (d.miss || {})[name] || {} }, notes: (d.notes || []).filter(x => !x.who || x.who === name) }),
       words: JSON.stringify(Object.fromEntries(Object.entries(words).filter(([k]) => !k || k === name))) });
   }
   function pvParent() {
     const box = $('pvParentBox'), fr = $('pvParent'); if (!box || !fr) return;
     const who = state.tab || names()[0], id = PV_ID[who]; box.hidden = !id; if (!id) return;
     $('pvParentWho').textContent = '· ' + who;
-    const send = () => { try { const w = fr.contentWindow; if (w && w.alrimSync) w.alrimSync.receive(pvSeed(who)); } catch (e) {} };
+    const copy = () => { try { const sm = $('hwSumT'), w = fr.contentWindow, src = w && w.document.getElementById('pSum'); if (!sm) return;
+      if (src && !src.hidden && src.innerHTML.trim()) sm.innerHTML = src.innerHTML.replace('<h3>숙제 검사 요약</h3>', '<h3>숙제 검사 요약 <small>· 학부모에게 갈 내용</small></h3>'); } catch (e) {} };
+    const send = () => { try { const w = fr.contentWindow; if (w && w.alrimSync) w.alrimSync.receive(pvSeed(who)); } catch (e) {} [600, 1500].forEach(ms => setTimeout(copy, ms)); };
     if (fr.dataset.id !== id) { fr.dataset.id = id; fr.onload = send; fr.src = 'parent-' + id + '.html?preview=1'; return; }
     clearTimeout(pvParent.t); pvParent.t = setTimeout(send, 200);
   }
@@ -3179,24 +3181,24 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
         r2.append(t2, b2); box.append(r2);
       });
     });
-    { /* 학부모 앱 숙제 검사 요약에 붙는 선생님 한마디 (비워 두면 자동 요약만) */
-      const cur = tasks.map(e => e.pMsg && e.pMsg[who]).filter(x => x && x.d === HWC.date).pop();
-      const lab = el('label', 'lab pmsg'); lab.append(el('span', null, '✉️ 학부모에게 한마디 (선택) · 비워 두면 자동 요약만 보여요'));
-      const ta = el('textarea'); ta.rows = 2; ta.placeholder = '예) 이번 주는 단어를 정말 열심히 외웠어요. 독해 문제풀이만 조금 더 챙겨 주세요.'; ta.value = cur ? cur.t || '' : ''; lab.append(ta); box.append(lab);
-      let tm = 0; ta.addEventListener('input', () => { const v = ta.value; tasks.forEach(e => { if (v.trim()) { e.pMsg = e.pMsg || {}; e.pMsg[who] = { d: HWC.date, t: v }; } else if (e.pMsg) { delete e.pMsg[who]; if (!Object.keys(e.pMsg).length) delete e.pMsg; } }); clearTimeout(tm); tm = setTimeout(() => { saveDraft(); pvParent(); }, 600); }); }
+    { /* 숙제 검사 요약: 학부모에게 갈 내용을 검사하면서 바로 봐요 (최종 제출을 눌러야 학부모에게 가요) */
+      const sm0 = el('section', 'hwc-sum'); sm0.id = 'hwSumT'; sm0.innerHTML = '<p class="hint">검사 표시를 하면 학부모에게 갈 요약이 여기에 나와요.</p>'; box.append(sm0); }
     const act = el('div', 'row'); act.style.marginTop = '8px';
     const rb = el('button', 'primary small', HWC.rep ? '리포트 닫기' : '📄 과제 결과 리포트 보기'); rb.type = 'button'; rb.onclick = () => { HWC.rep = !HWC.rep; renderHwCheck(); };
     const sb = el('button', 'primary small', '💾 저장'), sm = el('small', 'auto', ''); sb.type = 'button';
-    sb.onclick = () => { const sid = ({ '김규민': 'gyumin', '조수아': 'sua', '유혜나': 'hyena' })[state.tab || state.cls]; if (!window.alrimSaveOne || !sid) { sm.textContent = '저장 연결을 불러오지 못했어요. 아래 저장 칸의 ⬆️ 올리기를 눌러 주세요.'; return; }
+    const pubW = tasks.map(e => e.chkW && e.chkW[who]).filter(w => w && w.d === HWC.date && (w.pub || (w.at && w.at < 1797475500000))).pop();
+    const pb = el('button', 'small hwc-pub', pubW ? '📮 학부모에게 보냄 · ' + fmtTime(pubW.pubAt || pubW.at) + ' (다시 제출)' : '📮 최종 제출 (학부모에게 보내기)'); pb.type = 'button';
+    pb.onclick = () => { if (!tasks.some(e => stOf(e))) { sm.textContent = '검사 표시를 먼저 해 주세요.'; return; } HWC.pub = true; sb.onclick(); };
+    sb.onclick = () => { const PUB = !!HWC.pub; HWC.pub = false; const sid = ({ '김규민': 'gyumin', '조수아': 'sua', '유혜나': 'hyena' })[state.tab || state.cls]; if (!window.alrimSaveOne || !sid) { sm.textContent = '저장 연결을 불러오지 못했어요. 아래 저장 칸의 ⬆️ 올리기를 눌러 주세요.'; return; }
       sb.disabled = true; sb.textContent = '저장하는 중…';
       /* 학부모 앱: 검사 결과와 '지금까지' 단어 학습 시간을 함께 남겨요 (실시간이 아니라 저장한 그때 값) */
       const freeze = async () => { let R = LSROWS || []; if (!R.length) { try { R = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1).filter(r => (r[1] || '').trim() === who); LSROWS = R; } catch (er) { R = []; } }
         const T0 = classT0(who, HWC.date), nx = wNext(who, HWC.date), T1 = nx ? classT0(who, nx) : Infinity; let ws = 0; R.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const t = rowMs(r); if (t >= T0 && t < T1) ws += parseInt(r[3]) || 0; } });
-        const at = Date.now(); tasks.forEach(e => { e.chkW = e.chkW || {}; e.chkW[who] = { d: HWC.date, ws, at }; }); saveDraft(); };
-      Promise.resolve(freeze()).then(() => { pvParent(); return window.alrimSaveOne(sid); }).then((stx) => { sb.disabled = false; sb.textContent = '💾 저장'; sm.textContent = /^✅/.test(stx || '') ? '✅ 저장했어요. 숙제 검사 결과가 다른 기기에도 남아요.' : (stx || '저장하지 못했어요. 아래 저장 칸을 확인해 주세요.'); }); };
-    act.append(sb, rb, sm);
+        const at = Date.now(); tasks.forEach(e => { e.chkW = e.chkW || {}; const o = e.chkW[who] || {}, pub = PUB || (o.d === HWC.date && o.pub); e.chkW[who] = Object.assign({ d: HWC.date, ws, at }, pub ? { pub: true, pubAt: PUB ? at : (o.pubAt || o.at) } : {}); }); saveDraft(); };
+      Promise.resolve(freeze()).then(() => { pvParent(); return window.alrimSaveOne(sid); }).then((stx) => { sb.disabled = false; sb.textContent = '💾 저장'; const ok = /^✅/.test(stx || ''); sm.textContent = ok ? (PUB ? '✅ 최종 제출했어요. 이제 학부모 앱에 숙제 검사 결과가 보여요.' : '✅ 저장했어요. 학부모에게는 "최종 제출"을 눌러야 보여요.') : (stx || '저장하지 못했어요. 아래 저장 칸을 확인해 주세요.'); if (ok && PUB) renderHwCheck(); }); };
+    act.append(sb, pb, rb, sm);
     box.append(act);
-    box.append(el('small', 'hint', '빼기 = 앱 오류 등으로 못 한 과제는 수행률 계산에서 빼요. "저장"을 눌러야 다른 기기에도 남아요.'));
+    box.append(el('small', 'hint', '빼기 = 앱 오류 등으로 못 한 과제는 수행률 계산에서 빼요. "저장"은 검사 중간 저장이고, 학부모에게는 "최종 제출"을 눌러야 보여요.'));
     pvParent();
     if (HWC.rep) {
       const fm = sec => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), x = sec % 60; return m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초'; };
