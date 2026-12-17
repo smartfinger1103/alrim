@@ -105,7 +105,9 @@ async function readRemote() {
 const bar=document.createElement('div'); bar.id='ghBar'; bar.style.cssText='position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 12px;background:#fffbe6;border-bottom:1.5px solid #e2c044;font-size:.92rem';
 const barTx=document.createElement('span'); const barBt=document.createElement('button'); barBt.type='button'; barBt.textContent='🔄 저장소에서 다시 불러오기'; barBt.style.cssText='padding:4px 10px;border-radius:8px;border:1.5px solid #b08900;background:#fff;cursor:pointer;font:inherit';
 const dlBt=document.createElement('button'); dlBt.type='button'; dlBt.textContent='📥 지금 과제를 파일로 받기'; dlBt.style.cssText=barBt.style.cssText; dlBt.title='이 브라우저에 있는 과제를 파일로 내려받아요 (선생님께 보낼 때 써요)';
-dlBt.onclick=()=>{ try{ const out={at:new Date().toISOString(),draft:localStorage.getItem('alrim2:draft'),snapshot:app.snapshot()}; const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='alrim-homework-'+out.at.slice(0,10)+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); dlBt.textContent='✅ 받았어요 (다운로드 폴더)'; }catch(e){ dlBt.textContent='❌ 받지 못했어요'; } };
+dlBt.onclick=(ev,auto)=>{ try{ const out={at:new Date().toISOString(),draft:localStorage.getItem('alrim2:draft'),snapshot:app.snapshot()}; const blob=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); const t=new Date(), p=n=>String(n).padStart(2,'0'); a.download='alrim-homework-'+t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())+'_'+p(t.getHours())+p(t.getMinutes())+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000); dlBt.textContent=auto?'✅ 자동 백업 '+p(t.getHours())+':'+p(t.getMinutes())+' (다운로드 폴더)':'✅ 받았어요 (다운로드 폴더)'; }catch(e){ dlBt.textContent='❌ 받지 못했어요'; } };
+/* 저장·올리기를 누를 때마다 자동으로 과제 파일을 다운로드 폴더에 받아 둬요 (1분 안에 여러 번 누르면 한 번만) */
+let autoDlAt=0; const autoBackup=()=>{ if(Date.now()-autoDlAt<60000) return; autoDlAt=Date.now(); try{ dlBt.onclick(null,true); }catch(_){} };
 bar.append(barTx,barBt); document.getElementById('teacherView').prepend(bar);
 dlBt.id='dlBt'; dlBt.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99999;padding:12px 16px;border-radius:12px;border:2px solid #e2c044;background:#fff3b0;color:#1D2A26;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer'; document.body.appendChild(dlBt);
 const kt=iso=>{ try{ const d=new Date(iso); return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }catch(_){ return '?'; } };
@@ -184,6 +186,7 @@ checkToken(); setInterval(checkToken,10*60*1000);
 window.addEventListener('focus',checkToken);
 async function save(only){
   if(saving)return;
+  if(ready) autoBackup();
   if(!ready){status.textContent='아직 과제를 불러오지 못했어요. 새로고침해 주세요.';return;}
   const token=document.getElementById('githubToken').value.trim();
   if(!token){status.textContent='처음 한 번 GitHub 저장 권한을 만들어 위 입력란에 넣어 주세요.';document.getElementById('githubToken').focus();checkToken();return;}
