@@ -3526,7 +3526,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
   });
   function quizHome() {
     const b = $('qBody'); b.textContent = '';
-    b.append(el('p', 'hint', '먼저 "하나씩 공부하기"로 단어를 하나씩 보고 들어 보세요. 그다음 "카드로 외우기"로 외웠는지 확인해요. 다 외우면 과제가 완료돼요.'));
+    b.append(el('p', 'hint', '"전체 한번에 보기"로 단어를 한꺼번에 보고, "카드로 보기"로 외웠는지 확인해요. 다 외우면 과제가 완료돼요.'));
     const sets = quiz.only === 'general' ? quiz.sets.filter(x => !x.task) : quiz.only ? quiz.sets.filter(x => x.key === quiz.only) : quiz.sets;
     if (!sets.length) return;
     const row = el('div', 'row');
@@ -3575,12 +3575,12 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
     const acts = el('div', 'q-acts');
     const st = el('button', null, '하나씩 공부하기'); st.type = 'button';
     st.onclick = () => { const list = pick(); if (list.length) startStudy(list, 0); };
-    const go = el('button', 'primary', '카드로 외우기'); go.type = 'button';
+    const go = el('button', null, '카드로 보기'); go.style.cssText = 'width:100%;padding:14px;font-size:1.05rem;border-radius:12px;margin-top:8px'; go.type = 'button';
     go.onclick = () => { const list = pick(); if (list.length) startCards(list, true); };
-    const ls = el('button', 'primary', '전체 단어 한눈에 보기'); ls.type = 'button'; ls.style.cssText = 'width:100%;padding:14px;font-size:1.05rem;border-radius:12px';   /* 맨 위, 검은 버튼 */
+    const ls = el('button', 'primary', '전체 한번에 보기'); ls.type = 'button'; ls.style.cssText = 'width:100%;padding:14px;font-size:1.05rem;border-radius:12px';   /* 맨 위, 검은 버튼 */
     ls.onclick = () => { quiz.set = cur(); quiz.dir = dir.value; showList(true); };   /* 처음엔 암기할 단어만 */
     b.append(ls);
-    acts.append(st, go); b.append(acts);
+    b.append(go);   /* 버튼은 두 개만: 전체 한번에 보기 · 카드로 보기 */
   }
   // 전체 단어 한눈에 보기: 모든 단어를 한 화면에 펼쳐 놓고, 외운 것은 체크해서 못 외운 단어만 남겨요
   function showList(onlyLeft, hideKo) {
@@ -3621,8 +3621,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
     const row = el('div', 'row');
     const lw = ws.filter(w => !mem.has(wkey(w)));
     if (lw.length) {
-      const c = el('button', 'primary', `암기할 단어 ${lw.length}개 카드로 외우기`); c.type = 'button'; c.onclick = () => startCards(lw, false); row.append(c);
-      const s2 = el('button', null, '하나씩 공부하기'); s2.type = 'button'; s2.onclick = () => startStudy(lw, 0); row.append(s2);
+      const c = el('button', 'primary', `암기할 단어 ${lw.length}개 카드로 보기`); c.type = 'button'; c.onclick = () => startCards(lw, false); row.append(c);
     }
     const back = el('button', null, '목록으로'); back.type = 'button'; back.onclick = quizHome; row.append(back);
     b.append(row);
