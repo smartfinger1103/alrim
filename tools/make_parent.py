@@ -44,6 +44,8 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 <style>
 #pkGear { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; z-index: 50; width: 40px; height: 40px; border-radius: 50%%; border: 1px solid rgba(0,0,0,.12); background: #fff !important; color: #555; font-size: 22px; line-height: 1; padding: 0 !important; cursor: pointer; font-family: system-ui, sans-serif !important; }
 #pkBox { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 58px); right: 12px; z-index: 50; width: min(320px, calc(100vw - 24px)); background: #fff; border: 1px solid rgba(0,0,0,.12); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+html body #sPrev:has(.p-tabst):not(#_a):not(#_b):not(#_c) { white-space: normal !important; line-height: 1.35; padding-top: 4px !important; padding-bottom: 4px !important; }
+html body .p-tabst { display: inline-block; margin: 3px 0 0 4px; white-space: nowrap; padding: 0 5px; border: 1.5px solid #C62828; border-radius: 3px; color: #C62828; font-size: .72rem; font-weight: 700; line-height: 1.45; transform: rotate(-4deg); vertical-align: 1px; background: rgba(255,255,255,.6); }
 #pkBox[hidden] { display: none; } #pkBox b { font-size: .9rem; color: #333; margin-top: 4px; }
 #pkBox .pk-row { display: flex; flex-wrap: wrap; gap: 6px; }
 #pkBox .pk-row button { padding: 5px 10px; border-radius: 999px; border: 1px solid #ddd; background: #fff; color: #333; font-size: .9rem; cursor: pointer; }
@@ -152,7 +154,7 @@ PATCHES = [
       const cur = c || last, prv = cs.filter(d => d < cur).pop() || ps.filter(d => d < cur).pop() || ''; return { prev: prv, cur }; }"""),
     ("""      $('sPrev').textContent = '지난 과제' + (sd.prev ? ' · ' + kShort(sd.prev) : '');""",
      """      $('sPrev').textContent = '지난 과제' + (sd.prev ? ' · ' + kShort(sd.prev) : '');
-      if (window.ALRIM_PARENT) { if (sd.prev) $('sPrev').textContent = '과제 확인 결과 · ' + kShort(sd.prev); $('sCur').textContent = (pW(sd.cur).length ? '과제 확인 결과 · ' : '새로 낸 과제 · ') + kShort(sd.cur); }"""),
+      if (window.ALRIM_PARENT) { if (sd.prev) { $('sPrev').textContent = '과제 확인 결과 · ' + kShort(sd.prev); if (pW(sd.prev).length) { const ts = el('span', 'p-tabst', '과제 확인 완료'); ts.setAttribute('aria-label', '과제 확인 완료'); $('sPrev').append(ts); } } $('sCur').textContent = (pW(sd.cur).length ? '과제 확인 결과 · ' : '새로 낸 과제 · ') + kShort(sd.cur); }"""),
     # 위쪽: 수업 날짜 (3/8) · 선생님 검사 저장 시각
     ("""    $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';""",
      """    $('sSub').textContent = SEED && SEED.updated ? '과제 ' + fmtTime(SEED.updated) + ' 업데이트' : '';
