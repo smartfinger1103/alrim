@@ -100,7 +100,7 @@ if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setIt
 .hwc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 7px 0; border-top: 1px dashed var(--line); }
 .wg-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; } .wg-bar[hidden] { display: none; } .wg-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; } .wg-b b { font-size: .95rem; font-weight: 700; } .wg-b span { font-size: .78rem; font-weight: 300; opacity: .85; } .nb-act.wg-act { flex-direction: column; align-items: stretch; gap: 5px; } html #nb .wg-links { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 2px; } html #nb .wg-links .wg-go { all: unset; cursor: pointer; display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 0; font-size: .95rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } html #nb .wg-links .wg-go b { font-weight: 700; } html #nb .wg-links .wg-go span { font-weight: 300; font-size: .9em; } html #nb .wg-links .wg-go:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; } html #nb .wg-links .wg-all { color: #3f3d56; } html #nb .wg-links .wg-w { color: #c93636; } html #nb .wg-links .wg-r { color: #23804e; } html #nb .wg-links .wg-b { color: #2563c9; } html #nb .wg-links .wg-go.fin { opacity: .5; text-decoration: line-through; } .wg-b.on { outline: 2px solid var(--accent, #4f46e5); background: var(--soft, #eef2ff); }
   .wg-boxes { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; } #wgTot { font-size: .88rem; font-weight: 700; color: var(--accent, #4f46e5); margin: 4px 2px 0; } .wg-col { display: flex; flex-direction: column; min-width: 0; } .wg-h { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px; font-size: .92rem; } .wg-h span { color: var(--accent, #4f46e5); font-weight: 700; } .wg-src { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin: 2px 0 6px; } .wg-src input { width: 100%; box-sizing: border-box; min-width: 0; } #wgBoxes .wg-col textarea { min-height: 220px; width: 100%; box-sizing: border-box; } .wg-tgt { display: flex; gap: 0; margin: 10px 0 0; border-bottom: 2px solid var(--line, #d6d3cc); } #fbWords .wg-tgt label { position: relative; flex: 1 1 0; min-width: 0; display: flex !important; flex-direction: column !important; align-items: center; gap: 0; margin: 0 0 -2px; padding: 6px 4px; text-align: center; line-height: 1.25; cursor: pointer; border: 2px solid transparent; border-bottom: 0; border-radius: 9px 9px 0 0; font-size: .92rem; white-space: nowrap; color: var(--muted, #666); } #fbWords .wg-tgt input { position: absolute; opacity: 0; width: 1px !important; height: 1px; pointer-events: none; } #fbWords .wg-tgt label span { font-weight: 700; } #fbWords .wg-tgt label em { font-style: normal; font-weight: 300; font-size: .85em; } #fbWords .wg-tgt label em:empty::before { content: '0개'; } #fbWords .wg-tgt label:has(input:checked) { color: var(--ink, #222); background: var(--card, #fff); border-color: var(--line, #d6d3cc); border-bottom: 2px solid var(--card, #fff); } #fbWords .wg-tgt label:has(input:focus-visible) { outline: 2px solid var(--accent, #2f6f4f); outline-offset: -4px; } #wgBoxes .wg-col[hidden] { display: none !important; } #wgBoxes .wg-h { display: none; } @media (max-width: 700px) { .wg-boxes { grid-template-columns: 1fr; } }
-  .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
+  .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } html #nb .wg-links .wg-legend { font-size: .72rem; font-weight: 400; color: var(--p-sub, #777); margin-left: 3px; text-decoration: none; display: inline-block; } .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .hwc-row .t small { display: block; color: var(--muted); } .hwc-row .auto { color: #1F6FB2; font-size: .85rem; }
 .hwc-st { display: flex; gap: 4px; } .hwc-st button { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: .85rem; }
 .hwc-st button.on.done { background: #DDF5E6; border-color: #2F9D5B; color: #1F7A43; font-weight: 700; } .hwc-st button.on.part { background: #FFF1CC; border-color: #D9A300; color: #8A6400; font-weight: 700; } .hwc-st button.on.skip { background: #ECECEC; border-color: #888; color: #444; font-weight: 700; } .hwc-st button.on.no { background: #FFE0E0; border-color: #D23B3B; color: #B02020; font-weight: 700; }
@@ -786,6 +786,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     <button type="button" class="tsub" data-box="fbPdf" data-s="학습자료" title="과제 적기 · 학습자료(PDF)로 바로 가기">학습자료</button>
     <button type="button" class="tsub" data-box="fbRd" data-s="독해문제" title="과제 적기 · 독해 캡처 문제로 바로 가기">독해문제</button>
     <button type="button" class="tsub" data-box="fbSn" id="tsubSn" data-s="🎯 수능" hidden title="과제 적기 · 수능 관리로 바로 가기">🎯 수능</button>
+    <button type="button" class="tsub" data-box="fbM" data-s="암기" title="과제 적기 · 암기로 바로 가기">암기</button>
     <button type="button" class="tsub" data-box="fbEtc" data-s="기타" title="과제 적기 · 기타로 바로 가기">기타</button>
     <button type="button" class="tsub" data-box="fSentsBox" data-s="문장 연습" title="과제 적기 · 문장 연습로 바로 가기">문장 연습</button>
     <button type="button" class="tsub" data-box="fbTask" data-s="기타 과목" title="과제 적기 · 기타 과목로 바로 가기">기타 과목</button>
@@ -878,6 +879,13 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             <div class="fbody"><div class="sgrid">
               <label class="sgrow">과제 내용<textarea class="stask" id="fGTask" rows="2" placeholder="예: [메인북] p.32-34 문제 풀기"></textarea></label>
               <label>범위 (선택)<input type="text" class="srange" id="fGRange" placeholder="p.62–63"></label>
+            </div></div>
+          </div>
+          <div class="fbox sbox" id="fbM" data-subj="암기">
+            <div class="fhead"><b>🧠 암기</b><span class="fsum" id="fsM"></span><span class="fsp"></span><button type="button" class="small primary ssave">저장</button><button type="button" class="small ffold" aria-expanded="true">접기 ▲</button></div>
+            <div class="fbody"><div class="sgrid">
+              <label class="sgrow">과제 내용<textarea class="stask" id="fMTask" rows="2" placeholder="예: p.66 D 동명사 표현, p.68 A/B 동사들 암기"></textarea></label>
+              <label>범위 (선택)<input type="text" class="srange" id="fMRange" placeholder="p.66–68"></label>
             </div></div>
           </div>
           <div class="fbox sbox" id="fbR" data-subj="독해">
@@ -3687,13 +3695,13 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
   const memCount = (key, words) => { const s = memSet(key); return words.filter(w => s.has(wkey(w))).length; };
   // 같은 과목끼리 묶어요 (처음 나온 순서대로)
   /* 과목 아이콘 (가독성) */
-  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '🧩' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
-  const subjEn = (k) => { k = String(k || ''); return /발음/.test(k) ? 'Pronunciation' : /단어장/.test(k) ? 'Word Book' : /단어|어휘/.test(k) ? 'Vocabulary' : /듣기/.test(k) ? 'Listening' : /독해/.test(k) ? 'Reading' : /문법책/.test(k) ? 'Grammar Book' : /문법/.test(k) ? 'Grammar' : /교과서|본문/.test(k) ? 'Textbook' : /시험|테스트/.test(k) ? 'Test' : 'Etc.'; };
+  const subjIcon = (k) => { k = String(k || ''); return /발음/.test(k) ? '🗣️' : /단어|어휘/.test(k) ? '🔤' : /듣기/.test(k) ? '🎧' : /독해/.test(k) ? '📖' : /문법/.test(k) ? '🧩' : /암기/.test(k) ? '🧠' : /교과서|본문/.test(k) ? '📗' : /시험|테스트/.test(k) ? '📝' : '📌'; };
+  const subjEn = (k) => { k = String(k || ''); return /발음/.test(k) ? 'Pronunciation' : /단어장/.test(k) ? 'Word Book' : /단어|어휘/.test(k) ? 'Vocabulary' : /듣기/.test(k) ? 'Listening' : /독해/.test(k) ? 'Reading' : /문법책/.test(k) ? 'Grammar Book' : /문법/.test(k) ? 'Grammar' : /암기/.test(k) ? 'Memorize' : /교과서|본문/.test(k) ? 'Textbook' : /시험|테스트/.test(k) ? 'Test' : 'Etc.'; };
   function groupBySubject(list) {
     const map = new Map();
     list.forEach(it => { const k = /발음/.test(it.subject || '') ? '단어' : /단어장/.test(it.subject || '') ? '단어장' : (it.subject || '기타');   /* 독해 단어장 = 단어장 */   /* 발음연습은 항상 단어 아래 */ if (!map.has(k)) map.set(k, []); map.get(k).push(it); });
     /* 순서: 단어 → 듣기 → 독해 → 문법 → 기타(입력한 순서) — 교사·학생·학부모 앱 모두 같아요 */
-    const rk = (k) => /단어|어휘|발음/.test(k) ? 0 : /듣기/.test(k) ? 1 : /독해/.test(k) ? 2 : /문법/.test(k) ? 3 : 4;
+    const rk = (k) => /단어|어휘|발음/.test(k) ? 0 : /듣기/.test(k) ? 1 : /독해/.test(k) ? 2 : /문법/.test(k) ? 3 : /암기/.test(k) ? 3.5 : 4;
     return [...map].map(([subject, items], i) => ({ subject, items, i })).sort((a, b) => rk(a.subject) - rk(b.subject) || a.i - b.i);
   }
   const isWordTask = (it) => (it.subject || '').trim() === '단어';
@@ -4031,7 +4039,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
             [['', '전체 단어', ws]].concat(WG_ORD.map(g => [g, WG_NAME[g], ws.filter(w => gc(w) === g)]).filter(o => o[2].length)).forEach(([g, name, gs]) => {
               const a = gs.filter(w => mem.has(wkey(w))).length, bt = el('button', 'wg-go wg-' + (g || 'all') + (a >= gs.length ? ' fin' : '')); bt.type = 'button';
               bt.append(el('b', null, name), el('span', null, `${a}/${gs.length}`)); bt.setAttribute('aria-label', `${name} 공부하기, ${gs.length}개 중 ${a}개 외움`);
-              bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; openSet('t:' + it.id); }; tl.append(bt); }); }
+              bt.onclick = () => { quiz.grp = g; quiz.chunk = ''; openSet('t:' + it.id); }; tl.append(bt); }); { const lg = el('span', 'wg-legend', '(외운 단어/전체 단어)'); (tl.lastElementChild || tl).append(lg); } }
           else {
           const wb = el('button', 'nb-btn' + (d ? ' ghost' : ''), d ? '단어 다시 보기' : '단어 공부'); wb.type = 'button';
           wb.onclick = () => openSet('t:' + it.id); act.append(wb); } }
@@ -7033,7 +7041,7 @@ html.simple #dlBt { bottom: 86px !important; right: 20px !important; padding: 8p
   TABS.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = x[0]; b.textContent = x[1]; b.onclick = function () { show(x[0]); window.scrollTo(0, 0); }; tabs.appendChild(b); });
   show(cur);
   /* 과제 내기: 과목 버튼으로 한 칸씩 */
-  var CH = [['fbWords', '단어'], ['fbR', '독해'], ['fbG', '문법'], ['fbL', '듣기'], ['fbEtc', '기타'],
+  var CH = [['fbWords', '단어'], ['fbR', '독해'], ['fbG', '문법'], ['fbM', '암기'], ['fbL', '듣기'], ['fbEtc', '기타'],
     ['fbPdf', '학습자료', 1], ['fbRd', '독해문제', 1], ['fSentsBox', '문장 연습', 1], ['fbExam', '시험 내기', 1], ['fbTask', '기타 과목', 1], ['fbSn', '🎯 수능', 1]];
   var chips = document.createElement('div'); chips.id = 'simpleChips'; chips.setAttribute('aria-label', '과목');
   var first = $('fbG'); if (first && first.parentNode) first.parentNode.insertBefore(chips, first);
