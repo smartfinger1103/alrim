@@ -3,8 +3,7 @@
 <script>/* Teacher's Guide 새 창(?guide=1): 과제 화면은 숨기고, 이 창이 과제 저장본(alrim2:draft)을 덮어쓰지 못하게 막아요 */
 if (/[?&]guide=1/.test(location.search)) { (function () { var set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && (k === 'alrim2:draft' || /^alrim:wdraft:/.test(k))) return; return set.apply(this, arguments); }; })();
   document.documentElement.classList.add('tgwin');
-  document.write('<style>html.tgwin body > :not(#tgHost):not(script):not(style){display:none!important} html.tgwin body{background:#EEF1F5!important;padding:16px!important;margin:0!important} html.tgwin #tgHost{max-width:none;margin:0 auto} html.tgwin #tgHost > section{margin:0!important;max-width:none!important}.nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
-</style>'); }
+  document.write('<style>html.tgwin body > :not(#tgHost):not(script):not(style){display:none!important} html.tgwin body{background:#EEF1F5!important;padding:16px!important;margin:0!important} html.tgwin #tgHost{max-width:none;margin:0 auto} html.tgwin #tgHost > section{margin:0!important;max-width:none!important}</style>'); }
 </script>
 <script>try{if(/[?&]reset=1/.test(location.search)){["alrim2:draft","alrim2:saved","alrim2:seen"].forEach(function(k){localStorage.removeItem(k)});location.replace(location.pathname+"?nc="+Date.now())}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -99,6 +98,7 @@ if(x&&x[1]!==m.content&&!sessionStorage.getItem('rl'+x[1])){sessionStorage.setIt
 .hwc-row.sub { padding-left: 20px; border-top-style: dotted; }
 .hwc-row.sub .t span::before { content: '└ '; color: var(--muted); }
 .hwc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 7px 0; border-top: 1px dashed var(--line); }
+.nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .hwc-row .t small { display: block; color: var(--muted); } .hwc-row .auto { color: #1F6FB2; font-size: .85rem; }
 .hwc-st { display: flex; gap: 4px; } .hwc-st button { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: .85rem; }
 .hwc-st button.on.done { background: #DDF5E6; border-color: #2F9D5B; color: #1F7A43; font-weight: 700; } .hwc-st button.on.part { background: #FFF1CC; border-color: #D9A300; color: #8A6400; font-weight: 700; } .hwc-st button.on.skip { background: #ECECEC; border-color: #888; color: #444; font-weight: 700; } .hwc-st button.on.no { background: #FFE0E0; border-color: #D23B3B; color: #B02020; font-weight: 700; }

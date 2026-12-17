@@ -42,6 +42,14 @@ PATCHES = [
     # 탭: [숙제 검사 결과] (선생님이 검사 저장한 과제)  [새로 낸 과제] (그 뒤에 낸 과제가 있으면)
     ("""  function studentDates() {""",
      """  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (!d || w.d === d)); }
+  function hwParts(task) { const L = String(task || '').split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean), re = /^([(]?[0-9]{1,2}[ ]*[).]|[①-⑳])/;
+    if (L.filter(x => re.test(x)).length < 2) return null; const g = [], lineOf = [];
+    L.forEach(x => { if (re.test(x)) g.push([x]); else if (g.length) g[g.length - 1].push(x); lineOf.push(re.test(x) ? g.length - 1 : -1); });
+    return { parts: g, lineOf }; }
+  function pLineStamp(it, li) {   /* 1) 2)로 나뉜 과제는 번호 줄마다 도장 */
+    const at = (pW(state.date).pop() || {}).at, P = hwParts(it.task), L = ((it.chkL || {})[state.cls]) || null;
+    if (!P || !L) return li === 0 ? pStamp(pChk(it), at) : null;
+    const k = P.lineOf[li]; return k >= 0 ? pStamp(L[k] || '', at) : null; }
   function pStamp(c, at) {   /* 선생님 숙제 검사 도장 */
     const S = ({ done: ['했음', '#1E8449'], part: ['일부', '#D9730D'], no: ['안 함', '#C62828'], skip: ['제외', '#7A7A7A'] })[c];
     const w = document.createElement('div'); w.className = 'p-stamp' + (S ? '' : ' none'); w.setAttribute('role', 'img');
@@ -62,8 +70,8 @@ PATCHES = [
     if (!box) { box = el('section', 'p-sum'); box.id = 'pSum'; box.setAttribute('aria-live', 'polite'); const nb = $('nb'); nb.parentNode.insertBefore(box, nb); }
     const W = pW(state.date); if (!W.length) { box.hidden = true; return; } box.hidden = false;
     const its = currentItems(), who = state.cls || '학생', plain = (t) => String(t || '').split(String.fromCharCode(10))[0].replace(/[{]([^{}:]{1,6}):([^{}]+?)[}]/g, '$2').trim();
-    const c = { done: [], part: [], no: [], skip: [] }; its.forEach(it => { const k = pChk(it); if (c[k]) c[k].push(it); });
-    const N = its.length - c.skip.length, S = [];
+    const c = { done: [], part: [], no: [], skip: [] }; its.forEach(it => { const P = hwParts(it.task), L = (it.chkL || {})[state.cls]; if (P && L) P.parts.forEach((pt, k) => { if (c[L[k]]) c[L[k]].push({ task: pt.join(' ') }); }); else { const k = pChk(it); if (c[k]) c[k].push(it); } });
+    const N = c.done.length + c.part.length + c.no.length + its.filter(it => !pChk(it)).length, S = [];
     if (!N) S.push(`이번 숙제는 검사할 과제가 없었어요.`);
     else if (c.done.length === N) S.push(`${who} 학생은 지난 숙제 ${N}개를 <b class="g">모두 해 왔어요</b>. 아주 잘했어요!`);
     else S.push(`${who} 학생은 지난 숙제 ${N}개 중 <b class="g">${c.done.length}개를 다 했고</b>` + (c.part.length ? `, <b class="o">${c.part.length}개는 일부만</b>` : '') + (c.no.length ? `, <b class="r">${c.no.length}개는 하지 못했어요</b>` : ' 했어요') + '.');
@@ -102,8 +110,10 @@ PATCHES = [
     # 과제마다 검사 결과 · 수업 단어 시험 틀린 개수
     ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));""",
      """const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
-        if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) row.append(pStamp(pChk(it), (pW(state.date).pop() || {}).at));
+        if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }
         if (window.ALRIM_PARENT && it.wtR && it.wtR[state.cls]) { const wr = it.wtR[state.cls], wx = el('small', 'p-wt', '📝 수업 단어 시험 ' + wr.n + '개 중 틀림 ' + wr.x + '개' + (wr.h ? ' · △ ' + wr.h + '개' : '') + (wr.x || wr.h ? '' : ' · 모두 맞힘')); wx.style.cssText = 'display:block;font-weight:700;color:' + (wr.x ? '#dc2626' : '#15803d'); tx.append(wx); }"""),
+    ("""tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });""",
+     """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
     # 단어 학습 시간: 학생 앱과 같은 계산 (구간 끝 = 선생님이 숙제 검사를 저장한 때)
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
      """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) { if (!pW(x.dataset.from || '').length) { x.hidden = true; return; } x.hidden = false; }   /* 학부모: 숙제 검사 저장 후에만, 학생·교사와 같은 계산 */
