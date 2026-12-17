@@ -53,6 +53,9 @@ PATCHES = [
     if (L.filter(x => re.test(x)).length < 2) return null; const g = [], lineOf = [];
     L.forEach(x => { if (re.test(x)) g.push([x]); else if (g.length) g[g.length - 1].push(x); lineOf.push(re.test(x) ? g.length - 1 : -1); });
     return { parts: g, lineOf }; }
+  function pDot(it, li, d) {   /* 빨간 체크: 번호 과제는 번호 줄에만 (그 번호 결과대로), 번호 없는 과제는 그대로 */
+    const P = hwParts(it.task); if (!P) return d; const k = P.lineOf[li]; if (k < 0) return false;
+    const L = ((it.chkL || {})[state.cls]) || null; return L ? L[k] === 'done' : d; }
   function pLineStamp(it, li) {   /* 1) 2)로 나뉜 과제는 번호 줄마다 도장 */
     const at = (pW(state.date).pop() || {}).at, P = hwParts(it.task), L = ((it.chkL || {})[state.cls]) || null;
     if (!P) return li === 0 ? pStamp(pChk(it), at) : null;
@@ -126,9 +129,10 @@ PATCHES = [
     # 과제마다 검사 결과 · 수업 단어 시험 틀린 개수
     ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));""",
      """const tx = el('div', 'nb-t'); tx.append(taskSpan(tl.length > 1 ? tl[0] : it.task));
-        if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }"""),
+        if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, 0); if (st) row.append(st); }
+        if (window.ALRIM_PARENT) { const dt = row.querySelector('.nb-dot'); if (dt && !pDot(it, 0, d)) dt.textContent = ''; }"""),
     ("""tl.slice(1).forEach(t2 => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); sec.append(r2); });""",
-     """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', d ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
+     """tl.slice(1).forEach((t2, li) => { const r2 = el('div', 'nb-item' + (d ? ' done' : '')); r2.append(el('span', 'nb-dot', pDot(it, li + 1, d) ? '✓' : '')); const t3 = el('div', 'nb-t'); t3.append(taskSpan(t2)); r2.append(t3); if (window.ALRIM_PARENT && (pChk(it) || pW(state.date).length)) { const st = pLineStamp(it, li + 1); if (st) r2.append(st); } sec.append(r2); });"""),
     # 단어 학습 시간: 학생 앱과 같은 계산 (구간 끝 = 선생님이 숙제 검사를 저장한 때)
     # 단어 학습 기록을 마지막으로 불러온 시각 (새 과제 탭 '업데이트' 표시)
     ("""WT_ROWS = rows;""", """WT_ROWS = rows; window.__wtAt = Date.now();"""),
