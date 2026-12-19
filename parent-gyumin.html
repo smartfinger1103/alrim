@@ -3221,7 +3221,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
     wtRender();
   }
   window.alrimRows = () => WT_ROWS; window.alrimCfg = lsCfg; window.alrimReload = wtLoad;   /* 수능 카드(단어 진도 함께 쓰기)가 시트 기록을 읽고 보낼 수 있게 */
-  setTimeout(wtLoad, 1500); setInterval(wtLoad, 180000); setInterval(wtRender, 5000); setTimeout(wtRender, 300);
+  setTimeout(wtLoad, 1500); setInterval(wtLoad, 60000);   /* 1분마다 (교사 앱과 같게) */ setInterval(wtRender, 5000); setTimeout(wtRender, 300);
   document.addEventListener('visibilitychange', () => { if (document.hidden) wsFlush(); });
   window.addEventListener('pagehide', wsFlush);
   /* 발음 연습: 의미 없이 듣기 → 녹음(음성 인식) → PASS/NO PASS. 단어마다 3번 PASS하면 완성 */
