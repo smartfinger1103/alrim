@@ -1372,6 +1372,9 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   const forWho = (who, name) => !who || who === name;
 
   // 학생의 수업 날짜 (시작일부터)
+  /* 다음 수업 날(수업 요일로 계산) 0시: 이보다 먼저 저장한 과제 확인은 학습시간 끝으로 치지 않아요 (교사·학생·학부모 같은 규칙) */
+  function nextLessonT(name, from) { try { const ds = lessonDates(name); if (!ds.length || !from) return 0; const wd = new Set(ds.slice(-8).map(x => new Date(x + 'T00:00:00').getDay())), t = new Date(from + 'T00:00:00');
+      for (let n = 1; n <= 14; n++) { t.setDate(t.getDate() + 1); if (wd.has(t.getDay())) { const later = ds.find(x => x > from); const lt = later ? new Date(later + 'T00:00:00').getTime() : Infinity; return Math.min(t.getTime(), lt); } } } catch (e) {} return 0; }
   function lessonDates(name) {
     const st = (studentOf(name) || {}).start || '';
     return [...new Set(D.entries.filter(e => forWho(e.who, name) && e.date >= st).map(e => e.date))].sort();
@@ -3137,7 +3140,7 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     return Math.max(ds, t === Infinity ? ds : t); }
   /* 단어 학습 시간 구간 (교사·학생·학부모 모두 같은 규칙): 그 과제를 저장한 때부터 다음 과제를 저장하기 전까지, 단 선생님이 그 숙제를 검사·저장했으면 그때까지 */
   function wNext(who, from) { return [...new Set(D.entries.filter(e => e && e.date && forWho(e.who, who)).map(e => e.date))].sort().find(d => d > from) || ''; }
-  function wEnd(who, from) { const nx = wNext(who, from); let t = nx ? classT0(who, nx) : Infinity; D.entries.forEach(e => { const w = e && e.chkW && e.chkW[who]; if (w && w.d === from && w.at) t = Math.min(t, w.at); }); return t; }
+  function wEnd(who, from) { const nx = wNext(who, from); let t = nx ? classT0(who, nx) : Infinity; const nl = nextLessonT(who, from); D.entries.forEach(e => { const w = e && e.chkW && e.chkW[who]; if (w && w.d === from && w.at && w.at >= nl) t = Math.min(t, w.at); }); return t; }
   const rowMs = (r) => tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0);
   { const st = document.createElement('style'); st.textContent = '.ls-head,.ls-row{display:grid;grid-template-columns:96px 110px 70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ls-head{font-size:.8rem;color:var(--muted);padding:2px 0}.ls-d{font-size:.85rem;color:var(--muted)}.ls-sc{font-variant-numeric:tabular-nums}.ls-sc.bad,.ls-w{color:#B4532A}.ls-ok{color:#2E6B57;font-size:.9rem}'; document.head.appendChild(st); }
   let LSROWS = [], LSTAB = null, HWC = { date: '', rep: false };

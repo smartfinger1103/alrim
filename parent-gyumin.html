@@ -919,6 +919,9 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
   const forWho = (who, name) => !who || who === name;
 
   // 학생의 수업 날짜 (시작일부터)
+  /* 다음 수업 날(수업 요일로 계산) 0시: 이보다 먼저 저장한 과제 확인은 학습시간 끝으로 치지 않아요 (교사·학생·학부모 같은 규칙) */
+  function nextLessonT(name, from) { try { const ds = lessonDates(name); if (!ds.length || !from) return 0; const wd = new Set(ds.slice(-8).map(x => new Date(x + 'T00:00:00').getDay())), t = new Date(from + 'T00:00:00');
+      for (let n = 1; n <= 14; n++) { t.setDate(t.getDate() + 1); if (wd.has(t.getDay())) { const later = ds.find(x => x > from); const lt = later ? new Date(later + 'T00:00:00').getTime() : Infinity; return Math.min(t.getTime(), lt); } } } catch (e) {} return 0; }
   function lessonDates(name) {
     const st = (studentOf(name) || {}).start || '';
     return [...new Set(D.entries.filter(e => forWho(e.who, name) && e.date >= st).map(e => e.date))].sort();
@@ -3197,7 +3200,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
   /* 과제를 저장한 시각부터 다음 과제를 저장하기 전까지 (시트 기록 시각으로) */
   function wtWin(from) { const nx = wtNext(from), T0 = classT0(state.cls, from), T1 = wEnd(from, nx ? classT0(state.cls, nx) : Infinity); let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const t = tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0); if (t >= T0 && t < T1) sum += parseInt(r[3]) || 0; } }); const now = Date.now(); return (now >= T0 && now < T1) ? sum + WS.sec + (WS.sent || 0) : sum; }
   /* 단어 학습 시간 구간의 끝: 다음 과제 저장 전, 또는 선생님이 그 숙제를 검사·저장한 때 (교사·학생·학부모 모두 같은 규칙) */
-  function wEnd(from, t) { ((D && D.entries) || []).forEach(e => { const w = e && e.chkW && e.chkW[state.cls]; if (w && w.d === from && w.at) t = Math.min(t, w.at); }); return t; }
+  function wEnd(from, t) { const nl = nextLessonT(state.cls, from); ((D && D.entries) || []).forEach(e => { const w = e && e.chkW && e.chkW[state.cls]; if (w && w.d === from && w.at && w.at >= nl) t = Math.min(t, w.at); }); return t; }
   function wtSince(from) { return wtWin(from || ''); }
   function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { const d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(); let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (tsMs(r[0]) || 0) >= d6) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); }   /* 혜나: 아침 6시부터 하루 */ const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
   function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) {   /* 학부모: 총 학습시간 + 단어시험 오답률만 */
