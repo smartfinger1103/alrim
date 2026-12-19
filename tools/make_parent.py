@@ -240,6 +240,7 @@ PATCHES = [
     ("""function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;""",
      """function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) {   /* 학부모: 총 학습시간 + 단어시험 오답률만 */
       const fr = x.dataset.from || '', chk = pW(fr).length; if (!chk && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false;
+      if (WT_ROWS === null) { x.style.color = '#888'; x.textContent = '총 학습시간: 불러오는 중…'; return; }
       const v = wtSince(fr), t = new Date(window.__wtAt || Date.now()), upd = chk ? '' : ` · 업데이트 ${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
       x.style.color = v >= WT_MIN ? '#15803d' : '#dc2626'; x.textContent = '총 학습시간: ' + wtFmtS(v) + upd;
       let pw = x.nextElementSibling; if (!pw || !pw.classList.contains('p-wt')) { pw = el('small', 'p-wt'); x.after(pw); }

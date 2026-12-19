@@ -3168,7 +3168,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
   }
   setInterval(wsFlush, 30000);
   /* 학생 화면: 내 단어 학습 누적 시간 (구글 시트 기록 + 아직 안 보낸 시간) */
-  let WT_ROWS = null;
+  let WT_ROWS = null; try { const c = JSON.parse(store.get('wtrows:' + location.pathname) || 'null'); if (Array.isArray(c) && c.length) WT_ROWS = c; } catch (e) {}   /* 지난번 기록을 바로 보여 주고, 시트에서 새로 읽으면 바꿔요 */
   function lsWrFill() { document.querySelectorAll('.ls-wr[data-ts]').forEach(x => { const it = ((D && D.entries) || []).find(e => e && e.id === x.dataset.id); if (!it) return;
       const done = lsDoneSet(it), out = x.dataset.ts.split(',').filter(Boolean).map(t => { const pw = lsPend(it, +t); if (pw && pw.wrong && pw.wrong.length) return t + '회 ' + pw.wrong.join(', ') + '번';
         if (done.includes(+t)) return ''; let last = null; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === String(t)) last = r; });
@@ -3205,6 +3205,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
   function wtCur() { const t = todayStr(); if (state.cls === '유혜나') { const d6 = (() => { const d = new Date(Date.now() - 6 * 3600e3); d.setHours(6, 0, 0, 0); return d.getTime(); })(); let s = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어' && (tsMs(r[0]) || 0) >= d6) s += parseInt(r[3]) || 0; }); return s + WS.sec + (WS.sent || 0); }   /* 혜나: 아침 6시부터 하루 */ const ds = [...new Set(((D && D.entries) || []).filter(e => e && e.date && forWho(e.who, state.cls) && e.date <= t).map(e => e.date))].sort(); return wtWin(ds.length ? ds[ds.length - 1] : ''); }
   function wtLines() { document.querySelectorAll('.wt-line').forEach(x => { if (window.ALRIM_PARENT) {   /* 학부모: 총 학습시간 + 단어시험 오답률만 */
       const fr = x.dataset.from || '', chk = pW(fr).length; if (!chk && fr !== studentDates().cur) { x.hidden = true; return; } x.hidden = false;
+      if (WT_ROWS === null) { x.style.color = '#888'; x.textContent = '총 학습시간: 불러오는 중…'; return; }
       const v = wtSince(fr), t = new Date(window.__wtAt || Date.now()), upd = chk ? '' : ` · 업데이트 ${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
       x.style.color = v >= WT_MIN ? '#15803d' : '#dc2626'; x.textContent = '총 학습시간: ' + wtFmtS(v) + upd;
       let pw = x.nextElementSibling; if (!pw || !pw.classList.contains('p-wt')) { pw = el('small', 'p-wt'); x.after(pw); }
@@ -3212,16 +3213,17 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
       pw.hidden = !(R && R.n); if (R && R.n) pw.textContent = '단어시험: 오답 ' + Math.round((R.x || 0) / R.n * 100) + '%';
       return; }
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
+    if (WT_ROWS === null) { x.style.color = '#888'; x.textContent = '⏱ 전체 어휘 학습시간 불러오는 중…'; return; }   /* 0초로 보이지 않게 */
     x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '전체 어휘 학습시간 ' + wtFmtS(v); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }
   async function wtLoad() {
     if (state.mode !== 'student') return;
     try { const rows = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1);
-      const old = WT_ROWS ? wtTotal() : null; WT_ROWS = rows; window.__wtAt = Date.now(); if (old !== null && WS.sent) WS.sent = Math.max(0, WS.sent - (wtTotal() - old)); } catch (e) { return; }
+      const old = WT_ROWS ? wtTotal() : null; WT_ROWS = rows; window.__wtAt = Date.now(); try { store.set('wtrows:' + location.pathname, JSON.stringify(rows.filter(r => (r[1] || '').trim() === state.cls))); } catch (e) {} if (old !== null && WS.sent) WS.sent = Math.max(0, WS.sent - (wtTotal() - old)); } catch (e) { return; }
     wtRender();
   }
   window.alrimRows = () => WT_ROWS; window.alrimCfg = lsCfg; window.alrimReload = wtLoad;   /* 수능 카드(단어 진도 함께 쓰기)가 시트 기록을 읽고 보낼 수 있게 */
-  setTimeout(wtLoad, 1500); setInterval(wtLoad, 60000);   /* 1분마다 (교사 앱과 같게) */
+  setTimeout(wtLoad, 200); setInterval(wtLoad, 60000);   /* 1분마다 (교사 앱과 같게) */
   /* 앱이 새로 올라가면(선생님 수정) 학생·학부모 화면을 저절로 새 버전으로 바꿔요. 공부 창이 열려 있으면 닫을 때까지 기다려요 */
   (() => { let h0 = null; const sig = (t) => t.length + ':' + t.slice(-300);
     const chk = async () => { try { if (state.mode === 'teacher' || document.hidden) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(); if (!/알림장/.test(t)) return; const g = sig(t);
