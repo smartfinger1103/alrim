@@ -2026,8 +2026,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (L0.sets.some(st => lsPend(it, st.test)) ? '틀린 문제 다시 풀기' : d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
             lb.onclick = () => openListening(it); act.append(lb);
           }
-          { const wr2 = L0.sets.map(st => { const pw = lsPend(it, st.test); return pw && pw.wrong && pw.wrong.length ? st.test + '회 ' + pw.wrong.join(', ') + '번' : ''; }).filter(Boolean);   /* 틀린 문제 번호를 과제 아래에 보여 줘요 */
-            if (wr2.length) tx.append(el('small', 'ls-wr', '✗ 틀린 문제: ' + wr2.join(' / '))); }
+          { const wx = el('small', 'ls-wr'); wx.dataset.id = it.id; wx.dataset.ts = L0.sets.map(st => st.test).join(','); wx.hidden = true; tx.append(wx); setTimeout(lsWrFill, 0); }   /* 틀린 문제 번호 (이 기기 기록, 없으면 결과 시트의 지난 기록) */
         } else {
           if (!it.sents) ckItem = true;   /* 완료 버튼 대신 번호 줄마다 체크박스 (아래) */
         }
@@ -2971,6 +2970,12 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   setInterval(wsFlush, 30000);
   /* 학생 화면: 내 단어 학습 누적 시간 (구글 시트 기록 + 아직 안 보낸 시간) */
   let WT_ROWS = null;
+  function lsWrFill() { document.querySelectorAll('.ls-wr[data-ts]').forEach(x => { const it = ((D && D.entries) || []).find(e => e && e.id === x.dataset.id); if (!it) return;
+      const done = lsDoneSet(it), out = x.dataset.ts.split(',').filter(Boolean).map(t => { const pw = lsPend(it, +t); if (pw && pw.wrong && pw.wrong.length) return t + '회 ' + pw.wrong.join(', ') + '번';
+        if (done.includes(+t)) return ''; let last = null; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === String(t)) last = r; });
+        const w = last ? String(last[4] || '').split(/[,\s]+/).filter(Boolean) : []; return w.length ? t + '회 ' + w.join(', ') + '번' : ''; }).filter(Boolean);
+      x.textContent = out.length ? '✗ 지난번 틀린 문제: ' + out.join(' / ') : ''; x.hidden = !out.length; }); }
+  setInterval(() => { try { lsWrFill(); } catch (e) {} }, 3000);   /* 결과 시트를 읽으면 틀린 문제 번호가 채워져요 */
   const wtFmt = (sec) => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${sec}초`; };
   function wtRender() {
     const box = $('sWTime'); if (!box || state.mode !== 'student' || !state.cls) return;
