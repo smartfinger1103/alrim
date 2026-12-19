@@ -3017,7 +3017,12 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     wtRender();
   }
   window.alrimRows = () => WT_ROWS; window.alrimCfg = lsCfg; window.alrimReload = wtLoad;   /* 수능 카드(단어 진도 함께 쓰기)가 시트 기록을 읽고 보낼 수 있게 */
-  setTimeout(wtLoad, 1500); setInterval(wtLoad, 60000);   /* 1분마다 (교사 앱과 같게) */ setInterval(wtRender, 5000); setTimeout(wtRender, 300);
+  setTimeout(wtLoad, 1500); setInterval(wtLoad, 60000);   /* 1분마다 (교사 앱과 같게) */
+  /* 앱이 새로 올라가면(선생님 수정) 학생·학부모 화면을 저절로 새 버전으로 바꿔요. 공부 창이 열려 있으면 닫을 때까지 기다려요 */
+  (() => { let h0 = null; const sig = (t) => t.length + ':' + t.slice(-300);
+    const chk = async () => { try { if (state.mode === 'teacher' || document.hidden) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(); if (!/알림장/.test(t)) return; const g = sig(t);
+      if (h0 === null) { h0 = g; return; } if (g === h0) return; if ((typeof quiz !== 'undefined' && quiz.open) || document.querySelector('.ls-ov, .pr-ov')) return; try { wsFlush(); } catch (e) {} setTimeout(() => location.reload(), 800); } catch (e) {} };
+    setTimeout(chk, 4000); setInterval(chk, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); }); })(); setInterval(wtRender, 5000); setTimeout(wtRender, 300);
   document.addEventListener('visibilitychange', () => { if (document.hidden) wsFlush(); });
   window.addEventListener('pagehide', wsFlush);
   /* 발음 연습: 의미 없이 듣기 → 녹음(음성 인식) → PASS/NO PASS. 단어마다 3번 PASS하면 완성 */
