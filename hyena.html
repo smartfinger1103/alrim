@@ -425,6 +425,7 @@ section.card h2 { margin: 0; font-family: var(--font-display); font-weight: 400;
  html body #nb .wg-ln:not(#_a) { display: block !important; } html body #nb .wg-ln .nb-btn.wg-nb:not(#_a):not(#_b) { display: inline-block; padding: 0 8px !important; min-height: 0 !important; font-size: .85rem !important; font-weight: 700 !important; line-height: 1.45 !important; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }   /* 묶음 단어 숫자 버튼 */
  html body #nb .wg-ln .wg-go.wg-numlink:not(#_a) { margin-left: 6px; } html body #nb .wg-ln .wg-go.wg-numlink:not(#_a) span { font-weight: 700 !important; font-size: 1em !important; }   /* 숫자 텍스트 링크 */
  html body #nb .ln-ck:not(#_a) { display: flex !important; align-items: center; justify-content: center; cursor: pointer; padding: 2px 4px; } html body #nb .ln-ck input { width: 22px; height: 22px; margin: 0; accent-color: #555; cursor: pointer; } html body #nb .nb-item.ln-ok .nb-t, html body #nb .nb-item.ln-ok .nb-t *, html body #nb .nb-item.done .nb-t, html body #nb .nb-item.done .nb-t *, html body #nb .nb-item.done .t { color: #a3a3a3 !important; text-decoration: none !important; }   /* 체크한 줄은 회색 */
+ html body #nb .ls-wr:not(#_a) { display: block; color: #c62828 !important; font-weight: 700; font-size: .85rem; margin-top: 2px; }   /* 듣기 틀린 문제 번호 */
   .nb-item.carried .t, .nb-item.carried .nb-t, .nb-item.carried .nb-carry { color: #8B5A2B !important; } html #nb .wg-links .wg-legend { font-size: .72rem; font-weight: 400; color: var(--p-sub, #777); margin-left: 3px; text-decoration: none; display: inline-block; } html #nb .nb-act.ls-act .nb-btn { white-space: nowrap; }   /* 크기는 완료 버튼과 같게 */ .nb-en { font-family: var(--font-body); font-size: .62em; font-weight: 500; letter-spacing: .02em; opacity: .62; margin-left: 6px; vertical-align: .15em; }
 .nb-dot { color: var(--p-acc); font-weight: 700; text-align: center; }
 .nb-t { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; font-size: 1.08rem; line-height: 1.45; }
@@ -2020,11 +2021,13 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
           const L0 = listenOf(it);
           if (!L0.retake && L0.sets.length > 1) {
             act.style.cssText = 'display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;align-items:center;flex:none'; act.classList.add('ls-act');   /* 회차 버튼을 나란히, 작게 */
-            L0.sets.forEach(st => { const pw = lsPend(it, st.test), dn = !pw && (d || lsDoneSet(it).includes(st.test)); const b2 = el('button', 'nb-btn' + (dn ? ' ghost' : ''), st.test + '회' + (pw ? ' 틀린 ' + pw.wrong.length + '문제 다시 풀기' : dn ? ' 다시 듣기' : '')); b2.type = 'button'; b2.onclick = () => openListening(it, st.test); act.append(b2); });
+            L0.sets.forEach(st => { const pw = lsPend(it, st.test), dn = !pw && (d || lsDoneSet(it).includes(st.test)); const b2 = el('button', 'nb-btn' + (dn ? ' ghost' : ''), st.test + '회' + (pw ? ' 다시' : dn ? ' 다시 듣기' : '')); b2.type = 'button'; b2.onclick = () => openListening(it, st.test); act.append(b2); });
           } else {
-            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (L0.sets.some(st => lsPend(it, st.test)) ? '틀린 ' + L0.sets.reduce((a, st) => a + ((lsPend(it, st.test) || {}).wrong || []).length, 0) + '문제 다시 풀기' : d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
+            const lb = el('button', 'nb-btn' + (d ? ' ghost' : ''), (!L0.retake && L0.sets.length === 1 ? L0.sets[0].test + '회 ' : '') + (L0.sets.some(st => lsPend(it, st.test)) ? '틀린 문제 다시 풀기' : d ? '다시 듣기' : (L0.retake ? '다시 풀기' : '풀기'))); lb.type = 'button';
             lb.onclick = () => openListening(it); act.append(lb);
           }
+          { const wr2 = L0.sets.map(st => { const pw = lsPend(it, st.test); return pw && pw.wrong && pw.wrong.length ? st.test + '회 ' + pw.wrong.join(', ') + '번' : ''; }).filter(Boolean);   /* 틀린 문제 번호를 과제 아래에 보여 줘요 */
+            if (wr2.length) tx.append(el('small', 'ls-wr', '✗ 틀린 문제: ' + wr2.join(' / '))); }
         } else {
           if (!it.sents) ckItem = true;   /* 완료 버튼 대신 번호 줄마다 체크박스 (아래) */
         }
