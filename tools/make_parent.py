@@ -178,9 +178,14 @@ PATCHES = [
     const N = c.done.length + c.part.length + c.no.length + its.filter(it => !pChk(it)).length, S = [];
     if (!N) S.push(`이번에 확인할 과제가 없었어요.`);
     else if (c.done.length === N) S.push(`${who} 학생은 지난 숙제 ${N}개를 <b class="g">모두 해 왔어요</b>. 아주 잘했어요!`);
-    else { const un = N - c.done.length - c.part.length - c.no.length, bits = [];
-      if (c.part.length) bits.push(`<b class="o">${c.part.length}개는 일부만 했어요</b>`); if (c.no.length) bits.push(`<b class="r">${c.no.length}개는 하지 못했어요</b>`); if (un) bits.push(`${un}개는 아직 확인 전이에요`);
-      S.push(`${who} 학생은 지난 숙제 ${N}개 중 <b class="g">${c.done.length}개를 다 했어요</b>` + (bits.length ? '. ' + bits.join(', ') : '') + '.'); }
+    else {   /* 몇 개 중 몇 개가 아니라, 무엇을 다 했고 무엇을 일부만 했고 무엇을 못 끝냈는지 과제 이름으로 */
+      const nm = (x) => '‘' + (x.subject ? x.subject + ' ' : '') + plain(x.task) + '’', ls = (a) => a.length > 3 ? a.slice(0, 3).map(nm).join(', ') + ` 등 ${a.length}개` : a.map(nm).join(', ');
+      const un = its.filter(it => !pChk(it)), cl = [];
+      if (c.done.length) cl.push(['g', ls(c.done) + '는 다 했', '고', '어요']);
+      if (c.part.length) cl.push(['o', ls(c.part) + '는 일부만 했', '고', '어요']);
+      if (c.no.length) cl.push(['r', ls(c.no) + '는 과제를 끝내지 못했', '고', '어요']);
+      if (un.length) cl.push(['', ls(un) + '는 아직 확인 전이', '고', '에요']);
+      S.push(`${who} 학생은 ` + cl.map((x, i) => { const t = x[1] + (i < cl.length - 1 ? x[2] : x[3]); return x[0] ? `<b class="${x[0]}">${t}</b>` : t; }).join(', ') + '.'); }
     if (its.some(it => it.words && !isPron(it))) { const v = Math.floor(wtSince(state.date)), m = Math.floor(v / 60), gap = Math.ceil((WT_MIN - v) / 60);
       S.push(v >= WT_MIN ? `단어 학습은 <b class="g">${m}분</b>으로 목표 30분을 채웠어요.` : `단어 학습은 <b class="r">${m}분</b>으로 목표 30분까지 ${gap}분이 모자랐어요.`); }
     const T = its.map(it => it.wtR && it.wtR[state.cls]).filter(Boolean).pop();
