@@ -4894,10 +4894,12 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     window.__wgSum = sum; window.__wgOf = (w) => gmap.get(enk(w)) || ''; window.__wgTab = tgt;
     const showTab = () => { const g = tgt(); document.querySelectorAll('#wgBoxes .wg-col').forEach(c => { c.hidden = c.dataset.g !== g; }); try { fwCount(); } catch (e) {} };
     document.querySelectorAll('input[name=wgTgt]').forEach(r => r.addEventListener('change', showTab)); showTab();
-    function render() { reinit(); setTimeout(sum, 0); const out = { w: [], r: [], b: [] }, seen = new Set();
+    function render() { const se0 = srcE(), fresh = (se0 ? se0.id : '') !== gsrc && !!se0; reinit(); setTimeout(sum, 0); const out = { w: [], r: [], b: [] }, seen = new Set();
       String(ta.value || '').split('\n').forEach(l => { const w = one(l); if (!w) return; const k = enk(w); if (seen.has(k)) return; seen.add(k);
         let g = gmap.get(k); if (!g) { g = tgt(); gmap.set(k, g); } out[g].push(l.trim()); });
-      GS.forEach(g => { const v = out[g].join('\n'); if (box(g).value !== v) box(g).value = v; }); last = ta.value; try { fwCount(); } catch (e) {} }
+      GS.forEach(g => { const v = out[g].join('\n'); if (box(g).value !== v) box(g).value = v; }); last = ta.value;
+      if (fresh) { const g1 = GS.find(g => out[g].length); const r1 = g1 && document.querySelector('input[name=wgTgt][value="' + g1 + '"]'); if (r1 && !r1.checked) { r1.checked = true; showTab(); } }   /* 수정할 때 단어가 들어 있는 칸(틀린 단어 등)을 바로 열어요 */
+      try { fwCount(); } catch (e) {} }
     function fromBoxes() { reinit(); const lines = [], seen = new Set();
       GS.forEach(g => String(box(g).value || '').split('\n').forEach(l => { const w = one(l); if (!w) return; const k = enk(w); if (seen.has(k)) return; seen.add(k); gmap.set(k, g); lines.push(l.trim()); }));
       ta.value = lines.join('\n'); last = ta.value; sum(); try { fwCount(); } catch (e) {} }
