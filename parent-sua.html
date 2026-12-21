@@ -3173,11 +3173,15 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
   }
   setInterval(wsFlush, 30000);
   /* 학생 화면: 내 단어 학습 누적 시간 (구글 시트 기록 + 아직 안 보낸 시간) */
+  /* 듣기 결과 합치기: 전체 풀이 기록 뒤에 '틀린 문제 다시 풀기' 기록(안 푼 문제는 -)이 오면, 다시 풀어 맞힌 번호는 빼요 */
+  function lsMerged(rows, who, t) { let st = null; (rows || []).forEach(r => { if ((r[1] || '').trim() !== who || (r[2] || '').trim() !== String(t)) return;
+      const wr = String(r[4] || '').split(/[,\s]+/).filter(Boolean), part = /:-/.test(String(r[5] || ''));
+      if (!part || !st) { st = { score: (r[3] || '').trim(), wrong: wr, retry: 0, at: r[0] }; return; }
+      const W = new Set(wr), before = st.wrong.length; st.wrong = st.wrong.filter(n => W.has(n)); st.retry += before - st.wrong.length; st.at = r[0]; }); return st; }
   let WT_ROWS = null; try { const c = JSON.parse(store.get('wtrows:' + location.pathname) || 'null'); if (Array.isArray(c) && c.length) WT_ROWS = c; } catch (e) {}   /* 지난번 기록을 바로 보여 주고, 시트에서 새로 읽으면 바꿔요 */
   function lsWrFill() { document.querySelectorAll('.ls-wr[data-ts]').forEach(x => { const it = ((D && D.entries) || []).find(e => e && e.id === x.dataset.id); if (!it) return;
       const done = lsDoneSet(it), out = x.dataset.ts.split(',').filter(Boolean).map(t => { const pw = lsPend(it, +t); if (pw && pw.wrong && pw.wrong.length) return t + '회 ' + pw.wrong.join(', ') + '번';
-        if (done.includes(+t)) return ''; let last = null; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === String(t)) last = r; });
-        const w = last ? String(last[4] || '').split(/[,\s]+/).filter(Boolean) : []; return w.length ? t + '회 ' + w.join(', ') + '번' : ''; }).filter(Boolean);
+        if (done.includes(+t)) return ''; const M = lsMerged(WT_ROWS, state.cls, t), w = M ? M.wrong : []; return w.length ? t + '회 ' + w.join(', ') + '번' : ''; }).filter(Boolean);
       x.textContent = out.length ? '✗ 지난번 틀린 문제: ' + out.join(' / ') : ''; x.hidden = !out.length; }); }
   setInterval(() => { try { lsWrFill(); } catch (e) {} }, 3000);   /* 결과 시트를 읽으면 틀린 문제 번호가 채워져요 */
   const wtFmt = (sec) => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${sec}초`; };
