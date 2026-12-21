@@ -133,7 +133,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
 PATCHES = [
     # 탭: [숙제 검사 결과] (선생님이 검사 저장한 과제)  [새로 낸 과제] (그 뒤에 낸 과제가 있으면)
     ("""  function studentDates() {""",
-     """  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (w.pub || window.ALRIM_PREVIEW || (w.at && w.at < 1797475500000)) && (!d || w.d === d) && (window.ALRIM_PREVIEW || pDue(w.d))); }
+     """  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (w.pub || window.ALRIM_PREVIEW || (w.at && w.at < 1797475500000)) && (!d || w.d === d) && (window.ALRIM_PREVIEW || (pDue(w.d) && !(w.at && typeof nextLessonT === 'function' && w.at < nextLessonT(state.cls, w.d))))); }   /* 다음 수업 날 전에 저장한 확인(실수)은 학부모에게 안 보여요 */
   function pDue(d) {   /* 숙제 확인 날(다음 수업)이 와야 결과를 보여요: 그 뒤 과제를 이미 냈거나, 오늘이 다음 수업 요일 이후 */
     const t0 = todayStr(); if (allAssignDates().some(x => x > d && x <= t0)) return true;
     const ds = lessonDates(state.cls); if (!ds.length) return true; const wd = new Set(ds.slice(-8).map(x => new Date(x + 'T00:00:00').getDay())), t = new Date(d + 'T00:00:00');
