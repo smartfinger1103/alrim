@@ -3198,7 +3198,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
     ((D && D.entries) || []).forEach(e => { if (e && e.date === date && forWho(e.who, who) && e.id) { const v = parseInt(String(e.id).slice(0, -4), 36); if (v > 1.6e12 && v < Date.now() + 864e5) t = Math.min(t, v); } });
     return Math.max(ds, t === Infinity ? ds : t); }
   /* 과제를 저장한 시각부터 다음 과제를 저장하기 전까지 (시트 기록 시각으로) */
-  function wtWin(from) { const nx = wtNext(from), T0 = classT0(state.cls, from), T1 = wEnd(from, nx ? classT0(state.cls, nx) : Infinity); let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const t = tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0); if (t >= T0 && t < T1) sum += parseInt(r[3]) || 0; } }); const now = Date.now(); return (now >= T0 && now < T1) ? sum + WS.sec + (WS.sent || 0) : sum; }
+  function wtWin(from, np) { const nx = wtNext(from), T0 = classT0(state.cls, from), T1 = wEnd(from, nx ? classT0(state.cls, nx) : Infinity); let sum = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') { const t = tsMs(r[0]) || ((r[5] || '').trim() ? new Date((r[5] || '').trim() + 'T12:00').getTime() : 0); if (t >= T0 && t < T1) sum += parseInt(r[3]) || 0; } }); const now = Date.now(); return (!np && now >= T0 && now < T1) ? sum + WS.sec + (WS.sent || 0) : sum; }
   /* 단어 학습 시간 구간의 끝: 다음 과제 저장 전, 또는 선생님이 그 숙제를 검사·저장한 때 (교사·학생·학부모 모두 같은 규칙) */
   function wEnd(from, t) { const nl = nextLessonT(state.cls, from); ((D && D.entries) || []).forEach(e => { const w = e && e.chkW && e.chkW[state.cls]; if (w && w.d === from && w.at && w.at >= nl) t = Math.min(t, w.at); }); return t; }
   function wtSince(from) { return wtWin(from || ''); }
@@ -3214,7 +3214,8 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
       return; }
     const v = wtSince(x.dataset.from || ''), ok = v >= WT_MIN;
     if (WT_ROWS === null) { x.style.color = '#888'; x.textContent = '⏱ 전체 어휘 학습시간 불러오는 중…'; return; }   /* 0초로 보이지 않게 */
-    x.style.color = ok ? '#15803d' : '#dc2626'; x.textContent = (ok ? '✅ ' : '⏱ ') + '전체 어휘 학습시간 ' + wtFmtS(v); }); }
+    const v0 = wtWin(x.dataset.from || '', true), pd = Math.max(0, v - v0), ok0 = v0 >= WT_MIN;   /* 큰 숫자는 교사·학부모와 같은 시트 기록, 방금 공부한 시간은 따로 */
+    x.style.color = ok0 ? '#15803d' : '#dc2626'; x.textContent = (ok0 ? '✅ ' : '⏱ ') + '전체 어휘 학습시간 ' + wtFmtS(v0) + (pd >= 5 ? ' (+방금 ' + wtFmtS(pd) + ' · 곧 반영)' : ''); }); }
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }
   async function wtLoad() {
     if (state.mode !== 'student') return;
@@ -3983,7 +3984,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
 
 })();
 </script>
-<script src="github-sync.js?v=20261216-p2"></script><script src="suneung.js?v=20261209-2"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
+<script src="github-sync.js?v=20261221-p1"></script><script src="suneung.js?v=20261209-2"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
 <style>#mTop{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;width:48px;height:48px;border-radius:50%;border:none;background:#4f46e5;color:#fff;font-size:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;cursor:pointer}
 #mTop.on{opacity:.92;pointer-events:auto}@media (min-width:821px){#mTop{display:none}}</style>
 <script>(function(){var b=document.getElementById('mTop');function u(){b.classList.toggle('on',(window.scrollY||document.documentElement.scrollTop)>300)}window.addEventListener('scroll',u,{passive:true});u();b.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})}})();</script>

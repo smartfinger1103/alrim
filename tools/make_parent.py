@@ -265,7 +265,7 @@ def build(sid, name):
     assert src.count(mark) == 1
     src = src.replace(mark, HEAD_JS % {'id': sid} + mark)
     src = src.replace('<title>', '<title>[학부모] ', 1) if '<title>' in src.split('<script>window.__TEMPLATE__')[0] else src
-    import re; src = re.sub(r'github-sync\.js\?v=[\w-]+', 'github-sync.js?v=20261216-p2', src)
+    import re; src = re.sub(r'github-sync\.js\?v=[\w-]+', 'github-sync.js?v=20261221-p1', src)
     (ROOT / f'parent-{sid}.html').write_text(src, encoding='utf-8')
     print('made', f'parent-{sid}.html', len(src))
 

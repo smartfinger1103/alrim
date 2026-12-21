@@ -36,7 +36,7 @@ if (!teacher) {
       const viaApi=async()=>{ const response=await fetch(endpoint+'?ref=main&t='+Date.now(), {cache:'no-store',headers:{Accept:'application/vnd.github+json'}}); if (!response.ok) throw new Error(); return validate(decode((await response.json()).content)); };
       const viaPages=async()=>{ const response=await fetch(dataUrl.href+'?t='+Date.now(), {cache:'no-store'}); if (!response.ok) throw new Error(); return validate(await response.json()); };
       /* 화면을 열거나 다시 볼 때는 GitHub에서 바로 읽어 방금 올린 과제도 곧바로 보여요. 1분마다 하는 자동 확인은 게시된 사본으로 해요(조회 한도 때문). */
-      const direct=(n++%10===0);
+      const direct=(n++%3===0);   /* 3분마다는 GitHub에서 바로 읽어요 (게시 사본이 늦어도 곧 보이게) */
       try { body=await (direct?viaApi():viaPages()); } catch (_) { body=await (direct?viaPages():viaApi()); }
       const seed=body.students[id];
       if(seed.updated>last) { app.receive(seed); last=seed.updated; window.alrimBase=seed.updated; }   /* 더 예전 사본으로는 절대 되돌아가지 않아요 */
@@ -134,6 +134,9 @@ function barShow(body,note){ const last=id=>{ try{ const ds=JSON.parse(body.stud
   try{ for(const id of Object.keys(roster)){ if(!body.students[id]) continue; const es=JSON.parse(body.students[id].data).entries.map(e=>e.date).sort(); pubMap[id]={at:kt(body.students[id].updated),last:es.pop()||''}; } pubApply(); }catch(_){}
   barTx.textContent='저장소 과제 · '+Object.entries(roster).map(([id,name])=>name.slice(1)+' 마지막 과제 '+last(id)+' (저장 '+kt(body.students[id].updated)+')').join(' · ')+(note?' · '+note:''); }
 let fromPages=false;
+/* 교사 앱: 1분마다 저장소가 이 화면보다 새로 바뀌었는지 확인해요. 고치던 게 없으면 저절로 새로 불러오고, 고치던 게 있으면 알려 줘요 (예전 화면으로 덮어쓰는 실수 방지) */
+setInterval(async()=>{ try{ if(!ready||saving||document.hidden||!window.alrimBase) return; const b=await readRemote(); const mx=Object.values(b.students).map(x=>x.updated).sort().pop();
+  if(mx>window.alrimBase){ if(!dirty){ await loadRemote(false); } else { status.textContent='⚠ 다른 곳에서 과제가 더 새로 저장됐어요. 지금 고친 내용을 올리기 전에 새로고침해서 확인해 주세요.'; } } }catch(_){} },60000);
 async function loadRemote(force){
   let body=await readRemote(); const mx=b=>Object.values(b.students).map(x=>x.updated).sort().pop();
   /* 이 기기에서 마지막으로 올린 내용의 사본을 항상 갖고 있다가, 저장소에서 읽은 것이 그보다 예전이면 사본을 써요 */
