@@ -3184,7 +3184,9 @@ ${JSON.stringify(aiToJson(), null, 0)}`;
     const R0 = LSROWS || [];
     const autoOf = (e) => {
       const out = [];
-      const L = listenOf(e); if (L) L.sets.forEach(st => { const r = R0.filter(r => (r[1] || '').trim() === who && (r[2] || '').trim() === String(st.test)).pop(); out.push(`듣기 ${st.test}회 ` + (r ? (r[3] || '').trim() + '점' : '안 풂')); });
+      const L = listenOf(e); if (L) L.sets.forEach(st => { const r = R0.filter(r => (r[1] || '').trim() === who && (r[2] || '').trim() === String(st.test)).pop(); out.push(`듣기 ${st.test}회 ` + (r ? (r[3] || '').trim() + '점' + ((r[4] || '').trim() ? ' (틀린 ' + (r[4] || '').trim() + '번)' : '') : '안 풂')); });
+      if (e.words && !isPron(e)) { const T0 = classT0(who, HWC.date), T1 = wEnd(who, HWC.date); let sec = 0; R0.forEach(r => { if ((r[1] || '').trim() === who && (r[2] || '').trim() === '단어') { const t = rowMs(r); if (t >= T0 && t < T1) sec += parseInt(r[3]) || 0; } });   /* 단어 항목 밑에 학습시간 (학생·학부모 앱과 같은 규칙) */
+        const m = Math.floor(sec / 60), x = sec % 60; out.push('⏱ 단어 학습시간 ' + (m ? m + '분' + (x ? ' ' + x + '초' : '') : x + '초') + (sec >= 1800 ? ' ✅' : ' (목표 30분)')); }
       const key = (t) => R0.filter(r => (r[1] || '').trim() === who && (r[2] || '').trim() === t && (r[5] || '').trim() === e.date && (r[4] || '').trim() === String(e.task || '').split('\n')[0].slice(0, 60)).pop();
       if (e.words && isPron(e)) { const r = key('발음'); out.push('발음 ' + (r ? r[3] : '기록 없음')); }
       if (e.sents) { const r = key('문장'); out.push('문장 분석 ' + (r ? r[3] : '기록 없음')); }
