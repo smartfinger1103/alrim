@@ -1871,6 +1871,56 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     refresh();
   }
   /* 학부모 앱: 과제 완료/취소를 결과 시트로 보내요 (종류 '완료', 점수칸 1=완료 0=취소, 틀린칸=과제id|과목|과제) */
+  /* ---------- 과제 사진 제출 (수업에 못 올 때 푼 과제를 찍어서 올려요) ----------
+     사진을 작게 줄여 결과 시트로 나눠 보내요 (종류 '사진', 점수칸=조각번호/조각수, 틀린칸=제출id|과목|과제날짜|사진번호/장수, 답칸=j:사진 조각) → 교사 앱 숙제 검사에 보여요 */
+  const PH = { files: [], subj: '', busy: false, CH: 30000 };
+  const phLog = () => { try { const a = JSON.parse(store.get('photoSub') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const phLogSet = (a) => store.set('photoSub', JSON.stringify(a.slice(-30)));
+  function phCss() { if (document.getElementById('phCss')) return; const st = document.createElement('style'); st.id = 'phCss';
+    st.textContent = '.ph-ov{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}.ph-box{background:#fff;color:#222B3D;border-radius:16px;padding:16px;width:100%;max-width:440px;margin:auto;font-size:1rem;line-height:1.5}.ph-box h3{margin:0 0 4px;font-size:1.2rem}.ph-box .ph-h{font-size:.9rem;color:#5E6D67;margin:0 0 10px}.ph-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.ph-chips button{font:inherit;padding:6px 14px;border-radius:10px;border:1.5px solid #C9CED8;background:#fff;color:#222B3D;cursor:pointer}.ph-chips button.on{border-color:var(--p-acc,#2F5BD3);background:var(--p-acc,#2F5BD3);color:#fff}.ph-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.ph-grid .ph-t{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#EEE}.ph-grid img{width:100%;height:100%;object-fit:cover;display:block}.ph-grid .ph-x{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:1rem;cursor:pointer}.ph-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.ph-add button,.ph-go,.ph-cl{font:inherit;padding:12px;border-radius:12px;cursor:pointer}.ph-add button{border:1.5px dashed var(--p-acc,#2F5BD3);background:#fff;color:var(--p-acc,#2F5BD3)}.ph-go{display:block;width:100%;border:0;background:var(--p-acc,#2F5BD3);color:#fff;font-size:1.1rem;box-shadow:0 2px 6px rgba(0,0,0,.18)}.ph-go:disabled{opacity:.5}.ph-cl{display:block;width:100%;margin-top:8px;border:1.5px solid #C9CED8;background:#fff;color:#222B3D}.ph-msg{min-height:1.4em;margin:8px 0;font-size:.95rem;color:#B4532A}.ph-msg.ok{color:#2E6B57}.ph-st{font-size:.92rem;color:var(--p-sub,#55607A);text-align:center;line-height:1.5}';
+    document.head.appendChild(st); }
+  function phShrink(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { try { let side = 1400, q = 0.62, out = '';
+        for (let n = 0; n < 6; n++) { const k = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); out = (c.toDataURL('image/jpeg', q).split(',')[1] || ''); if (out.length <= 240000) break; side = Math.round(side * 0.85); q = Math.max(0.45, q - 0.04); }
+        URL.revokeObjectURL(u); if (!out) rej(new Error('empty')); else res(out); } catch (e) { URL.revokeObjectURL(u); rej(e); } };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; }); }
+  async function phPost(fd) { const cfg = lsCfg(); for (let n = 0; n < 3; n++) { try { await fetch(cfg.form, { method: 'POST', mode: 'no-cors', body: fd }); return true; } catch (e) { await new Promise(r => setTimeout(r, 1500)); } } return false; }
+  async function phSend(step) { const f = lsCfg().f, pid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n = PH.files.length, hw = state.date, sj = String(PH.subj || '과제').replace(/\|/g, '/'), datas = [];
+    for (let i = 0; i < n; i++) { step('사진 준비하는 중… ' + (i + 1) + '/' + n); datas.push(await phShrink(PH.files[i].file)); }
+    const total = datas.reduce((a, d) => a + Math.ceil(d.length / PH.CH), 0); let sent = 0;
+    for (let i = 0; i < n; i++) { const d = datas[i], cn = Math.ceil(d.length / PH.CH);
+      for (let c = 0; c < cn; c++) { const fd = new URLSearchParams(); fd.set(f.who, state.cls); fd.set(f.test, '사진'); fd.set(f.score, (c + 1) + '/' + cn); fd.set(f.wrong, [pid, sj, hw, (i + 1) + '/' + n].join('|')); fd.set(f.picks, 'j:' + d.slice(c * PH.CH, (c + 1) * PH.CH));
+        if (!(await phPost(fd))) throw new Error('net'); sent++; step('보내는 중… ' + Math.round(sent / total * 100) + '%'); } }
+    const lg = phLog(); lg.push({ pid, subj: sj, hw, n, total, at: Date.now(), ok: false }); phLogSet(lg); return pid; }
+  /* 결과 시트에 다 올라갔는지 확인해요 (시트 반영까지 몇 분 걸릴 수 있어요) */
+  function phVerify() { const rows = window.__phRows; if (!rows) return; const lg = phLog(); let ch = false;
+    lg.forEach(x => { if (x.ok) return; const got = new Set(); rows.forEach(r => { const w = (r[4] || '').split('|'); if (w[0] === x.pid) got.add(w[3] + '#' + (r[3] || '').trim()); }); if (got.size >= x.total) { x.ok = true; ch = true; } });
+    if (ch) { phLogSet(lg); phFoot(); } }
+  function phFoot() { const box = document.getElementById('phSt'); if (!box) return; box.textContent = '';
+    const tm = (t) => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    phLog().filter(x => x.hw === state.date).slice(-4).forEach(x => { const late = Date.now() - x.at > 12 * 60000;
+      box.append(el('div', null, (x.ok ? '✅ 제출 완료 · ' : late ? '⚠️ 확인이 안 돼요. 다시 제출해 주세요 · ' : '⏳ 보냈어요 · 확인하는 중 · ') + tm(x.at) + ' · ' + x.subj + ' ' + x.n + '장')); }); }
+  function phOpen(subs) { phCss(); if (document.querySelector('.ph-ov')) return; PH.files = []; PH.subj = subs.length === 1 ? subs[0] : '';
+    const ov = el('div', 'ph-ov'), bx = el('div', 'ph-box'); ov.append(bx); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '과제 사진 제출');
+    bx.append(el('h3', null, '📷 과제 사진 제출'), el('p', 'ph-h', '수업에 못 올 때, 푼 과제를 찍어서 올려요. 선생님이 확인해요.'));
+    bx.append(el('b', null, '어떤 과제예요?')); const chips = el('div', 'ph-chips'); bx.append(chips);
+    subs.forEach(sj => { const b = el('button', PH.subj === sj ? 'on' : '', sj); b.type = 'button'; b.onclick = () => { PH.subj = sj; chips.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); msg.textContent = ''; }; chips.append(b); });
+    const grid = el('div', 'ph-grid'), add = el('div', 'ph-add'), msg = el('div', 'ph-msg'), go = el('button', 'ph-go', '제출하기'), cl = el('button', 'ph-cl', '닫기'); go.type = 'button'; cl.type = 'button'; msg.setAttribute('role', 'status');
+    const draw = () => { grid.textContent = ''; PH.files.forEach((p, i) => { const t = el('div', 'ph-t'), im = document.createElement('img'), x = el('button', 'ph-x', '✕'); im.src = p.url; im.alt = '사진 ' + (i + 1); x.type = 'button'; x.setAttribute('aria-label', '사진 ' + (i + 1) + ' 빼기'); x.onclick = () => { if (PH.busy) return; URL.revokeObjectURL(p.url); PH.files.splice(i, 1); draw(); }; t.append(im, x); grid.append(t); });
+      go.textContent = PH.files.length ? PH.files.length + '장 제출하기' : '제출하기'; };
+    const pick = (cam) => { if (PH.busy) return; const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (cam) inp.setAttribute('capture', 'environment'); else inp.multiple = true;
+      inp.onchange = () => { [...inp.files].forEach(fl => { if (!/^image\//.test(fl.type) && !/\.(jpe?g|png|heic|heif|webp)$/i.test(fl.name)) return; if (PH.files.length >= 8) { msg.className = 'ph-msg'; msg.textContent = '한 번에 8장까지 올릴 수 있어요.'; return; } PH.files.push({ file: fl, url: URL.createObjectURL(fl) }); }); msg.textContent = msg.textContent.includes('8장') ? msg.textContent : ''; draw(); }; inp.click(); };
+    const b1 = el('button', null, '📷 사진 찍기'), b2 = el('button', null, '🖼 앨범에서 고르기'); b1.type = 'button'; b2.type = 'button'; b1.onclick = () => pick(true); b2.onclick = () => pick(false); add.append(b1, b2);
+    const close = () => { if (PH.busy) return; PH.files.forEach(p => URL.revokeObjectURL(p.url)); PH.files = []; ov.remove(); };
+    cl.onclick = close; ov.onclick = (ev) => { if (ev.target === ov) close(); };
+    go.onclick = async () => { if (PH.busy) return; msg.className = 'ph-msg';
+      if (!PH.subj) { msg.textContent = '어떤 과제인지 먼저 골라 주세요.'; return; } if (!PH.files.length) { msg.textContent = '사진을 먼저 넣어 주세요.'; return; }
+      if (!SEED || !state.cls) { msg.textContent = '미리보기 화면에서는 제출되지 않아요. 학생 화면에서 눌러 주세요.'; return; }
+      PH.busy = true; go.disabled = true;
+      try { await phSend(t => { msg.textContent = t; }); msg.className = 'ph-msg ok'; msg.textContent = '✅ 보냈어요! 선생님 화면에는 몇 분 안에 보여요.'; PH.busy = false; PH.files.forEach(p => URL.revokeObjectURL(p.url)); PH.files = []; draw(); go.hidden = true; add.hidden = true; phFoot(); setTimeout(() => { if (window.alrimReload) window.alrimReload(); }, 20000); }
+      catch (e) { PH.busy = false; go.disabled = false; msg.textContent = (e && e.message === 'net') ? '인터넷이 끊겨서 못 보냈어요. 다시 눌러 주세요.' : '사진을 읽지 못했어요. 다른 사진으로 다시 해 주세요.'; } };
+    bx.append(grid, add, msg, go, cl); draw(); document.body.append(ov); }
   function lineSend(it, k, v) {   /* 번호 줄 체크도 결과 시트로 (틀린칸=과제id#줄번호|과목|줄 내용) → 교사 앱 숙제 검사에 보여요 */
     if (state.mode === 'teacher' || !state.cls || !it || !it.id) return;
     try { const cfg = lsCfg(), f = cfg.f, fd = new URLSearchParams(), ln = String(it.task || '').split('\n').map(x => x.trim()).filter(Boolean)[k] || '';
@@ -2058,6 +2108,10 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     const url = $('submitUrl').value.trim();
     if (/^https:\/\/\S+$/i.test(url) && list.length) { const a = el('a', 'nb-link', '과제 사진 올리기'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; foot.append(a); }
 
+    if (state.mode === 'student' && typeof phOpen === 'function') {   /* 맨 아래: 과제 사진 제출 (수업에 못 올 때) */
+      const subs = [...new Set(list.map(it => it.subject || '기타'))]; if (!subs.length) subs.push('과제');
+      const pb = el('button', 'nb-link', '📷 과제 사진 제출'); pb.type = 'button'; pb.id = 'phBtn'; pb.onclick = () => phOpen(subs);
+      const ps = el('div', 'ph-st'); ps.id = 'phSt'; foot.append(pb, el('div', 'ph-st', '수업에 못 올 때, 푼 과제를 찍어서 올려요'), ps); setTimeout(() => { phCss(); phFoot(); }, 0); }
     if (foot.childNodes.length) nb.append(foot);
   }
 
@@ -3018,7 +3072,8 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   function wtTotal() { let tot = 0; (WT_ROWS || []).forEach(r => { if ((r[1] || '').trim() === state.cls && (r[2] || '').trim() === '단어') tot += parseInt(r[3]) || 0; }); return tot; }
   async function wtLoad() {
     if (state.mode !== 'student') return;
-    try { const rows = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1);
+    try { const rows0 = csvParse(await (await fetch(lsCfg().csv + '&_=' + Date.now(), { cache: 'no-store' })).text()).slice(1), isPh = r => (r[2] || '').trim() === '사진';
+      window.__phRows = rows0.filter(r => isPh(r) && (r[1] || '').trim() === state.cls).map(r => [r[0], r[1], r[2], r[3], r[4], '']); const rows = rows0.filter(r => !isPh(r));   /* 사진 조각은 학습시간 계산·저장에서 빼요 (무거워서) */ try { phVerify(); } catch (e) {}
       const old = WT_ROWS ? wtTotal() : null; WT_ROWS = rows; try { store.set('wtrows:' + location.pathname, JSON.stringify(rows.filter(r => (r[1] || '').trim() === state.cls))); } catch (e) {} if (old !== null && WS.sent) WS.sent = Math.max(0, WS.sent - (wtTotal() - old)); } catch (e) { return; }
     wtRender();
   }
