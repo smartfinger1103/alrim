@@ -98,7 +98,7 @@ html body #nb .wg-top .nb-btn:not(#_a):not(#_b) { background: transparent !impor
 #pkBox .pk-row button.sw { width: 30px; height: 30px; padding: 0; border-radius: 50%%; border: 1px solid #ccc; }
 #pkBox .pk-row button.on { outline: 2px solid #E38FA6; outline-offset: 2px; font-weight: 600; }
 #pkBox .pk-reset { align-self: flex-end; margin-top: 4px; padding: 4px 10px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #777; font-size: .8rem; cursor: pointer; }
-#sCal, #skinBtn, .skin-row, #skinBox, #calBox, #cycleBox, #toTeacher, #navMsg, .nb-act, .nb-foot, .nb-prog, #mTop, #sCal { display: none !important; }
+#sCal, #skinBtn, .skin-row, #skinBox, #calBox, #cycleBox, #toTeacher, #navMsg, .nb-act, .rc-row, .nb-foot, .nb-prog, #mTop, #sCal { display: none !important; }
 #nb { pointer-events: none; }
 .nb-go::before { content: none !important; }
 .nb-go .t { text-decoration: none !important; }

@@ -1972,6 +1972,51 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
     w.append(g); return w;
   }
   // 학생 화면: 알림장 공책 안에서 바로 완료·단어 공부·사진 올리기
+  /* ---------- 본문 읽고 해석 녹음 ---------- 폰에서 녹음 → 들어보기 → 카톡 등으로 선생님께 보내기. 목소리는 인터넷(시트)에 올리지 않아요 */
+  const rcNeed = (it) => /독해|본문/.test(it.subject || '') || /본문|해석|녹음/.test(it.task || '');
+  function rcCss() { if (document.getElementById('rcCss')) return; const st = document.createElement('style'); st.id = 'rcCss';
+    st.textContent = '.rc-time{font-size:2.6rem;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 2px}.rc-bar{height:10px;border-radius:5px;background:#E6E8EE;overflow:hidden;margin:0 0 12px}.rc-bar i{display:block;height:100%;width:0;background:#D43D3D}.rc-main{display:block;width:100%;font:inherit;font-size:1.15rem;padding:15px;border:0;border-radius:12px;background:#C62F2F;color:#fff;cursor:pointer}.rc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.rc-two button{font:inherit;padding:12px;border-radius:12px;border:1.5px solid #C9CED8;background:#fff;color:#222B3D;cursor:pointer}.rc-box audio{width:100%;margin:4px 0 12px}.rc-box [hidden]{display:none!important}';
+    document.head.appendChild(st); }
+  function rcWav(ab) { const n = ab.length, v = new DataView(new ArrayBuffer(44 + n * 2)), d = ab.getChannelData(0), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, ab.sampleRate, true); v.setUint32(28, ab.sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true); return new Blob([v.buffer], { type: 'audio/wav' }); }
+  async function rcFile(blob, name) { if (/mp4|aac/.test(blob.type)) return new File([blob], name + '.m4a', { type: 'audio/mp4' });
+    /* 카톡에서 바로 재생되도록 다른 형식은 wav로 바꿔요 */
+    const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, buf = await new C(1, 1, 16000).decodeAudioData(await blob.arrayBuffer()), oc = new C(1, Math.max(1, Math.ceil(buf.duration * 16000)), 16000), s = oc.createBufferSource(); s.buffer = buf; s.connect(oc.destination); s.start();
+    return new File([rcWav(await oc.startRendering())], name + '.wav', { type: 'audio/wav' }); }
+  function rcOpen(it) { phCss(); rcCss(); if (document.querySelector('.ph-ov')) return; const MAX = 600;
+    const ov = el('div', 'ph-ov'), bx = el('div', 'ph-box rc-box'); ov.append(bx); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '본문 읽고 해석 녹음');
+    const time = el('div', 'rc-time', '0:00'), bar = el('div', 'rc-bar'), lv = el('i'), main = el('button', 'rc-main', '🎙 녹음 시작'), au = document.createElement('audio'), send = el('button', 'ph-go', '선생님께 보내기'), two = el('div', 'rc-two'), again = el('button', null, '다시 녹음'), dl = el('button', null, '파일로 저장'), msg = el('div', 'ph-msg'), cl = el('button', 'ph-cl', '닫기');
+    [main, send, again, dl, cl].forEach(b => { b.type = 'button'; }); bar.append(lv); two.append(again, dl); au.controls = true; msg.setAttribute('role', 'status');
+    bx.append(el('h3', null, '🎙 본문 읽고 해석 녹음'), el('p', 'ph-h', '[' + it.subject + '] ' + String(it.task || '').split('\n').join(' ')), el('p', 'ph-h', '본문을 소리 내어 읽고, 이어서 우리말로 해석해요. 최대 10분까지 녹음돼요.'), time, bar, main, au, send, two, msg, cl);
+    let mr = null, stream = null, ac = null, tid = 0, raf = 0, t0 = 0, file = null, url = '', sent = false, arm = false, lock = null, dead = false, starting = false;
+    const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), say = (t, ok) => { msg.className = 'ph-msg' + (ok ? ' ok' : ''); msg.textContent = t; };
+    const view = (v) => { main.hidden = v === 'done'; time.hidden = bar.hidden = v === 'done'; au.hidden = send.hidden = two.hidden = v !== 'done'; main.textContent = v === 'rec' ? '■ 녹음 끝내기' : '🎙 녹음 시작'; };
+    const free = () => { clearInterval(tid); cancelAnimationFrame(raf); lv.style.width = '0'; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; if (ac) ac.close().catch(() => {}); ac = null; if (lock) lock.release().catch(() => {}); lock = null; };
+    const drop = () => { if (url) URL.revokeObjectURL(url); url = ''; file = null; au.removeAttribute('src'); };
+    const start = async () => { if (starting) return; if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { say('이 화면에서는 녹음이 안 돼요. 크롬(안드로이드)이나 사파리(아이폰)로 열어 주세요.'); return; }
+      starting = true; say('');
+      try { try { speechSynthesis.cancel(); } catch (e) {}
+        const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); if (dead) { s.getTracks().forEach(t => t.stop()); return; } stream = s;
+        const ty = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(x => MediaRecorder.isTypeSupported(x)), chunks = []; mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 48000 }, ty ? { mimeType: ty } : {}));
+        mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        mr.onstop = async () => { const sec = (Date.now() - t0) / 1000; free(); if (dead) return; say('녹음 정리하는 중…'); main.disabled = true;
+          try { if (sec < 1 || !chunks.length) throw new Error('short'); const f = await rcFile(new Blob(chunks, { type: mr.mimeType || ty || '' }), [state.cls, String(it.date || state.date).slice(5), it.subject, '녹음'].join('_').replace(/[^0-9A-Za-z가-힣_-]/g, '')); if (dead) return; file = f; url = URL.createObjectURL(f); au.src = url; sent = false; arm = false; view('done'); say('녹음했어요 (' + fmt(sec) + '). 들어 보고 보내세요.', true); }
+          catch (e) { view('idle'); time.textContent = '0:00'; say(e.message === 'short' ? '녹음이 너무 짧아요. 다시 해 주세요.' : '녹음 파일을 만들지 못했어요. 다시 해 주세요.'); } main.disabled = false; };
+        stream.getAudioTracks()[0].onended = () => { if (mr && mr.state === 'recording') mr.stop(); };
+        mr.start(1000); t0 = Date.now(); view('rec'); tid = setInterval(() => { const s2 = (Date.now() - t0) / 1000; time.textContent = fmt(s2); if (s2 >= MAX && mr.state === 'recording') mr.stop(); }, 250);
+        try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (mr.state === 'recording') lock = l; else l.release(); }).catch(() => {}); } catch (e) {}
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(), dt = new Uint8Array(512); an.fftSize = 512; ac.createMediaStreamSource(stream).connect(an); const tick = () => { an.getByteTimeDomainData(dt); let m = 0; dt.forEach(x => { m = Math.max(m, Math.abs(x - 128)); }); lv.style.width = Math.min(100, m * 1.6) + '%'; raf = requestAnimationFrame(tick); }; tick(); } catch (e) {}
+      } catch (e) { free(); view('idle'); say(e && e.name === 'NotAllowedError' ? '마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.' : '마이크를 켜지 못했어요. 다른 앱이 마이크를 쓰고 있는지 봐 주세요.'); } finally { starting = false; } };
+    const save = () => { const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove(); sent = true; };
+    main.onclick = () => { if (mr && mr.state === 'recording') mr.stop(); else start(); };
+    dl.onclick = () => { save(); say('파일로 저장했어요. 카톡에서 파일 보내기로 선생님께 보내 주세요.', true); };
+    send.onclick = async () => { if (!file) return; au.pause(); if (!(navigator.canShare && navigator.canShare({ files: [file] }))) { save(); say('이 기기는 바로 보내기가 안 돼서 파일로 저장했어요. 카톡에서 파일 보내기로 선생님께 보내 주세요.', true); return; }
+      try { await navigator.share({ files: [file] }); sent = true; say('선생님과의 카톡방에 녹음이 올라갔는지 확인해 주세요.', true); } catch (e) { if (!e || e.name !== 'AbortError') say("보내기 창을 열지 못했어요. '파일로 저장'을 눌러 카톡으로 보내 주세요."); } };
+    const sure = (t) => { if (((mr && mr.state === 'recording') || (file && !sent)) && !arm) { arm = true; say(t); setTimeout(() => { arm = false; }, 5000); return false; } return true; };
+    again.onclick = () => { if (!sure('지금 녹음이 지워져요. 한 번 더 누르면 다시 녹음해요.')) return; arm = false; drop(); time.textContent = '0:00'; view('idle'); start(); };
+    cl.onclick = () => { if (!sure('닫으면 녹음이 지워져요. 한 번 더 누르면 닫혀요.')) return; dead = true; if (mr && mr.state === 'recording') mr.stop(); free(); drop(); ov.remove(); };
+    view('idle'); document.body.append(ov); }
   function renderNotebook() {
     const nb = $('nb'); nb.textContent = '';
     const T = THEMES[state.theme] || THEMES.note;
@@ -2095,6 +2140,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
             lb.append(cb); if (r === row) { act.textContent = ''; act.append(lb); } else r.append(lb); r.classList.toggle('ln-ok', on); });
           rows.forEach((r, k) => { const dt = r.querySelector('.nb-dot'); if (dt) dt.textContent = ''; r.classList.remove('done'); if (idx.length && !ks.includes(k)) r.classList.remove('ln-ok'); else if (!idx.length) r.classList.toggle('ln-ok', d || !!L[0]); });   /* 앞쪽 ✓ 없음 · 회색은 번호 줄만 · 교재명(제목 줄)은 검은색 */
         }
+        if (rcNeed(it)) { const rr = el('div', 'nb-item rc-row'), rt = el('div', 'nb-t', '🎙 본문 읽고 해석 녹음'), ra = el('div', 'nb-act'), rb = el('button', 'nb-btn', '녹음하기'); rb.type = 'button'; rb.onclick = () => rcOpen(it); ra.append(rb); rr.append(el('span', 'nb-dot', ''), rt, ra); sec.append(rr); }
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
       if (gn.length) sec.append(noteThumbs(gn));
@@ -3082,7 +3128,7 @@ a.btn.submit { display: block; text-align: center; text-decoration: none; backgr
   /* 앱이 새로 올라가면(선생님 수정) 학생·학부모 화면을 저절로 새 버전으로 바꿔요. 공부 창이 열려 있으면 닫을 때까지 기다려요 */
   (() => { let h0 = null; const sig = (t) => t.length + ':' + t.slice(-300);
     const chk = async () => { try { if (state.mode === 'teacher' || document.hidden) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(); if (!/알림장/.test(t)) return; const g = sig(t);
-      if (h0 === null) { h0 = g; return; } if (g === h0) return; if ((typeof quiz !== 'undefined' && quiz.open) || document.querySelector('.ls-ov, .pr-ov')) return; try { wsFlush(); } catch (e) {} setTimeout(() => location.reload(), 800); } catch (e) {} };
+      if (h0 === null) { h0 = g; return; } if (g === h0) return; if ((typeof quiz !== 'undefined' && quiz.open) || document.querySelector('.ls-ov, .pr-ov, .ph-ov')) return; try { wsFlush(); } catch (e) {} setTimeout(() => location.reload(), 800); } catch (e) {} };
     setTimeout(chk, 4000); setInterval(chk, 120000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); }); })(); setInterval(wtRender, 5000); setTimeout(wtRender, 300);
   document.addEventListener('visibilitychange', () => { if (document.hidden) wsFlush(); });
   window.addEventListener('pagehide', wsFlush);
