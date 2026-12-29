@@ -1,7 +1,7 @@
 /* 알림장 제출함: 학생 녹음·과제 사진 → 선생님 구글 드라이브 → 교사앱 숙제 검사.
    URL이 비어 있으면 꺼져 있고, 앱은 예전 화면(사진=시트, 녹음=카톡)을 써요. 저장 스크립트: tools/drive/Code.gs */
 (() => {
-  const URL_ = window.ALRIM_DRIVE_TEST || '';
+  const URL_ = window.ALRIM_DRIVE_TEST || 'https://script.google.com/macros/s/AKfycbxd8m8ozwyaka9g8I7izzr37_-G0X-LyPD-dKlOhypsSSUxIzAQiisR3XdeL43VYF277g/exec';
   const S = window.alrimSub = { on: !!URL_ };
   /* 선생님 연결 주소(#rec=...)로 열면 이 컴퓨터에 열쇠를 저장하고 주소에서 지워요 */
   const TK = 'alrim-rec-key'; let justSet = false;
