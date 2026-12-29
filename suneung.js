@@ -407,6 +407,9 @@ function render0() {
       bx.append(body);
       bx.onclick = () => { const on = body.style.display === 'none'; body.style.display = on ? 'flex' : 'none'; ar.textContent = on ? '▲' : '▼'; bx.classList.toggle('sn-op', on); }; b.append(bx); });
     if (BRF.note && BRF.items.length) b.append(el('small', 'color:var(--muted,#666)', BRF.note)); card.append(d); }
+  /* 과제 제출: 맨 아래 과제표에 있는 녹음·사진 버튼을 홈에서 바로 눌러요 */
+  { const [d, b] = sec('📤 과제 제출'), row = el('div', 'display:flex;flex-wrap:wrap;gap:6px'), go = (q) => () => { const x = document.querySelector(q); if (x) x.click(); };
+    row.append(btn('🎙 녹음하기', go('.rc-row button')), btn('📷 사진 올리기', go('#phBtn'))); b.append(row, el('small', 'color:var(--muted,#666)', '본문을 읽고 해석한 녹음이나, 푼 과제 사진을 선생님께 보내요.')); card.append(d); }
   { const P = wPlan(today); if (!P && me.wbook && me.wbook.start && startN(me.wbook.start, today) < 0) { const [d, b] = sec('📘 단어 공부'); b.append(el('b', 'font-size:1.05rem', (me.wbook.title || '단어') + ' · Day ' + Math.max(1, me.wbook.from || 1)), el('div', 'color:var(--muted,#666)', kd(me.wbook.start) + ' 아침 6시부터 시작해요.')); card.append(d); }
     if (P) { const [d, b] = sec('📘 단어 공부'); const done = LS.wdone[today];
       b.append(el('b', 'font-size:1.05rem', (me.wbook.title ? me.wbook.title + ' · ' : '') + (P.over ? '범위를 모두 끝냈어요 🎉' : P.day.n + ' · ' + P.day.w.length + '개')));
