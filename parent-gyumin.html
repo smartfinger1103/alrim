@@ -2349,7 +2349,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
             lb.append(cb); if (r === row) { act.textContent = ''; act.append(lb); } else r.append(lb); r.classList.toggle('ln-ok', on); });
           rows.forEach((r, k) => { const dt = r.querySelector('.nb-dot'); if (dt) dt.textContent = ''; r.classList.remove('done'); if (idx.length && !ks.includes(k)) r.classList.remove('ln-ok'); else if (!idx.length) r.classList.toggle('ln-ok', d || !!L[0]); });   /* 앞쪽 ✓ 없음 · 회색은 번호 줄만 · 교재명(제목 줄)은 검은색 */
         }
-        if (rcNeed(it)) { const rr = el('div', 'nb-item rc-row'), rt = el('div', 'nb-t', '🎙 본문 읽고 해석 녹음'), ra = el('div', 'nb-act'), rb = el('button', 'nb-btn', '녹음하기'); rb.type = 'button'; rb.onclick = () => rcOpen(it); ra.append(rb); rr.append(el('span', 'nb-dot', ''), rt, ra); sec.append(rr); }
+        if (rcNeed(it)) { const rr = el('div', 'nb-item rc-row'), rt = el('div', 'nb-t', '🎙 본문 읽고 해석 녹음'), ra = el('div', 'nb-act'), rb = el('button', 'nb-btn', '녹음하기'); rb.type = 'button'; rr.dataset.rk = state.cls + '~' + (it.id || it.date + it.subject); rb.onclick = () => (window.alrimSub && alrimSub.on && SEED && state.cls) ? alrimSub.rec({ who: state.cls, item: rr.dataset.rk, subj: it.subject || '기타', task: String(it.task || ''), hw: it.date || state.date }) : rcOpen(it); ra.append(rb); rr.append(el('span', 'nb-dot', ''), rt, ra); sec.append(rr); }
       });
       const gn = dayNotes().filter(x => x.subject === g.subject);
       if (gn.length) sec.append(noteThumbs(gn));
@@ -2365,8 +2365,8 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
 
     if (state.mode === 'student' && typeof phOpen === 'function') {   /* 맨 아래: 과제 사진 제출 (수업에 못 올 때) */
       const subs = [...new Set(list.map(it => it.subject || '기타'))]; if (!subs.length) subs.push('과제');
-      const pb = el('button', 'nb-link', '📷 과제 사진 제출'); pb.type = 'button'; pb.id = 'phBtn'; pb.onclick = () => phOpen(subs);
-      const ps = el('div', 'ph-st'); ps.id = 'phSt'; foot.append(pb, el('div', 'ph-st', '수업에 못 올 때, 푼 과제를 찍어서 올려요'), ps); setTimeout(() => { phCss(); phFoot(); }, 0); }
+      const pb = el('button', 'nb-link', '📷 과제 사진 제출'); pb.type = 'button'; pb.id = 'phBtn'; pb.onclick = () => (window.alrimSub && alrimSub.on && SEED && state.cls) ? alrimSub.photo({ who: state.cls, subs, hw: state.date }) : phOpen(subs);
+      const ps = el('div', 'ph-st'); ps.id = 'phSt'; ps.dataset.hw = state.date; foot.append(pb, el('div', 'ph-st', '수업에 못 올 때, 푼 과제를 찍어서 올려요'), ps); setTimeout(() => { phCss(); phFoot(); if (window.alrimSub && alrimSub.on) alrimSub.mark(); }, 0); }
     if (foot.childNodes.length) nb.append(foot);
   }
 
@@ -4102,7 +4102,7 @@ html.sk #nb.nb, #nb.nb { --p-bg: var(--pk-pp, #FFF9FB); --p-line: var(--pk-ln, #
 
 })();
 </script>
-<script src="github-sync.js?v=20261221-p1"></script><script src="suneung.js?v=20261209-2"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
+<script src="alrim-submit.js?v=20261229-1"></script><script src="github-sync.js?v=20261221-p1"></script><script src="suneung.js?v=20261209-2"></script><button type="button" id="mTop" aria-label="맨 위로" title="맨 위로">↑</button>
 <style>#mTop{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;width:48px;height:48px;border-radius:50%;border:none;background:#4f46e5;color:#fff;font-size:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;cursor:pointer}
 #mTop.on{opacity:.92;pointer-events:auto}@media (min-width:821px){#mTop{display:none}}</style>
 <script>(function(){var b=document.getElementById('mTop');function u(){b.classList.toggle('on',(window.scrollY||document.documentElement.scrollTop)>300)}window.addEventListener('scroll',u,{passive:true});u();b.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})}})();</script>
