@@ -5,8 +5,12 @@
   const S = window.alrimSub = { on: !!URL_ };
   /* 선생님 연결 주소(#rec=...)로 열면 이 컴퓨터에 열쇠를 저장하고 주소에서 지워요 */
   const TK = 'alrim-rec-key'; let justSet = false;
-  const takeKey = () => { try { const m = location.hash.match(/^#rec=([A-Za-z0-9]{40,80})/); if (!m) return false; localStorage.setItem(TK, m[1]); justSet = true; history.replaceState(null, '', location.pathname + location.search); return true; } catch (e) { return false; } };
-  takeKey(); addEventListener('hashchange', () => { if (takeKey()) location.reload(); });   /* 이미 열린 교사앱 주소창에 붙여 넣어도 연결돼요 */
+  /* 열쇠는 큰 저장소(IndexedDB)와 작은 저장 칸 두 곳에 저장해요. 작은 칸(5MB)은 과제 백업으로 가득 차면 조용히 저장이 안 돼요 */
+  let memKey = ''; const kdb = (mode, f) => new Promise((res, rej) => { const q = indexedDB.open('alrimKey', 1); q.onupgradeneeded = () => q.result.createObjectStore('k'); q.onerror = () => rej(q.error); q.onsuccess = () => { const d = q.result, t = d.transaction('k', mode), r = f(t.objectStore('k')); t.oncomplete = () => { d.close(); res(r.result); }; t.onerror = t.onabort = () => { d.close(); rej(t.error); }; }; });
+  async function saveKey(k) { memKey = k; let ok = false; try { localStorage.setItem(TK, k); ok = localStorage.getItem(TK) === k; } catch (e) {} try { await kdb('readwrite', o => o.put(k, 'rec')); ok = true; } catch (e) {} try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} return ok; }
+  const takeKey = () => { const m = location.hash.match(/^#rec=([A-Za-z0-9]{40,80})/); if (!m) return null; justSet = true; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return saveKey(m[1]); };
+  const keyReady = (async () => { const p = takeKey(); if (p) { await p; return; } try { memKey = localStorage.getItem(TK) || ''; } catch (e) {} if (!memKey) { try { memKey = (await kdb('readonly', o => o.get('rec'))) || ''; } catch (e) {} } else kdb('readwrite', o => o.put(memKey, 'rec')).catch(() => {}); })();
+  addEventListener('hashchange', async () => { const p = takeKey(); if (p) { await p; location.reload(); } });   /* 이미 열린 교사앱 주소창에 붙여 넣어도 연결돼요 */
   if (!S.on) return;
   const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), DAY = 86400000, SVGN = 'http://www.w3.org/2000/svg';
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -163,7 +167,7 @@
     const close = () => { if (dead) return; dead = true; subs.delete(draw); ov.remove(); S.mark(); }; subs.add(draw); draw(); };
 
   /* ---------- 교사앱: 숙제 검사에 녹음·사진 ---------- */
-  const T = { L: {}, at: {}, err: {}, box: {}, blobs: new Map() }, key = () => { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } };
+  const T = { L: {}, at: {}, err: {}, box: {}, blobs: new Map() }, key = () => memKey;
   const kd = (s) => (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)), shotTx = (x) => x === 'cam' ? '앱에서 바로 촬영' : /^\d{4}-/.test(x) ? '촬영 ' + (x.slice(0, 4) === String(new Date().getFullYear()) ? '' : x.slice(0, 4) + '/') + kd(x) + ' ' + x.slice(11) : '촬영 시간 없음';
   let tokP = null, tokAt = 0; const token = (fresh) => { if (fresh || !tokP || Date.now() - tokAt > 30 * 60000) { tokAt = Date.now(); tokP = call({ op: 'tok', t: key() }).then(r => { if (!r.ok) throw new Error(r.err); return r.tok; }); tokP.catch(() => { tokP = null; }); } return tokP; };
   async function down(id) { for (let n = 0; ; n++) { const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media', { headers: { Authorization: 'Bearer ' + await token(n > 0) } }); if (r.ok) return r.blob(); if (r.status === 401 && n < 1) continue; const e = new Error('http ' + r.status); e.gone = r.status === 404; throw e; } }
@@ -178,11 +182,13 @@
   const alertLine = (who, t) => { T.err[who] = t; paint(who); };
   const del2 = (tx0, f) => { let a = 0; const b = btn('sb-del', tx0, () => { if (Date.now() - a < 4000) { b.disabled = true; f(); return; } a = Date.now(); b.textContent = '한 번 더 누르면 삭제'; setTimeout(() => { if (b.isConnected && !b.disabled) b.textContent = tx0; }, 4000); }); return b; };
   function big(u, cap, id, keep) { const ov = el('div'), c = el('div', null, cap), i = el('img'); ov.style.cssText = 'position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.88);overflow:auto;padding:16px;text-align:center;cursor:zoom-out'; c.style.cssText = 'color:#fff;font-size:1.05rem;margin:0 0 10px'; i.src = u; i.alt = cap; i.style.cssText = 'max-width:100%;height:auto;background:#fff'; const x = () => { ov.remove(); if (!keep && /^blob:/.test(u)) URL.revokeObjectURL(u); removeEventListener('keydown', k); }, k = (e) => { if (e.key === 'Escape') x(); }; ov.onclick = x; addEventListener('keydown', k); ov.append(c, i); if (id) { const a = dlink(id); a.style.cssText = 'display:block;margin:10px 0;color:#9CC0FF;font-size:1rem'; a.onclick = (e) => e.stopPropagation(); i.onerror = () => { i.remove(); c.textContent = '여기에서 못 열었어요. 아래 글자를 눌러 주세요.'; }; ov.append(a); } document.body.append(ov); }
-  function paint(who) { const B = T.box[who]; if (!B) return; const box = B.el, L = T.L[who], d = B.date, sig = JSON.stringify([L, d, T.err[who], !!key()]); if (sig === B.sig) return; B.sig = sig; box.textContent = '';
+  function paint(who) { const B = T.box[who]; if (!B) return; const box = B.el, L = T.L[who], d = B.date, sig = JSON.stringify([L, d, T.err[who], !!key(), ready]); if (sig === B.sig) return; B.sig = sig; box.textContent = '';
     const line = (t) => { const s = el('section', 'sb-t'); s.append(el('h3', null, '🎙📷 학생 녹음·사진'), el('p', 'sb-n', t)); box.append(s); };
+    if (!ready) return line('불러오는 중…');
+    if (S.warn && key()) box.append(el('p', 'sb-n sb-wn', '이 브라우저가 저장을 막고 있어서 새로고침하면 다시 연결해야 해요. (시크릿 창인지 확인해 주세요)'));
     if (!key() || T.err[who] === 'key') { const c = el('section', 'sb-t'), ip = el('input'), m = el('p', 'sb-n sb-wn', T.err[who] === 'key' ? '저장된 주소가 지금 스크립트와 맞지 않아요. 새로 나온 주소를 넣어 주세요.' : ''), g = el('div'); m.setAttribute('role', 'status');
       const ok = async () => { const k = (ip.value.match(/rec=([A-Za-z0-9]{40,80})/) || ip.value.trim().match(/^([A-Za-z0-9]{40,80})$/) || [])[1]; if (!k) { m.textContent = '#rec= 이 들어 있는 주소를 통째로 붙여 넣어 주세요.'; return; } b.disabled = true; m.textContent = '확인하는 중…'; let r; try { r = await call({ op: 'list', t: k, who }); } catch (e) { r = { err: 'net' }; } b.disabled = false;
-        if (!r.ok) { m.textContent = r.err === 'key' ? '이 주소는 지금 스크립트와 맞지 않아요. setup을 다시 실행해서 나온 주소를 넣어 주세요.' : '확인하지 못했어요. 인터넷을 보고 다시 눌러 주세요.'; return; } try { localStorage.setItem(TK, k); } catch (e) {} tokP = null; justSet = true; Object.keys(T.err).forEach(w => { T.err[w] = ''; }); T.L[who] = clean(r.items); T.at[who] = Date.now(); paint(who); };
+        if (!r.ok) { m.textContent = r.err === 'key' ? '이 주소는 지금 스크립트와 맞지 않아요. setup을 다시 실행해서 나온 주소를 넣어 주세요.' : '확인하지 못했어요. 인터넷을 보고 다시 눌러 주세요.'; return; } const kept = await saveKey(k); if (!kept) S.warn = 1; tokP = null; justSet = true; Object.keys(T.err).forEach(w => { T.err[w] = ''; }); T.L[who] = clean(r.items); T.at[who] = Date.now(); paint(who); };
       const b = btn('sb-del', '연결하기', ok); ip.type = 'password'; ip.autocomplete = 'off'; ip.placeholder = '여기에 주소 붙여넣기'; ip.setAttribute('aria-label', '선생님용 주소'); ip.style.cssText = 'flex:1;min-width:200px;font:inherit;padding:8px 10px;border:1.5px solid #A9C3EE;border-radius:10px'; ip.onkeydown = (e) => { if (e.key === 'Enter') ok(); }; b.style.cssText = 'background:#2F5BD3;border-color:#2F5BD3;color:#fff'; g.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap'; g.append(ip, b);
       c.append(el('h3', null, '🎙📷 학생 녹음·사진'), el('p', 'sb-n', '한 번만 연결하면 여기에서 바로 듣고 볼 수 있어요. 구글 스크립트에서 setup을 실행하면 아래 실행 로그에 나오는 긴 주소를 붙여 넣어 주세요.'), g, m); box.append(c); return; }
     if (!L) return line(T.err[who] ? '불러오지 못했어요. 1분 뒤 다시 확인해요.' : '불러오는 중…');
@@ -199,6 +205,7 @@
   let lane = 0; const lanes = [0, 1, 2].map(() => Promise.resolve()), line3 = (f) => { const n = lane++ % 3; lanes[n] = lanes[n].then(f).catch(() => {}); };
   const pre = (c) => { if (!urls.has(c)) line3(async () => { const b = await fetchBlob(c); if (!urls.has(c)) urls.set(c, URL.createObjectURL(b)); }); };   /* 녹음은 미리 받아 두어 ▶를 누르면 바로 나와요 */
   function load(c, im, id) { if (urls.has(c)) { im.src = urls.get(c); return; } line3(async () => { if (!urls.has(c)) { let b; try { b = await fetchBlob(c); } catch (e) { im.dataset.err = String(e && e.message || e); im.src = dth(id, 400); return; } urls.set(c, URL.createObjectURL(b)); } im.src = urls.get(c); }); }
+  let ready = false; keyReady.then(() => { ready = true; for (const w in T.box) { T.box[w].sig = ''; paint(w); pull(w, true); } });
   S.teacher = (who, date) => { const B = T.box[who] = T.box[who] || { el: el('div') }; B.el.id = 'hwSub'; if (B.date !== date) { B.date = date; B.sig = ''; } paint(who); pull(who); return B.el; };
   if (isTeacher) setInterval(() => { if (document.hidden) return; for (const w in T.box) if (T.box[w].el.isConnected && T.box[w].el.offsetParent !== null) pull(w); }, 15000);
   S.mark();
