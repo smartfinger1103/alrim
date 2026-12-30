@@ -28,16 +28,26 @@ def crops(bk,N,out):
         if len(ys)!=want: res.append(('MISMATCH',p,len(ys),want));
         X0,X1=120,(W//2-60 if (bk in ('17','18') and first and W>1500) else W-100)
         bottom=1303
+        g130=cv2.cvtColor(x,cv2.COLOR_BGR2GRAY); ink=(g130[:,150:(W//2-70 if (first and W>1500) else W-150)]<170).sum(axis=1)>0
         for i,y in enumerate(ys[:want]):
             def start(j):
+                if bk=='18':   # 18차 중3(정답 없는 판): 번호 위 빈 줄 안에서만 자름 -> 앞 문제의 마지막 보기·그림이 잘리지 않음. [18~19] 안내 줄은 18번 앞에 붙임
+                    yy=int(ys[j])-1
+                    while yy>5 and not ink[yy] and int(ys[j])-yy<40: yy-=1
+                    st0=yy+3 if ink[yy] else int(ys[j])-40
+                    if k+(j-i)>=12:
+                        L=[l for l in labs if st0-60<l<int(ys[j])-5]
+                        if L: return max(0,int(min(L))-10)
+                    return st0
                 L=[l for l in labs if ys[j]-140<l<ys[j]-5]
                 return (L[0]-14) if L else ys[j]-40
-            top=max(0,start(i));bot=(start(i+1)-8) if i+1<len(ys) else bottom
+            top=max(0,start(i));bot=(start(i+1)-(2 if bk=='18' else 8)) if i+1<len(ys) else bottom
             im=hi[int(top*SC):int(bot*SC),int(X0*SC):int(X1*SC)]
             gr=cv2.cvtColor(im,cv2.COLOR_BGR2GRAY);rows=np.where((gr<205).sum(axis=1)>0)[0]
             if len(rows): im=im[max(0,rows[0]-12):rows[-1]+18]
             gr=cv2.cvtColor(im,cv2.COLOR_BGR2GRAY);cols=np.where((gr<205).sum(axis=0)>0)[0]
             if len(cols): im=im[:,max(0,cols[0]-14):cols[-1]+16]
+            if bk=='18': im=cv2.copyMakeBorder(im,4,10,0,0,cv2.BORDER_CONSTANT,value=(255,255,255))   # 빈 줄에서 딱 맞게 잘랐으니 위아래 여백을 조금 줌
             k+=1;cv2.imwrite(f'{out}/{k:02d}.jpg',im,[cv2.IMWRITE_JPEG_QUALITY,70])
     return k,res
 if __name__=='__main__':
