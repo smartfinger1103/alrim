@@ -134,6 +134,8 @@ PATCHES = [
     # 탭: [숙제 검사 결과] (선생님이 검사 저장한 과제)  [새로 낸 과제] (그 뒤에 낸 과제가 있으면)
     ("""  function studentDates() {""",
      """  function pW(d) { return ((D && D.entries) || []).map(e => e && e.chkW && e.chkW[state.cls]).filter(w => w && (w.pub || window.ALRIM_PREVIEW || (w.at && w.at < 1797475500000)) && (!d || w.d === d) && (window.ALRIM_PREVIEW || (pDue(w.d) && !(w.at && typeof nextLessonT === 'function' && w.at < nextLessonT(state.cls, w.d))))); }   /* 다음 수업 날 전에 저장한 확인(실수)은 학부모에게 안 보여요 */
+  /* 넘겨 받은(이월) 과제는 넘겨 받은 날의 검사로 확인돼요: 그 과제에 찍힌 제출 기록이 유효하면 확인한 것으로 봐요 */
+  function pOk(it) { if (!it) return false; if (pW(it.date).length) return true; const w = it.chkW && it.chkW[state.cls]; return !!(w && w.d && w.d !== it.date && pW(w.d).some(x => x.d === w.d && x.at === w.at)); }
   function pDue(d) {   /* 숙제 확인 날(다음 수업)이 와야 결과를 보여요: 그 뒤 과제를 이미 냈거나, 오늘이 다음 수업 요일 이후 */
     const t0 = todayStr(); if (allAssignDates().some(x => x > d && x <= t0)) return true;
     const ds = lessonDates(state.cls); if (!ds.length) return true; const wd = new Set(ds.slice(-8).map(x => new Date(x + 'T00:00:00').getDay())), t = new Date(d + 'T00:00:00');
@@ -144,7 +146,7 @@ PATCHES = [
     return { parts: g, lineOf }; }
   function pDot(it, li, d) {   /* 빨간 체크: 번호 과제는 번호 줄에만 (그 번호 결과대로), 번호 없는 과제는 그대로 */
     const P = hwParts(it.task); if (!P) return d; const k = P.lineOf[li]; if (k < 0) return false;
-    const L = (pW(it.date).length && (it.chkL || {})[state.cls]) || null; return L ? L[k] === 'done' : d; }
+    const L = (pOk(it) && (it.chkL || {})[state.cls]) || null; return L ? L[k] === 'done' : d; }
   function pLineStamp(it, li) {   /* 1) 2)로 나뉜 과제는 번호 줄마다 도장 */
     const at = (pW(state.date).pop() || {}).at, P = hwParts(it.task), L = ((it.chkL || {})[state.cls]) || null;
     if (!P) return li === 0 ? pStamp(pChk(it), at) : null;
@@ -179,7 +181,7 @@ PATCHES = [
     if (!N) S.push(`이번에 확인할 과제가 없었어요.`);
     else if (c.done.length === N) S.push(`${who} 학생은 지난 숙제 ${N}개를 <b class="g">모두 해 왔어요</b>. 아주 잘했어요!`);
     else {   /* 몇 개 중 몇 개가 아니라, 무엇을 다 했고 무엇을 일부만 했고 무엇을 못 끝냈는지 과제 이름으로 */
-      const nm = (x) => '‘' + (x.subject ? x.subject + ' ' : '') + plain(x.task) + '’', ls = (a) => a.length > 3 ? a.slice(0, 3).map(nm).join(', ') + ` 등 ${a.length}개` : a.map(nm).join(', ');
+      const nm = (x) => { const t = plain(x.task); return '‘' + (x.subject && t.indexOf(x.subject) !== 0 ? x.subject + ' ' : '') + t + '’'; },   /* '듣기 듣기 19-20회'처럼 과목 이름이 두 번 나오지 않게 */ ls = (a) => a.length > 3 ? a.slice(0, 3).map(nm).join(', ') + ` 등 ${a.length}개` : a.map(nm).join(', ');
       const un = its.filter(it => !pChk(it)), cl = [];
       if (c.done.length) cl.push(['g', ls(c.done) + '는 다 했', '고', '어요']);
       if (c.part.length) cl.push(['o', ls(c.part) + '는 일부만 했', '고', '어요']);
@@ -225,7 +227,7 @@ PATCHES = [
      """  function wtRender() { if (window.ALRIM_PARENT) setTimeout(pSummary, 0);"""),
     # 완료 = 선생님 숙제 검사의 '했음'
     ("""const isDone = (it) => !!DONE[doneKey(it)];""",
-     """const pChk = (it) => (it && it.chk && it.chk[state.cls] && pW(it.date).length && it.chk[state.cls]) || '';
+     """const pChk = (it) => (it && it.chk && it.chk[state.cls] && pOk(it) && it.chk[state.cls]) || '';
   const isDone = (it) => window.ALRIM_PARENT ? pChk(it) === 'done' : !!DONE[doneKey(it)];"""),
     # 과제마다 검사 결과 · 수업 단어 시험 틀린 개수
     ("""const tx = el('div', 'nb-t'); tx.append(taskSpan(hasN ? fixN(t00) : cn(++no) + ' ' + t00));""",
